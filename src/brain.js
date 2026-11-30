@@ -374,7 +374,10 @@ export function createBrain(getProfile = () => null) {
       const human = raw.includes("[[HUMAN]]");
       const hot = raw.includes("[[HOT]]");
       const followup = raw.includes("[[FOLLOWUP]]");
-      const reply = raw.replace(/\[\[(END|ALERT|HUMAN|HOT|FOLLOWUP)\]\]/g, "").trim();
+      const reply = raw.replace(/\[\[(END|ALERT|HUMAN|HOT|FOLLOWUP)\]\]/g, "")
+        .replace(/\*\*(.+?)\*\*/g, "*$1*")   // הדגשה בסגנון וואטסאפ, לא markdown
+        .replace(/^#+\s*/gm, "")
+        .trim();
       remember(chat, userText, reply);
       let infoCard = false;
       if (ended && !chat.infoSent) { infoCard = true; chat.infoSent = true; }
