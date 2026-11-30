@@ -12,6 +12,7 @@
     "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@hapi/boom": "10.0.1",
     "@whiskeysockets/baileys": "7.0.0-rc14",
     "express": "4.19.2",

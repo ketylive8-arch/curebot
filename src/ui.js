@@ -512,7 +512,7 @@ async function renderConn(id) {
       '<div class="setting" style="display:block"><label for="own">מספר לקבלת התראות<span class="hint">התראות מצוקה ובקשות לדבר עם אדם נשלחות לכאן.</span></label>' +
       '<div class="row"><input id="own" type="tel" inputmode="tel" style="flex:1;min-width:200px" value="' + esc(phone(t.ownerNumber)) + '"><button class="btn btn-ghost" id="saveOwn">שמירה</button></div></div>') +
       '<div class="setting"><div><div class="t">מצב התשובות</div><div class="muted" style="font-size:14px">' +
-      (ai?.mode === "openai" ? "OpenAI פעיל — תשובות זורמות." : "טקסטים בשיטת CureMindset — חינמי, בלי מפתח. יעבור לבד ל-OpenAI כשיהיה קרדיט.") + "</div></div></div>";
+      (ai?.mode === "claude" ? "Claude פעיל — תשובות טבעיות, כמו שיחה עם אדם." : ai?.mode === "openai" ? "OpenAI פעיל — תשובות זורמות." : "טקסטים בשיטת CureMindset — חינמי, בלי מפתח. יעבור לבד ל-OpenAI כשיהיה קרדיט.") + "</div></div></div>";
     sets.querySelectorAll(".switch").forEach(b => b.onclick = async () => {
       const on = b.getAttribute("aria-checked") !== "true";
       b.setAttribute("aria-checked", String(on));

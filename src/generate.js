@@ -127,7 +127,7 @@ const AI_SYSTEM = `את/ה כותב/ת תשובות מוכנות לבוט ווא
 
 /** יוצר טיוטה: AI אם יש קרדיט, אחרת תבניות. לעולם לא נכשל. */
 export async function generateDraft(p) {
-  if (aiState().mode === "openai") {
+  if (aiState().mode !== "texts") {
     const info = [
       `שם העסק: ${p.businessName || "-"}`, `סוג העסק: ${p.businessType || "-"}`, `על העסק: ${p.about || "-"}`,
       `שעות: ${p.hours || "-"}`, `כתובת: ${p.address || "-"}`, `קישור לקביעה: ${p.bookingLink || "-"}`, `אתר: ${p.website || "-"}`

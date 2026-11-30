@@ -1,6 +1,7 @@
 import { SYSTEM_PROMPT, CALENDLY, SITE } from "./prompt.js";
 import { classifyMessage, isYes, isNo } from "./classify.js";
 import { businessReply, businessPrompt } from "./business.js";
+import { callClaude, claudeAvailable } from "./claude.js";
 
 // ============================================================
 //  תסריט השיחה של CureMindset (מנוע הטקסטים — עובד גם בלי OpenAI).
@@ -183,6 +184,7 @@ const ai = { downUntil: 0, reason: API_KEY ? "" : "no-key" };
 
 export function aiState() {
   if (AI_MODE === "texts") return { mode: "texts", reason: "forced" };
+  if (claudeAvailable()) return { mode: "claude", reason: "" };
   if (!API_KEY) return { mode: "texts", reason: "no-key" };
   if (ai.downUntil > Date.now()) return { mode: "texts", reason: ai.reason || "unavailable" };
   return { mode: "openai", reason: "" };
@@ -229,9 +231,19 @@ async function callOpenAI(systemPrompt, messages) {
   }
 }
 
+/** AI אמיתי: קודם Claude (אם יש מפתח), אחרת OpenAI (אם יש קרדיט). זורק אם אף אחד לא זמין. */
+async function callAI(systemPrompt, messages) {
+  if (AI_MODE === "texts") throw new Error("texts-mode");
+  if (claudeAvailable()) {
+    try { return await callClaude(systemPrompt, messages); }
+    catch (e) { console.log("[brain] Claude נכשל — מנסים OpenAI / טקסטים:", String(e.message).slice(0, 80)); }
+  }
+  return callOpenAI(systemPrompt, messages);
+}
+
 /** טקסט חופשי מ-OpenAI (למשל יצירת שאלות ותשובות). זורק שגיאה אם אין קרדיט. */
 export async function aiText(systemPrompt, userText) {
-  return callOpenAI(systemPrompt, [{ role: "user", content: userText }]);
+  return callAI(systemPrompt, [{ role: "user", content: userText }]);
 }
 
 /** שלב הליד (ל-HubSpot ולפאנל): new | invited | hesitant | hot | declined */
@@ -293,7 +305,7 @@ export function createBrain(getProfile = () => null) {
     async thinkAsOwner(jid, userText, systemPrompt, context) {
       const chat = getChat(jid);
       try {
-        const reply = await callOpenAI(systemPrompt + "\n\n" + context, [...chat.history, { role: "user", content: userText }]);
+        const reply = await callAI(systemPrompt + "\n\n" + context, [...chat.history, { role: "user", content: userText }]);
         remember(chat, userText, reply);
         return reply;
       } catch { return null; }
@@ -341,7 +353,7 @@ export function createBrain(getProfile = () => null) {
       if (kind === "irrelevant") return { reply: "", ignore: true, reason: "לא קשור לפעילות העסק — לא עונים" };
       let raw = "";
       try {
-        raw = await callOpenAI(isBiz ? businessPrompt(profile) : SYSTEM_PROMPT, [...chat.history, { role: "user", content: userText }]);
+        raw = await callAI(isBiz ? businessPrompt(profile) : SYSTEM_PROMPT, [...chat.history, { role: "user", content: userText }]);
       } catch {
         let local = isBiz ? businessReply(profile, userText, chat) : localReply(userText, chat);
         // אף פעם לא שולחים את אותה תשובה פעמיים ברצף (זה נשמע כמו רובוט תקוע):

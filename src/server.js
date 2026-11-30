@@ -11,6 +11,7 @@ import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
+import { diagnoseClaude } from "./claude.js";
 import { sanitizeProfile } from "./business.js";
 import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
@@ -274,5 +275,6 @@ app.listen(PORT, () => {
     startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   }
   diagnoseOpenAI();
+  diagnoseClaude();
   startWatchdog();
 });
