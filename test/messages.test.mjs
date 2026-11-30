@@ -1,6 +1,6 @@
 // בדיקת לוגיקת ההודעות מול חיבור וואטסאפ מדומה: מי מקבל תשובה, מתי הבוט שותק, ושהשליחה עצמה עובדת.
 // הרצה: npm test
-process.env.DATA_DIR = (await import("os")).tmpdir() + "/curebot-test-" + process.pid; process.env.NUDGE_MS = "300"; process.env.AI_MODE = "texts"; process.env.DEBOUNCE_MS = "0"; process.env.DELAY_FACTOR = "0";
+process.env.DATA_DIR = (await import("os")).tmpdir() + "/curebot-test-" + process.pid; process.env.NUDGE_MS = "300"; process.env.AI_MODE = "texts"; process.env.DEBOUNCE_MS = "0"; process.env.DELAY_FACTOR = "0"; process.env.HANDOFF_WAIT_MS = "50";
 const fs = await import("fs"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
 const { createTenant, updateTenant } = await import("../src/tenants.js");
 const { WaSession } = await import("../src/session.js");
@@ -257,5 +257,26 @@ ok(/איש קשר שמור/.test(s.view().leads.find(l => l.from === "9725134343
   await s.handleMessage(inMsg("972570000032", "זה בשביל הבת שלי"));
   const pending = s.followups.get("972570000032@s.whatsapp.net");
   ok(pending?.type === "nudge" && pending.dueAt > Date.now() + 50 * 60 * 1000, "each answer restarts the hour (no nudge while they are talking)");
+}
+// 32. lead keeps writing in a chat Kety took over and Kety didn't answer → ONE "passed to Kety / book yourself" + link
+{
+  const hk = "972570000041@s.whatsapp.net";
+  const toH = () => sent.filter(x => x.to === hk);
+  const mine1 = { key: { remoteJid: hk, fromMe: true, id: "HM1" }, messageTimestamp: now(), message: { conversation: "היי, אני אחזור אלייך בהמשך היום" } };
+  s.noteManualReply(mine1);
+  await s.handleMessage(inMsg("972570000041", "אוקיי, אבל רציתי לשאול עוד משהו על הטיפול"));
+  await s.handleMessage(inMsg("972570000041", "את שם?"));
+  await new Promise(r => setTimeout(r, 120));
+  ok(toH().length === 1 && /העברתי את ההודעה לקטי/.test(toH()[0].text) && /calendly/.test(toH()[0].text), "taken-over chat, no answer from Kety → one handoff with the booking link");
+  await s.handleMessage(inMsg("972570000041", "הלו?"));
+  await new Promise(r => setTimeout(r, 120));
+  ok(toH().length === 1, "handoff is sent only once");
+  // Kety answers in time → no handoff
+  const hk2 = "972570000042@s.whatsapp.net";
+  s.noteManualReply({ key: { remoteJid: hk2, fromMe: true, id: "HM2" }, messageTimestamp: now(), message: { conversation: "היי, מה שלומך? נדבר בערב" } });
+  await s.handleMessage(inMsg("972570000042", "בסדר, תודה"));
+  s.noteManualReply({ key: { remoteJid: hk2, fromMe: true, id: "HM3" }, messageTimestamp: now(), message: { conversation: "מעולה, אז נדבר בשמונה" } });
+  await new Promise(r => setTimeout(r, 120));
+  ok(sent.filter(x => x.to === hk2).length === 0, "Kety answered herself → no handoff message");
 }
 console.log(process.exitCode ? "❌ נכשל" : "✅ כל הבדיקות עברו"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); process.exit(process.exitCode || 0);

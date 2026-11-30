@@ -15,6 +15,7 @@ import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./o
 import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
+import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
 import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS, NUDGE_MS, nudgeText } from "./followup.js";
 
 // Baileys 6.7.x הוא CommonJS; תחת ESM ה-default עלול להגיע עטוף.
@@ -94,6 +95,10 @@ export function noEmoji(text) {
     .trim();
 }
 
+const MANUAL_REASON = "השיחה נלקחה ידנית — הסוכן בחוץ ל-12 שעות";
+// הפונה ממשיך לכתוב בשיחה שקטי לקחה, וקטי לא ענתה תוך זמן קצר — הודעה אחת: "העברתי לקטי, או לקבוע לבד"
+const HANDOFF_WAIT_MS = Number(process.env.HANDOFF_WAIT_MS ?? 15 * 60 * 1000);
+
 export class WaSession {
   constructor(tenantId) {
     this.id = tenantId;
@@ -108,6 +113,8 @@ export class WaSession {
     this.autoPaused = new Map();   // נוסח → צ'אטים שהוצאו בגללו (משוחררים אם יתברר שהוא אוטומטי)
     this.sentIds = new Set();    // הודעות שהבוט עצמו שלח — כדי לזהות כשקטי עונה ידנית
     this.lastReadable = new Map(); // jid → מתי הגיעה הודעה שפוענחה (להודעות שלא פוענחו)
+    this.lastManual = new Map();   // שיחה → מתי בעל/ת החיבור ענו בעצמם לאחרונה
+    this.handoffs = new Map();     // שיחה → מתי נשלחה "העברתי לקטי / אפשר לקבוע לבד" (פעם אחת בחלון)
     this.nudged = new Map();       // jid → מתי ענינו לתמונה בלי מילים (פעם בשעה לכל היותר)
     this.leads = new Map();        // פניות אחרונות: מי, מאיפה, מה קרה — בזיכרון בלבד, 48 שעות
     this.pending = new Map();      // הודעות שמחכות שהאדם יסיים לכתוב
@@ -357,6 +364,7 @@ export class WaSession {
     }
 
     this.cancelFollowup(jid, altJid, pn);
+    for (const k of [jid, altJid, pn]) if (k) this.lastManual.set(k, Date.now());
     this.brain.pause(jid, 12);
     // אותה שיחה יכולה להופיע גם בכתובת @lid וגם בכתובת הטלפון — עוצרים את שתיהן.
     if (altJid) this.brain.pause(altJid, 12);
@@ -492,6 +500,7 @@ export class WaSession {
       if (why) {
         console.log(`[${this.id}] לא עונה (הקלטה): ${why}`);
         this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "skipped", reason: why });
+        if (why === MANUAL_REASON) this.scheduleHandoff({ jid, replyJid, phoneDigits, text: "[הקלטה]" });
         return;
       }
       const spoken = await transcribe(m, log);
@@ -530,6 +539,7 @@ export class WaSession {
     if (gateReason) {
       console.log(`[${this.id}] לא עונה: ${gateReason}`);
       this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "skipped", reason: gateReason });
+      if (gateReason === MANUAL_REASON) this.scheduleHandoff({ jid, replyJid, phoneDigits, text });
       return;
     }
     const convKey = replyJid;
@@ -627,6 +637,39 @@ export class WaSession {
     saveFollowups(this.id, this.followups);
     console.log(`[${this.id}] ⏰ תזכורת לשיחה …${String(phoneDigits || key).replace(/@.*/, "").slice(-3)} בעוד ${Math.round(FOLLOWUP_MS / 86400000)} ימים`);
   }
+  /**
+   * הפונה כתב בשיחה שבעל/ת החיבור לקחו, ולא קיבל מענה: אחרי המתנה קצרה (אם לא ענו בינתיים) —
+   * הודעה אחת: "העברתי את ההודעה לקטי, ואם נוח לך אפשר לקבוע איתה ישירות כאן: …". פעם אחת ב-12 שעות.
+   */
+  scheduleHandoff({ jid, replyJid, phoneDigits, text = "" }) {
+    const key = replyJid || jid;
+    const now = Date.now();
+    // "תודה" / "אוקיי" / "בסדר" אחרי שקטי ענתה — זה סיום, לא בקשה למענה. רק שאלה או הודעה של ממש.
+    const t = String(text || "").replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").trim();
+    const ack = !t || /^(תודה( רבה)?|תנקס|אוקי+|אוקיי+|ok|בסדר( גמור)?|סבבה|מעולה|יופי|אחלה|מצוין|נהדר|בטח|כן|לא|👍)[\s.!,]*$/i.test(t);
+    if (ack || (t.length < 25 && !/[?？]/.test(t) && t !== "[הקלטה]")) return;
+    if (now - (this.handoffs.get(key) || 0) < 12 * 3600 * 1000) return;
+    this.handoffs.set(key, now);
+    const at = now;
+    const tail = String(phoneDigits || key).replace(/@.*/, "").slice(-3);
+    setTimeout(async () => {
+      try {
+        const manualSince = Math.max(this.lastManual.get(jid) || 0, this.lastManual.get(replyJid) || 0, phoneDigits ? (this.lastManual.get(`${phoneDigits}@s.whatsapp.net`) || 0) : 0);
+        if (manualSince > at) { console.log(`[${this.id}] ענית בעצמך ל…${tail} — לא נשלחה הודעת העברה`); return; }
+        const t = this.tenant;
+        if (!this.sock || !t?.settings?.active || (phoneDigits && BLOCKLIST.has(phoneDigits))) return;
+        const p = t.profile || {};
+        const link = p.kind === "business" ? p.bookingLink : CALENDLY_LINK;
+        const text = (p.kind === "business" ? "תודה, העברתי את ההודעה, ויחזרו אלייך בהקדם." : "תודה, העברתי את ההודעה לקטי, והיא תחזור אלייך בהקדם.") +
+          (link ? ` אם נוח לך, אפשר גם לקבוע שיחה ישירות כאן: ${link}` : "");
+        await this.safeSend(replyJid, jid, { text });
+        this.brain.flag(phoneDigits || key.split("@")[0], "הפונה כתב/ה שוב בשיחה שלקחת — נשלחה הודעת העברה + קישור לקביעה", false, "human");
+        this.trackLead(key, phoneDigits || key.split("@")[0], { status: "answered", reason: "נשלחה הודעת העברה אלייך + קישור לקביעה" });
+        console.log(`[${this.id}] ↪️ ‏…${tail} כתב/ה בשיחה שלקחת ולא קיבל/ה מענה — נשלחה הודעת העברה + קישור`);
+      } catch (e) { console.error(`[${this.id}] הודעת העברה ל…${tail} נכשלה: ${e.message}`); }
+    }, HANDOFF_WAIT_MS);
+  }
+
   hasBookingLink(text) {
     const link = this.tenant?.profile?.kind === "business" ? this.tenant?.profile?.bookingLink : "calendly.com";
     return !!link && String(text || "").includes(link);
@@ -694,7 +737,7 @@ export class WaSession {
     const onlyNew = tenant.settings?.onlyNonContacts !== false;
     if (!allowed && onlyNew && (this.savedContacts.has(jid) || this.savedContacts.has(replyJid))) return "איש קשר שמור (המתג 'רק פניות חדשות')";
     if ((this.cooldown.get(replyJid) || 0) > Date.now()) return COOLDOWN_REASON;
-    if (this.brain.isPaused(replyJid) || this.brain.isPaused(jid)) return "השיחה נלקחה ידנית — הסוכן בחוץ ל-12 שעות";
+    if (this.brain.isPaused(replyJid) || this.brain.isPaused(jid)) return MANUAL_REASON;
     return "";
   }
 
