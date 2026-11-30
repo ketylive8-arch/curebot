@@ -81,6 +81,19 @@ export function leadSource(inner, text) {
   return { kind: "direct", label: "פנייה ישירה" };
 }
 
+/** מוריד אימוג'י/אייקונים ומסדר רווחים — הטקסט נשאר כמו שהוא. */
+export function noEmoji(text) {
+  const E = "[\\p{Extended_Pictographic}\\u{1F1E6}-\\u{1F1FF}\\u{FE0F}\\u{200D}\\u{20E3}]+";
+  return String(text)
+    // אימוג'י שהפריד בין שני משפטים ("שכתבת 💛 שמחה") → נקודה, כדי שהמשפטים לא יתחברו
+    .replace(new RegExp(`(\\p{L})\\s*${E}\\s+(?=\\p{L})`, "gu"), "$1. ")
+    .replace(new RegExp(E, "gu"), "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export class WaSession {
   constructor(tenantId) {
     this.id = tenantId;
@@ -386,6 +399,8 @@ export class WaSession {
   }
 
   async safeSend(primaryJid, altJid, payload) {
+    // לפונים: בלי אימוג'י ואייקונים — שפה מכילה במילים בלבד (בקשת קטי)
+    if (payload?.text) payload = { ...payload, text: noEmoji(payload.text) };
     let lastErr = null;
     for (const t of [...new Set([primaryJid, altJid].filter(Boolean))]) {
       try {
