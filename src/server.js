@@ -272,6 +272,9 @@ app.listen(PORT, () => {
   const created = ensureDefaultTenant();
   if (created) console.log(`[server] נוצר חיבור ראשון: ${created.tenant.name} (${created.tenant.id})`);
   for (const t of listTenants()) {
+    // אבחון (בלי תוכן): איזה סוג תשובות מוגדר לכל חיבור, וכמה מידע עסקי יש בו
+    const p = t.profile || {};
+    console.log(`[server] חיבור ${t.id}: ${t.name} | סוג: ${p.kind} | עסק: ${p.businessName || "-"} | תיאור: ${(p.about || "").length} תווים | שירותים: ${(p.services || "").length} | שאלות ותשובות: ${(p.faq || []).length} | קישור קביעה: ${p.bookingLink ? "יש" : "אין"}`);
     startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   }
   diagnoseOpenAI();

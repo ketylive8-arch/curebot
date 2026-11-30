@@ -116,7 +116,7 @@ ok(sent.length === b2, "spam (group invite / crypto) → ignored");
 
 // 17. real need → answered and led to an intro meeting
 await s.handleMessage(inMsg("972520000006", "היי, הבת שלי בת 15 מתמודדת עם חרדה חברתית ולא יוצאת מהבית. אשמח לפרטים על הליווי"));
-ok(sent.length === b2 + 1 && sent.at(-1).text.includes("calendly") && !/^(שמחה לשמוע|איזה יופי)/.test(sent.at(-1).text), "real need → responds to the story first, then intro meeting link");
+ok(sent.length === b2 + 1 && /שיחת היכרות/.test(sent.at(-1).text) && !sent.at(-1).text.includes("calendly") && !/^(שמחה לשמוע|איזה יופי)/.test(sent.at(-1).text), "real need → responds to the story, offers an intro call WITHOUT pushing the link");
 
 // 18. a real lead who pasted a link is NOT treated as an ad
 await s.handleMessage(inMsg("972520000007", "ראיתי את המודעה שלך באינסטגרם https://instagram.com/p/abc אשמח לפרטים"));
@@ -179,7 +179,9 @@ ok(checkAll(Date.now(), (id) => (id === tenant.id ? s : null))[0]?.msg.includes(
 const f0 = sent.length;
 await s.handleMessage(inMsg("972560000001", "היי"));
 await s.handleMessage(inMsg("972560000001", "אני מרגישה לחץ כל הזמן ולא ישנה טוב"));
-ok(sent.at(-1).text.includes("calendly") && sent.at(-1).text.includes("יום ושעה"), "script: second answer invites to a free intro call (link or day/time)");
+ok(/שיחת היכרות/.test(sent.at(-1).text) && !sent.at(-1).text.includes("calendly"), "script: second answer offers a free intro call, no link yet");
+await s.handleMessage(inMsg("972560000001", "כן, אשמח לקבוע"));
+ok(sent.at(-1).text.includes("calendly"), "script: link is sent only once the person says they want to book");
 await s.handleMessage(inMsg("972560000001", "אפשר ביום שלישי בערב"));
 const conf = sent.slice(f0).find(x => x.text.startsWith("רשמתי"));
 const hotAlert = sent.slice(f0).find(x => x.to === "972543032349@s.whatsapp.net" && x.text.includes("🟢"));
