@@ -136,6 +136,11 @@ function localReply(userText, chat) {
     return invite(`${first ? pick(found.reflect) : "תודה שאת מספרת לי 💛"} ${found.how}`);
   }
 
+  // ── איש/אשת מקצוע / הצעת שיתוף פעולה — לא תסריט לידים, מעבירים לקטי ──
+  if (has("שיתוף פעולה", "לשתף פעולה", "אני מטפלת", "אני מטפל ", "אני מאמנת", "אני מאמן ", "אני יועצת", "קולגה", "עמית למקצוע", "להציע לך", "הצעה עסקית")) {
+    return R("תודה שפנית 🙏 העברתי את ההודעה לקטי, והיא תחזור אלייך בעצמה.", { human: true });
+  }
+
   // ── "מה זה / מה את עושה / ראיתי אותך" ──
   if (has("שיטה", "מה את עוש", "מה את מעביר", "מה זה", "מה הפעילות", "ראיתי אותך", "ראיתי את המודעה", "ראיתי את הפרסום", "פייסבוק", "אינסטגרם", "סדנ", "טיפול", "אימון", "ליווי", "במה את עוסקת", "פרטים", "אשמח לשמוע")) {
     if (turns >= 1) return invite("CureMindset זו עבודה רגשית שבונה חוסן — NLP ועבודה סומטית, בתהליך קצר שנוגע בשורש ולא רק בסימפטום.");
@@ -150,9 +155,19 @@ function localReply(userText, chat) {
     ]));
   }
 
+  // ── שאלה שאין לנו עליה תשובה בטקסטים — לא מעמידים פנים: מעבירים לקטי ומסמנים לה ──
+  if (/[?？]/.test(t) || /^(איפה|מתי|איך|האם|באיזה|באיזו|מי |למי|למה|זה ב|זה גם|יש לך|יש אפשרות|אפשר ל|את עובדת|את מקבלת|עד איזה|מאיזה גיל|לאיזה גיל|כמה פגישות|כמה זמן)/.test(t)) {
+    return R(`שאלה טובה 🙏 את זה אני רוצה שקטי תענה לך בעצמה, בדיוק — העברתי לה, והיא תחזור אלייך.
+ואם נוח לך כבר עכשיו לבחור זמן לשיחת היכרות קצרה (בלי עלות): ${CALENDLY}`, { human: true, unanswered: true });
+  }
+
   // ── ברירת מחדל ──
   if (turns === 0) return R("שמחה שפנית 💛 ספרי לי במילים שלך מה מביא אותך — ונמצא יחד את הצעד הנכון.");
-  if (!c.invited) return invite(`תודה שאת משתפת 💛 ${c.topic != null ? TOPICS[c.topic].how : "מה שאת מתארת זה בדיוק סוג הדברים שקטי עובדת איתם."}`);
+  if (!c.invited) {
+    if (c.topic != null) return invite(`תודה שאת משתפת 💛 ${TOPICS[c.topic].how}`);
+    // סיפרו משהו (הודעה ארוכה) — משקפים בעדינות; הודעה קצרה שלא הבנו — לא מעמידים פנים שהבנו.
+    return invite(t.length > 60 ? "תודה שאת משתפת 💛 נשמע שזה חשוב לך, וזה בדיוק המקום לדבר על זה עם קטי." : "תודה 🙏 הדרך הכי טובה להבין מה נכון לך היא שיחה קצרה עם קטי.");
+  }
   return R("אני כאן 💛 אם נוח לך, כתבי לי יום ושעה לשיחה קצרה עם קטי — או בחרי זמן כאן:\n" + CALENDLY);
 }
 
@@ -328,7 +343,15 @@ export function createBrain(getProfile = () => null) {
       try {
         raw = await callOpenAI(isBiz ? businessPrompt(profile) : SYSTEM_PROMPT, [...chat.history, { role: "user", content: userText }]);
       } catch {
-        const local = isBiz ? businessReply(profile, userText, chat) : localReply(userText, chat);
+        let local = isBiz ? businessReply(profile, userText, chat) : localReply(userText, chat);
+        // אף פעם לא שולחים את אותה תשובה פעמיים ברצף (זה נשמע כמו רובוט תקוע):
+        // בפעם השנייה מעבירים לקטי פעם אחת, ואחר כך שותקים ומשאירים לה.
+        const lastBot = [...(chat.history || [])].reverse().find(h => h.role === "assistant")?.content;
+        if (lastBot && local.reply && local.reply === lastBot && !local.alert) {
+          if (chat.handedOff) return { reply: "", ignore: true, reason: "התשובה הייתה חוזרת על עצמה — השיחה הועברה אלייך" };
+          chat.handedOff = true;
+          local = { ...local, reply: "אני מעבירה את השיחה לקטי, והיא תחזור אלייך אישית בהקדם 🙏", human: true };
+        }
         if (local.infoCard && chat.infoSent) local.infoCard = false;
         else if (local.infoCard) chat.infoSent = true;
         remember(chat, userText, local.reply);

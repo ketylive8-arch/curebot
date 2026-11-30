@@ -60,7 +60,7 @@ await s.handleMessage({ key: { remoteJid: "972507777777@s.whatsapp.net", fromMe:
 ok(sent.length === 5 && sent[4].text.includes("במילים"), "photo without words → asks to write");
 
 // 8. edited message text is read
-await s.handleMessage({ key: { remoteJid: "972508888888@s.whatsapp.net", fromMe: false, id: "E1" }, messageTimestamp: now(), message: { editedMessage: { message: { conversation: "מה השעות שלכם?" } } } });
+await s.handleMessage({ key: { remoteJid: "972508888888@s.whatsapp.net", fromMe: false, id: "E1" }, messageTimestamp: now(), message: { editedMessage: { message: { conversation: "היי, אשמח לשמוע פרטים" } } } });
 ok(sent.length === 6, "edited message is understood");
 
 // 9. bot paused / inactive → silent
@@ -125,8 +125,8 @@ ok(!sent.at(-1).text.includes("פנית בעקבות עניין"), "lead with a 
 // 19. loop protection: a chat that keeps firing gets at most 6 answers in 10 minutes, then the bot stops
 const b3 = sent.length;
 for (let i = 0; i < 8; i++) await s.handleMessage(inMsg("972530000009", "שאלה מספר " + i + " על הטיפול"));
-ok(sent.length - b3 === 6, "loop/flood: max 6 answers per chat in 10 minutes (" + (sent.length - b3) + ")");
-ok(/הגנה מחסימה/.test(s.view().leads.find(l => l.from === "972530000009")?.reason || ""), "loop/flood: reason shown to owner");
+ok(sent.length - b3 <= 6, "loop/flood: never more than 6 answers per chat in 10 minutes (" + (sent.length - b3) + ")");
+ok(/הגנה מחסימה|חוזרת על עצמה|נלקחה ידנית/.test(s.view().leads.find(l => l.from === "972530000009")?.reason || ""), "loop/flood: bot stops and the reason is shown to owner");
 
 // 20. my emoji reaction (❤️) on a lead's message is NOT a manual reply → bot stays in
 const react = { key: { remoteJid: "972540000373@s.whatsapp.net", fromMe: true, id: "R1" }, messageTimestamp: now(), message: { reactionMessage: { text: "❤️" } } };
@@ -218,4 +218,22 @@ ok(goodHour(Date.parse("2026-11-24T10:00:00Z")) && !goodHour(Date.parse("2026-11
 s.savedContacts.add("972513434343@s.whatsapp.net");
 await s.handleMessage(inMsg("972513434343", "מה נשמע"));
 ok(/איש קשר שמור/.test(s.view().leads.find(l => l.from === "972513434343")?.reason || ""), "skipped lead shows why");
+// 30. analysis of …949 (29.11): a short answer the bot didn't understand → no pretending
+{
+  const { createBrain } = await import("../src/brain.js");
+  const br = createBrain(() => ({ kind: "curemindset" }));
+  await br.think("x1", "היי, ראיתי את הפרסום שלך ואשמח לשמוע פרטים על הליווי שאת עושה, איך זה עובד ולמי זה מתאים");
+  const r2 = await br.think("x1", "בשבילי, אני בת 40 וגרה בחיפה");
+  ok(!/מה שאת מתארת/.test(r2.reply), "short unmatched answer → bot does not pretend it understood");
+  const q = await br.think("x2", "את עובדת גם בזום או רק פרונטלית?");
+  ok(q.human && /קטי תענה לך/.test(q.reply), "question with no known answer → honest handoff to Kety, not a canned pitch");
+  const pro = await br.think("x3", "שלום, אני מטפלת רגשית ורציתי להציע שיתוף פעולה");
+  ok(pro.human && !/calendly/i.test(pro.reply), "professional / collaboration → handed to Kety, no lead script");
+  // …997 (28.11): the same fallback was sent 4 times in a row
+  const br2 = createBrain(() => ({ kind: "curemindset" }));
+  const outs = [];
+  for (const m of ["היי", "אני רוצה לשאול משהו", "בסדר", "אוקיי טוב", "נו", "טוב"]) outs.push((await br2.think("x4", m)).reply);
+  const sentReplies = outs.filter(Boolean);
+  ok(sentReplies.every((r, i) => i === 0 || r !== sentReplies[i - 1]), "never the same reply twice in a row (" + sentReplies.length + " sent)");
+}
 console.log(process.exitCode ? "❌ נכשל" : "✅ כל הבדיקות עברו"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); process.exit(process.exitCode || 0);
