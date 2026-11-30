@@ -9,6 +9,17 @@ import path from "path";
 import { authDirOf } from "./tenants.js";
 import { CALENDLY } from "./prompt.js";
 
+// אם הפונה לא ענה שעה אחרי התשובה של הבוט — שאלה עדינה אחת: לקבוע שיחת היכרות? + קישור
+export const NUDGE_MS = Number(process.env.NUDGE_AFTER_MS || 60 * 60 * 1000);
+export function nudgeText(profile) {
+  if (profile?.kind === "business") {
+    return profile.bookingLink
+      ? `היי, רציתי לבדוק אם מתאים לך לקבוע שיחת היכרות קצרה. אפשר לבחור זמן כאן: ${profile.bookingLink}`
+      : "היי, רציתי לבדוק אם מתאים לך לקבוע שיחת היכרות קצרה. אם כן, כתבו לי יום ושעה שנוחים.";
+  }
+  return `היי, רציתי לבדוק אם מתאים לך לקבוע שיחת היכרות קצרה עם קטי, ללא עלות וללא התחייבות. אפשר לבחור זמן כאן: ${CALENDLY}`;
+}
+
 export const FOLLOWUP_MS = Number(process.env.FOLLOWUP_MS || 7 * 24 * 3600 * 1000);
 
 const fileOf = (id) => path.join(path.dirname(authDirOf(id)), "followups.json");

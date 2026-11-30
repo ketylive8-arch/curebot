@@ -198,6 +198,8 @@ await s.handleMessage(inMsg("972570000001", "אחשוב על זה, זה יקר �
 ok(s.followups.has("972570000001@s.whatsapp.net"), "hesitation → reminder scheduled");
 const { loadFollowups } = await import("../src/followup.js");
 ok(loadFollowups(tenant.id).has("972570000001@s.whatsapp.net"), "reminder survives a restart (saved on disk)");
+// (תזכורות "שעה בלי מענה" של שיחות קודמות בבדיקה לא רלוונטיות כאן)
+for (const [k, f] of [...s.followups]) if (f.type === "nudge") s.followups.delete(k);
 const r0 = sent.length;
 ok(await s.runFollowups(Date.now(), { anyHour: true, gapMs: 0 }) === 0 && sent.length === r0, "reminder is not sent before a week");
 ok(await s.runFollowups(Date.now() + 8 * 86400000, { anyHour: true, gapMs: 0 }) === 1 && sent.at(-1).text.includes("מה שלומך") && sent.at(-1).text.includes("calendly"), "after a week → one gentle reminder with the intro-call link");
@@ -237,5 +239,23 @@ ok(/איש קשר שמור/.test(s.view().leads.find(l => l.from === "9725134343
   for (const m of ["היי", "אני רוצה לשאול משהו", "בסדר", "אוקיי טוב", "נו", "טוב"]) outs.push((await br2.think("x4", m)).reply);
   const sentReplies = outs.filter(Boolean);
   ok(sentReplies.every((r, i) => i === 0 || r !== sentReplies[i - 1]), "never the same reply twice in a row (" + sentReplies.length + " sent)");
+}
+// 31. no answer for an hour → ONE gentle offer to book + link; never more; restarted while they talk
+{
+  for (const [k, f] of [...s.followups]) if (f.type === "nudge") s.followups.delete(k);
+  const nk = "972570000031@s.whatsapp.net";
+  const to = () => sent.filter(x => x.to === nk);
+  await s.handleMessage(inMsg("972570000031", "היי, אשמח לשמוע על הליווי"));
+  ok(to().length === 1 && !/calendly/.test(to()[0].text), "first reply: one message, no link");
+  ok(s.followups.get(nk)?.type === "nudge", "nudge scheduled for an hour later");
+  await s.runFollowups(Date.now() + 2 * 3600 * 1000, { anyHour: true, gapMs: 0 });
+  ok(to().length === 2 && /calendly/.test(to()[1].text) && /שיחת היכרות/.test(to()[1].text), "after an hour of silence: one offer to book with the link");
+  ok(!/\p{Extended_Pictographic}/u.test(to()[1].text), "nudge has no emojis");
+  await s.runFollowups(Date.now() + 5 * 3600 * 1000, { anyHour: true, gapMs: 0 });
+  ok(to().length === 2, "never a second nudge");
+  await s.handleMessage(inMsg("972570000032", "היי, אשמח לשמוע על הליווי"));
+  await s.handleMessage(inMsg("972570000032", "זה בשביל הבת שלי"));
+  const pending = s.followups.get("972570000032@s.whatsapp.net");
+  ok(pending?.type === "nudge" && pending.dueAt > Date.now() + 50 * 60 * 1000, "each answer restarts the hour (no nudge while they are talking)");
 }
 console.log(process.exitCode ? "❌ נכשל" : "✅ כל הבדיקות עברו"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); process.exit(process.exitCode || 0);

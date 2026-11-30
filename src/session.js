@@ -15,7 +15,7 @@ import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./o
 import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
-import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS } from "./followup.js";
+import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS, NUDGE_MS, nudgeText } from "./followup.js";
 
 // Baileys 6.7.x הוא CommonJS; תחת ESM ה-default עלול להגיע עטוף.
 const makeWASocket = baileys.default || baileys;
@@ -598,6 +598,8 @@ export class WaSession {
     this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "answered", reason: undefined });
 
     if (out.followup && !out.human && !out.alert) this.scheduleFollowup(convKey, { jid, replyJid, phoneDigits });
+    // לא ענו תוך שעה? שאלה עדינה אחת על שיחת היכרות + קישור (פעם אחת בשיחה, רק אם עוד לא נשלח קישור)
+    else if (!out.human && !out.alert && !out.ended && !out.hot && !this.hasBookingLink(out.reply)) this.scheduleNudge(convKey, { jid, replyJid, phoneDigits });
     // הליד ל-HubSpot (אם החיבור מחובר ל-HubSpot) — ברקע, לא מעכב ולא מפיל את הבוט
     const lead = this.leads.get(replyJid) || {};
     const crmEv = { key: convKey, phone: phoneDigits, name: p.name, stage: out.stage || "new", source: lead.source?.label, first: lead.preview, text: text.trim() };
@@ -625,6 +627,15 @@ export class WaSession {
     saveFollowups(this.id, this.followups);
     console.log(`[${this.id}] ⏰ תזכורת לשיחה …${String(phoneDigits || key).replace(/@.*/, "").slice(-3)} בעוד ${Math.round(FOLLOWUP_MS / 86400000)} ימים`);
   }
+  hasBookingLink(text) {
+    const link = this.tenant?.profile?.kind === "business" ? this.tenant?.profile?.bookingLink : "calendly.com";
+    return !!link && String(text || "").includes(link);
+  }
+  scheduleNudge(key, { jid, replyJid, phoneDigits }) {
+    if (this.followups.has("done:" + key) || [...this.followups.values()].some(f => f.type !== "nudge" && (f.jid === jid || f.replyJid === replyJid))) return;
+    this.followups.set(key, { type: "nudge", jid, replyJid, phoneDigits, dueAt: Date.now() + NUDGE_MS });
+    saveFollowups(this.id, this.followups);
+  }
   cancelFollowup(...keys) {
     let changed = false;
     for (const [k, f] of this.followups) {
@@ -638,7 +649,7 @@ export class WaSession {
     if (!anyHour && !goodHour(now)) return 0;
     let n = 0;
     for (const [key, f] of [...this.followups]) {
-      if (f.dueAt > now || n >= 3) continue;
+      if (key.startsWith("done:") || f.dueAt > now || n >= 3) continue;
       this.followups.delete(key);
       saveFollowups(this.id, this.followups);
       const why = this.gateReason({ jid: f.jid, replyJid: f.replyJid, phoneDigits: f.phoneDigits });
@@ -646,10 +657,12 @@ export class WaSession {
       if (why) { console.log(`[${this.id}] תזכורת ל…${tail} בוטלה: ${why}`); continue; }
       if (n) await new Promise(r => setTimeout(r, gapMs));
       try {
-        await this.safeSend(f.replyJid, f.jid, { text: followupText(this.tenant.profile) });
+        const nudge = f.type === "nudge";
+        await this.safeSend(f.replyJid, f.jid, { text: nudge ? nudgeText(this.tenant.profile) : followupText(this.tenant.profile) });
         this.brain.markInvited(key);
-        this.trackLead(key, f.phoneDigits || key.split("@")[0], { status: "answered", reason: "נשלחה תזכורת אחרי שבוע" });
-        console.log(`[${this.id}] ⏰ נשלחה תזכורת אחרי שבוע ל…${tail}`);
+        if (nudge) { this.followups.set("done:" + key, { type: "done", dueAt: 8.64e15 }); saveFollowups(this.id, this.followups); }
+        this.trackLead(key, f.phoneDigits || key.split("@")[0], { status: "answered", reason: nudge ? "לא ענו שעה — נשלחה הצעה לשיחת היכרות" : "נשלחה תזכורת אחרי שבוע" });
+        console.log(`[${this.id}] ⏰ נשלחה ${nudge ? "הצעה לשיחת היכרות (שעה בלי מענה)" : "תזכורת אחרי שבוע"} ל…${tail}`);
         n++;
       } catch (e) { console.error(`[${this.id}] תזכורת ל…${tail} נכשלה: ${e.message}`); }
     }
