@@ -97,7 +97,7 @@ export function noEmoji(text) {
 
 const MANUAL_REASON = "השיחה נלקחה ידנית — הסוכן בחוץ ל-12 שעות";
 // הפונה ממשיך לכתוב בשיחה שקטי לקחה, וקטי לא ענתה תוך זמן קצר — הודעה אחת: "העברתי לקטי, או לקבוע לבד"
-const HANDOFF_WAIT_MS = Number(process.env.HANDOFF_WAIT_MS ?? 15 * 60 * 1000);
+const handoffWaitMs = () => Number(process.env.HANDOFF_WAIT_MS ?? 15 * 60 * 1000);
 
 export class WaSession {
   constructor(tenantId) {
@@ -299,7 +299,14 @@ export class WaSession {
       for (const m of messages) {
         this.remember(m);
         try {
-          if (m.key?.fromMe) { if (type === "notify" && this.isFresh(m)) this.noteManualReply(m); continue; }
+          if (m.key?.fromMe) {
+            if (type === "notify" && this.isFresh(m)) {
+              // הצ'אט "הודעה לעצמי" = ערוץ הפקודות של בעל/ת המספר לבוט
+              if (this.isSelfChat(m.key.remoteJid)) await this.handleSelfCommand(m);
+              else this.noteManualReply(m);
+            }
+            continue;
+          }
           if (type === "notify") await this.handleMessage(m);
         } catch (e) {
           console.error(`[${this.id}] שגיאה בטיפול בהודעה:`, e.message);
@@ -528,7 +535,8 @@ export class WaSession {
     // ===== בעל/ת החיבור מדבר/ת עם הסוכן =====
     if (isOwner) {
       await sock.readMessages([m.key]);
-      const cmd = await handleCommand(this.brain, text.trim(), sock);
+      const multi = await this.ownerSend(text.trim(), replyJid);
+      const cmd = multi !== null ? multi : await handleCommand(this.brain, text.trim(), sock);
       const reply = cmd !== null ? cmd
         : (await this.brain.thinkAsOwner(jid, text.trim(), OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, text.trim());
       await this.safeSend(replyJid, jid, { text: reply });
@@ -667,7 +675,74 @@ export class WaSession {
         this.trackLead(key, phoneDigits || key.split("@")[0], { status: "answered", reason: "נשלחה הודעת העברה אלייך + קישור לקביעה" });
         console.log(`[${this.id}] ↪️ ‏…${tail} כתב/ה בשיחה שלקחת ולא קיבל/ה מענה — נשלחה הודעת העברה + קישור`);
       } catch (e) { console.error(`[${this.id}] הודעת העברה ל…${tail} נכשלה: ${e.message}`); }
-    }, HANDOFF_WAIT_MS);
+    }, handoffWaitMs());
+  }
+
+  /** הצ'אט עם עצמי (לפי מספר הטלפון או ה-LID של החיבור) */
+  isSelfChat(jid) {
+    const u = String(jid || "").split("@")[0].split(":")[0];
+    if (!u) return false;
+    const me = String(this.sock?.user?.id || "").split("@")[0].split(":")[0];
+    const lid = String(this.sock?.user?.lid || "").split("@")[0].split(":")[0];
+    return u === me || (!!lid && u === lid) || u === this.state.me;
+  }
+
+  /**
+   * פקודות מבעל/ת המספר, מהצ'אט "הודעה לעצמי" בוואטסאפ:
+   *   שלח ל0501234567: טקסט   ·   שלח ל0501234567, 0527654321: טקסט
+   *   סטטוס · לידים · השהה · המשך · אפס שיחה 050… · עזרה  · וכל שאלה חופשית.
+   */
+  async handleSelfCommand(m) {
+    if (!m?.key?.id || this.sentIds.has(m.key.id)) return; // תשובה של הבוט עצמו
+    const inner = m.message?.ephemeralMessage?.message || m.message || {};
+    const text = String(inner.conversation || inner.extendedTextMessage?.text || "").trim();
+    const self = m.key.remoteJid;
+    if (!text) {
+      if (inner.audioMessage) await this.send(self, { text: "כרגע אני מבין פקודות בכתב בלבד. כתבי למשל: שלח ל0501234567: הטקסט" });
+      return;
+    }
+    // הודעות רגילות שכותבים לעצמך (תזכורות, פתקים) — לא פקודות. רק מה שנראה כמו פקודה או פנייה לבוט.
+    const looksLikeCommand = /^(שלח|שלחי|סטטוס|status|לידים|leads|השהה|עצור|pause|המשך|הפעל|resume|אפס שיחה|reset|עזרה|פקודות|help|בוט[,:\s])/i.test(text);
+    if (!looksLikeCommand) return;
+    const q = text.replace(/^בוט[,:\s]+/, "").trim();
+    console.log(`[${this.id}] פקודה מבעל/ת המספר (הודעה לעצמי)`);
+    const multi = await this.ownerSend(q, self);
+    let reply = multi !== null ? multi : await handleCommand(this.brain, q, { sendMessage: (to, p) => this.send(to, p) });
+    if (reply === null) reply = (await this.brain.thinkAsOwner(self, q, OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, q);
+    await this.send(self, { text: noEmoji(reply) });
+  }
+
+  /**
+   * "שלח ל<מספרים>: <טקסט>" לכמה מספרים — לאט ובזהירות (רווח של 20-40 שניות בין הודעות,
+   * עד 30 מספרים בפקודה), כדי שוואטסאפ לא יחסום. מחזיר null אם זו לא פקודת שליחה לכמה מספרים.
+   */
+  async ownerSend(text, reportTo) {
+    const mm = String(text).match(/^שלח[י]?\s+ל[-\s]*([0-9+\-\s,;\n]{9,})\s*:\s*([\s\S]+)$/);
+    if (!mm) return null;
+    const nums = [...new Set(mm[1].split(/[,;\n]+/).map(x => x.replace(/\D/g, "")).filter(x => x.length >= 9)
+      .map(d => (d.startsWith("972") ? d : "972" + d.replace(/^0/, ""))))].filter(d => /^972\d{8,9}$/.test(d));
+    const body = mm[2].trim();
+    if (!nums.length) return "לא מצאתי מספר תקין. כתבי למשל: שלח ל0501234567: הטקסט";
+    if (nums.length === 1) {
+      try {
+        await this.send(`${nums[0]}@s.whatsapp.net`, { text: body });
+        this.brain.pause(`${nums[0]}@s.whatsapp.net`, 12);
+        return `נשלח ל-0${nums[0].slice(3)}. הבוט לא יתערב בשיחה הזו ב-12 השעות הקרובות.`;
+      } catch (e) { return `השליחה נכשלה: ${e.message}`; }
+    }
+    if (nums.length > 30) return `אפשר עד 30 מספרים בפקודה אחת (כתבת ${nums.length}), כדי שוואטסאפ לא יחסום את המספר. חלקי לכמה פקודות.`;
+    const gap = () => Number(process.env.BULK_GAP_MS ?? 20000) * (1 + Math.random());
+    (async () => {
+      let ok = 0; const failed = [];
+      for (const [i, n] of nums.entries()) {
+        if (i) await new Promise(r => setTimeout(r, gap()));
+        try { await this.send(`${n}@s.whatsapp.net`, { text: body }); this.brain.pause(`${n}@s.whatsapp.net`, 12); ok++; }
+        catch (e) { failed.push("0" + n.slice(3)); console.error(`[${this.id}] שליחה יזומה ל…${n.slice(-3)} נכשלה: ${e.message}`); }
+      }
+      console.log(`[${this.id}] שליחה יזומה הסתיימה: ${ok}/${nums.length}`);
+      try { await this.send(reportTo, { text: `נשלח ל-${ok} מתוך ${nums.length} מספרים.${failed.length ? ` לא נשלח ל: ${failed.join(", ")}` : ""} הבוט לא יתערב בשיחות האלה ב-12 השעות הקרובות.` }); } catch { /* ignore */ }
+    })().catch(() => {});
+    return `שולחת ל-${nums.length} מספרים, אחד-אחד בהפרש של חצי דקה בערך (כדי שוואטסאפ לא יחסום). אעדכן כאן כשאסיים.`;
   }
 
   hasBookingLink(text) {

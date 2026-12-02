@@ -1,6 +1,6 @@
 // בדיקת לוגיקת ההודעות מול חיבור וואטסאפ מדומה: מי מקבל תשובה, מתי הבוט שותק, ושהשליחה עצמה עובדת.
 // הרצה: npm test
-process.env.DATA_DIR = (await import("os")).tmpdir() + "/curebot-test-" + process.pid; process.env.NUDGE_MS = "300"; process.env.AI_MODE = "texts"; process.env.DEBOUNCE_MS = "0"; process.env.DELAY_FACTOR = "0"; process.env.HANDOFF_WAIT_MS = "50";
+process.env.DATA_DIR = (await import("os")).tmpdir() + "/curebot-test-" + process.pid; process.env.NUDGE_MS = "300"; process.env.AI_MODE = "texts"; process.env.DEBOUNCE_MS = "0"; process.env.DELAY_FACTOR = "0"; process.env.HANDOFF_WAIT_MS = "600000"; process.env.BULK_GAP_MS = "0";
 const fs = await import("fs"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
 const { createTenant, updateTenant } = await import("../src/tenants.js");
 const { WaSession } = await import("../src/session.js");
@@ -258,6 +258,7 @@ ok(/איש קשר שמור/.test(s.view().leads.find(l => l.from === "9725134343
   const pending = s.followups.get("972570000032@s.whatsapp.net");
   ok(pending?.type === "nudge" && pending.dueAt > Date.now() + 50 * 60 * 1000, "each answer restarts the hour (no nudge while they are talking)");
 }
+process.env.HANDOFF_WAIT_MS = "50";
 // 32. lead keeps writing in a chat Kety took over and Kety didn't answer → ONE "passed to Kety / book yourself" + link
 {
   const hk = "972570000041@s.whatsapp.net";
@@ -278,5 +279,23 @@ ok(/איש קשר שמור/.test(s.view().leads.find(l => l.from === "9725134343
   s.noteManualReply({ key: { remoteJid: hk2, fromMe: true, id: "HM3" }, messageTimestamp: now(), message: { conversation: "מעולה, אז נדבר בשמונה" } });
   await new Promise(r => setTimeout(r, 120));
   ok(sent.filter(x => x.to === hk2).length === 0, "Kety answered herself → no handoff message");
+}
+// 33. Kety writes to herself ("message yourself") → commands to the bot, incl. sending to several numbers
+{
+  const self = "972543032349@s.whatsapp.net";
+  const fromMe = (text) => ({ key: { remoteJid: self, fromMe: true, id: "S" + Math.random() }, messageTimestamp: now(), message: { conversation: text } });
+  const b0 = sent.length;
+  await s.handleSelfCommand(fromMe("תזכורת לעצמי: לקנות חלב"));
+  ok(sent.length === b0, "a normal note to self is not treated as a command");
+  await s.handleSelfCommand(fromMe("שלח ל0501110001, 052-111-0002: היי, הסדנה מתחילה ביום ראשון"));
+  await new Promise(r => setTimeout(r, 100));
+  const to1 = sent.filter(x => x.to === "972501110001@s.whatsapp.net"), to2 = sent.filter(x => x.to === "972521110002@s.whatsapp.net");
+  ok(to1.length === 1 && to2.length === 1 && /הסדנה/.test(to1[0].text), "send to several numbers from the self chat");
+  ok(sent.filter(x => x.to === self).some(x => /נשלח ל-2 מתוך 2/.test(x.text)), "Kety gets a summary in her self chat");
+  await s.handleSelfCommand(fromMe("שלחי ל0501110003: שלום"));
+  ok(sent.some(x => x.to === "972501110003@s.whatsapp.net") && /נשלח ל-0501110003/.test(sent.filter(x => x.to === self).at(-1).text), "single number with 'שלחי' works too");
+  const n0 = sent.length;
+  await s.handleSelfCommand({ key: { remoteJid: self, fromMe: true, id: [...s.sentIds].at(-1) }, messageTimestamp: now(), message: { conversation: "שלח ל0501110004: לולאה" } });
+  ok(sent.length === n0, "the bot's own messages in the self chat are never executed (no loops)");
 }
 console.log(process.exitCode ? "❌ נכשל" : "✅ כל הבדיקות עברו"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); process.exit(process.exitCode || 0);
