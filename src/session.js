@@ -596,7 +596,7 @@ export class WaSession {
     }
 
     this.cancelFollowup(convKey, jid); // הפונה כתב/ה שוב — התזכורת הקודמת כבר לא רלוונטית
-    const out = await this.brain.think(convKey, text.trim());
+    const out = await this.brain.think(convKey, text.trim(), { source: this.leads.get(replyJid)?.source });
     if (out.ignore) {
       // ספאם / פרסום חוזר — לא עונים ולא מסמנים כנקרא (שיישאר לקטי למחוק)
       console.log(`[${this.id}] לא עונה: ${out.reason}`);

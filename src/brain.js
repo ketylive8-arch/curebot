@@ -243,6 +243,14 @@ async function callAI(systemPrompt, messages) {
 }
 
 /** טקסט חופשי מ-OpenAI (למשל יצירת שאלות ותשובות). זורק שגיאה אם אין קרדיט. */
+/** מאיפה הגיע הפונה (מודעה / אתר / קישור) — כדי ש-Claude לא ישאל "איך הגעת" את מי שכבר ידוע מאיפה הגיע. */
+function sourceNote(src) {
+  if (!src || src.kind === "direct") return "";
+  if (src.kind === "ad") return `\n\n## מקור הפנייה הזו\nהפונה הגיע/ה דרך ${src.label}. אל תשאלי איך הגיעו — כבר ידוע. אפשר להתייחס לזה בעדינות, בניסוח משלך שמשתנה משיחה לשיחה.`;
+  if (src.kind === "site") return "\n\n## מקור הפנייה הזו\nהפונה הגיע/ה מכפתור באתר. אל תשאלי איך הגיעו.";
+  return "";
+}
+
 export async function aiText(systemPrompt, userText) {
   return callAI(systemPrompt, [{ role: "user", content: userText }]);
 }
@@ -313,8 +321,9 @@ export function createBrain(getProfile = () => null) {
     },
 
     /** @returns {{reply:string, ended:boolean, alert:boolean, human:boolean, infoCard:boolean}} */
-    async think(jid, userText) {
+    async think(jid, userText, meta = {}) {
       const chat = getChat(jid);
+      if (meta.source && (!chat.source || meta.source.kind === "ad")) chat.source = meta.source;
       // לכל חיבור הפרופיל שלו: השיטה של קטי, או עסק אחר שעונה לפי הטקסטים של בעליו.
       const profile = getProfile() || { kind: "curemindset" };
       const isBiz = profile.kind === "business";
@@ -354,7 +363,7 @@ export function createBrain(getProfile = () => null) {
       if (kind === "irrelevant") return { reply: "", ignore: true, reason: "לא קשור לפעילות העסק — לא עונים" };
       let raw = "";
       try {
-        raw = await callAI(isBiz ? businessPrompt(profile) : SYSTEM_PROMPT, [...chat.history, { role: "user", content: userText }]);
+        raw = await callAI((isBiz ? businessPrompt(profile) : SYSTEM_PROMPT) + sourceNote(chat.source), [...chat.history, { role: "user", content: userText }]);
       } catch {
         let local = isBiz ? businessReply(profile, userText, chat) : localReply(userText, chat);
         // אף פעם לא שולחים את אותה תשובה פעמיים ברצף (זה נשמע כמו רובוט תקוע):
