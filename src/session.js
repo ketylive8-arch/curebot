@@ -245,6 +245,7 @@ export class WaSession {
       if (sock !== this.sock) return; // אירוע מסוקט ישן
       const { connection, lastDisconnect, qr } = u;
       if (qr) {
+        if (this.state.status !== "qr") console.log(`[${this.id}] קוד QR מוכן לסריקה`);
         this.state.status = "qr";
         this.state.qrDataUrl = await QRCode.toDataURL(qr, { margin: 2, width: 360, color: { dark: "#1D1D1F", light: "#FFFFFF" } });
         this.state.lastEvent = "ממתין לסריקה";
@@ -288,7 +289,7 @@ export class WaSession {
         this.state.lastEvent = loggedOut ? "המכשיר נותק מוואטסאפ — יוצר קוד QR חדש" : "החיבור נפל לרגע — מתחבר מחדש";
         this.downSince = this.downSince || Date.now();
         if (loggedOut) this.loggedOutAt = Date.now();
-        console.log(`[${this.id}] ${this.state.lastEvent} (קוד ${code})`);
+        console.log(`[${this.id}] ${this.state.lastEvent} (קוד ${code}${wasQr ? ", במצב סריקה" : ""}) ${String(lastDisconnect?.error?.message || "").slice(0, 120)}`);
         if (this.stopped) return;
         if (loggedOut) {
           // פרטי ההתחברות כבר לא תקפים — מוחקים ומתחילים חיבור חדש (QR חדש), אוטומטית.
@@ -403,6 +404,7 @@ export class WaSession {
     if (!/^972\d{8,9}$/.test(d)) throw new Error("מספר הטלפון לא נראה תקין");
     if (this.state.status === "connected") throw new Error("החיבור הזה כבר מחובר");
     if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
+    console.log(`[${this.id}] מבקש קוד חיבור למספר …${d.slice(-3)}`);
     const raw = await this.sock.requestPairingCode(d);
     const code = String(raw).replace(/[^A-Z0-9]/gi, "").toUpperCase();
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
