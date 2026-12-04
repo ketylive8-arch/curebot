@@ -256,6 +256,7 @@ export class WaSession {
         this.state.me = sock.user?.id?.split(":")[0] || null;
         this.state.lastEvent = "מחובר ועונה";
         this.reconnectAttempts = 0;
+        this.loginFails = 0;
         this.everConnected = true;
         this.downSince = 0;
         console.log(`[${this.id}] מחובר כ-${this.state.me}`);
@@ -275,7 +276,13 @@ export class WaSession {
       }
       if (connection === "close") {
         const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
-        const loggedOut = code === DisconnectReason.loggedOut;
+        const wasQr = this.state.status === "qr";
+        // פרטי התחברות ישנים שוואטסאפ כבר לא מקבל: כל ניסיון נגמר בפסק זמן (408) בלי להתחבר ובלי QR.
+        // אחרי 4 ניסיונות כאלה ברצף (כ-12 דקות) — מתחילים חיבור נקי, כדי שיופיעו QR וקוד חיבור במסך.
+        this.loginFails = (!wasQr && code === 408) ? (this.loginFails || 0) + 1 : 0;
+        const staleCreds = this.loginFails >= 4;
+        if (staleCreds) { this.loginFails = 0; console.log(`[${this.id}] פרטי ההתחברות לא מתקבלים יותר — מכין QR חדש לחיבור מחדש`); }
+        const loggedOut = code === DisconnectReason.loggedOut || staleCreds;
         this.state.status = "disconnected";
         this.state.me = loggedOut ? null : this.state.me;
         this.state.lastEvent = loggedOut ? "המכשיר נותק מוואטסאפ — יוצר קוד QR חדש" : "החיבור נפל לרגע — מתחבר מחדש";
