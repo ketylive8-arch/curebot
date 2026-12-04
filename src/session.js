@@ -56,7 +56,7 @@ const shortDelay = (text) => Math.min(6500, 1800 + text.length * 22 + Math.rando
 // ── הגנות מפני חסימה של וואטסאפ ──
 // מחכים שהאדם יסיים לכתוב (כמה הודעות ברצף → תשובה אחת), מגבילים קצב לכל שיחה ובכלל,
 // ועוצרים לולאה עם בוט אחר. אף פעם לא פונים ראשונים — רק עונים למי שכתב.
-const DEBOUNCE_MS = Number(process.env.DEBOUNCE_MS ?? 7000);
+const DEBOUNCE_MS = Number(process.env.DEBOUNCE_MS ?? 12000); // מחכים שהאדם יסיים לכתוב (כמה הודעות ברצף = תשובה אחת)
 const MAX_PER_CHAT_10MIN = Number(process.env.MAX_PER_CHAT_10MIN || 6);
 const MAX_PER_HOUR = Number(process.env.MAX_PER_HOUR || 40);
 // מזהי כל ההודעות שהבוטים של המערכת שלחו (מכל החיבורים). כשבוט של חיבור אחד שולח לחיבור

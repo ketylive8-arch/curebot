@@ -1,7 +1,7 @@
 import { SYSTEM_PROMPT, CALENDLY, SITE } from "./prompt.js";
 import { classifyMessage, isYes, isNo } from "./classify.js";
 import { businessReply, businessPrompt } from "./business.js";
-import { callClaude, claudeAvailable } from "./claude.js";
+import { callClaude, claudeAvailable, claudeState } from "./claude.js";
 
 // ============================================================
 //  תסריט השיחה של CureMindset (מנוע הטקסטים — עובד גם בלי OpenAI).
@@ -361,10 +361,32 @@ export function createBrain(getProfile = () => null) {
       // פרסום / הצעת שירות / הודעה שלא קשורה לעסק — מסננים ולא עונים (נשאר לבעלים לראות בוואטסאפ).
       if (kind === "promo") return { reply: "", ignore: true, reason: "פרסום / הצעת שירות — לא עונים" };
       if (kind === "irrelevant") return { reply: "", ignore: true, reason: "לא קשור לפעילות העסק — לא עונים" };
+      // ── מחכים לאדם: ברכה חוזרת ("היי" שוב) או אותה הודעה שוב — הבוט כבר ענה ומחכה, לא עונה שוב ──
+      const GREET_ONLY = /^(הי+י*|היי+|שלום|אהלן|הלו|hello|hi+|hey+|בוקר טוב|ערב טוב|צהריים טובים|מה נשמע|מה שלומך|מה קורה)[\s!.?,]*$/i;
+      const norm = (x) => String(x || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+      const lastUser = [...chat.history].reverse().find(h => h.role === "user");
+      const answeredRecently = chat.history.length && (!chat.updated || Date.now() - chat.updated < 12 * 3600 * 1000);
+      if (answeredRecently && (GREET_ONLY.test(userText.trim()) || (lastUser && norm(lastUser.content) === norm(userText)))) {
+        return { reply: "", ignore: true, reason: "כתבו שוב ברכה או אותה הודעה — הבוט כבר ענה ומחכה לתשובה" };
+      }
       let raw = "";
       try {
         raw = await callAI((isBiz ? businessPrompt(profile) : SYSTEM_PROMPT) + sourceNote(chat.source), [...chat.history, { role: "user", content: userText }]);
       } catch {
+        // כשיש מפתח Claude ורק הבקשה הזו נכשלה — לא עוברים לטקסטים מוכנים (נשמע רובוטי, שולח קישורים).
+        // הודעה ראשונה: ברכה קצרה ושאלה. אחר כך: פעם אחת "העברתי", ומשם שקט — קטי ממשיכה.
+        if (claudeState().reason !== "no-key") {
+          if (!chat.history.length) {
+            const hi = isBiz ? `היי, תודה שפנית${profile.businessName ? " ל" + profile.businessName : ""}. במה אפשר לעזור?` : "היי, תודה שפנית. במה אפשר לעזור?";
+            remember(chat, userText, hi);
+            return R(hi);
+          }
+          if (chat.handedOff) return { reply: "", ignore: true, reason: "Claude לא זמין כרגע — השיחה הועברה אלייך" };
+          chat.handedOff = true;
+          const pass = isBiz ? "תודה, העברתי את ההודעה ויחזרו אלייך בהקדם." : "תודה, העברתי לקטי והיא תחזור אלייך בהקדם.";
+          remember(chat, userText, pass);
+          return R(pass, { human: true });
+        }
         let local = isBiz ? businessReply(profile, userText, chat) : localReply(userText, chat);
         // אף פעם לא שולחים את אותה תשובה פעמיים ברצף (זה נשמע כמו רובוט תקוע):
         // בפעם השנייה מעבירים לקטי פעם אחת, ואחר כך שותקים ומשאירים לה.
