@@ -811,6 +811,7 @@ export class WaSession {
   gateReason({ jid, replyJid, phoneDigits }) {
     const tenant = this.tenant;
     if (!tenant) return "אין חיבור";
+    if (tenant.approved === false) return "החשבון ממתין לאישור מנהלת המערכת";
     if (phoneDigits && BLOCKLIST.has(phoneDigits)) return "המספר ברשימת החסימה (BLOCKLIST)";
     if (phoneDigits && !ALLOWLIST.has(phoneDigits) && BLOCK_PREFIXES.some(p => phoneDigits.startsWith(p))) return `מספר שמתחיל ב-+${BLOCK_PREFIXES.find(p => phoneDigits.startsWith(p))} — סוכן/אוטומציה, לא עונים`;
     if (!tenant.settings?.active) return "המענה האוטומטי כבוי";

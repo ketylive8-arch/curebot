@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-export function page({ nonce, tenantHint = "" }) {
+export function page({ nonce, tenantHint = "", mode = "" }) {
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
@@ -139,6 +139,7 @@ textarea.todo{border-color:var(--gold);background:#FFFBF2}
 <script nonce="${nonce}">
 (() => {
 const TENANT_HINT = ${JSON.stringify(tenantHint)};
+const MODE = ${JSON.stringify(mode === "join" ? "join" : "")};
 const main = document.getElementById("main");
 const live = document.getElementById("live");
 const logoutBtn = document.getElementById("logout");
@@ -183,6 +184,7 @@ function renderLogin(msg = "") {
         '<button class="btn btn-primary" style="width:100%" type="submit">כניסה</button>' +
         '<div class="err" id="err" role="alert">' + esc(msg) + "</div>" +
       "</form>" +
+      '<p class="muted" style="margin-top:20px">עסק חדש? <a href="/join">להרשמה</a></p>' +
     "</div>";
   const f = document.getElementById("lf"), code = document.getElementById("code");
   code.focus();
@@ -195,23 +197,70 @@ function renderLogin(msg = "") {
   };
 }
 
+// ── הרשמה: קישור אחד לכל עסק ──
+function renderJoin() {
+  stop(); logoutBtn.hidden = true;
+  main.innerHTML =
+    '<div class="login" style="max-width:560px;margin-inline:auto">' +
+      '<h1 class="center">מענה חכם בוואטסאפ לעסק שלך</h1>' +
+      '<p class="lead center" style="margin-inline:auto">נרשמים כאן, מספרים בקצרה על העסק, ואחרי אישור מחברים את הוואטסאפ. הבוט עונה ללקוחות חדשים לפי מה שהגדרתם על העסק, 24 שעות ביממה.</p>' +
+      '<form id="jf" class="card" novalidate>' +
+        '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
+        '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
+        '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">המספר שהבוט יענה בו. לשם גם יישלחו אלייך התראות.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
+        '<div class="field"><label for="je">מייל (לא חובה)</label><input id="je" type="email" autocomplete="email" maxlength="120"></div>' +
+        '<div class="field"><label for="ja">במה העסק עוסק? (לא חובה, אפשר גם אחר כך)<span class="hint">משפט-שניים: מה אתם מציעים ולמי. מזה הבוט לומד לענות.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
+        '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
+        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות.</span></label>' +
+        '<button class="btn btn-primary" style="width:100%" type="submit">הרשמה</button>' +
+        '<div class="err" id="jerr" role="alert"></div>' +
+      "</form>" +
+      '<p class="muted center" style="margin-top:20px">כבר רשומים? <a href="/">כניסה</a></p>' +
+    "</div>";
+  const f = document.getElementById("jf");
+  document.getElementById("jb").focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector("button[type=submit]"), err = document.getElementById("jerr");
+    btn.disabled = true; err.textContent = "";
+    try {
+      const v = (id) => document.getElementById(id).value;
+      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), about: v("ja"), website: v("jw"), terms: document.getElementById("jt").checked } });
+      main.innerHTML = '<div class="login" style="max-width:560px;margin-inline:auto"><div class="card">' +
+        "<h1>נרשמת בהצלחה</h1>" +
+        '<p style="margin:0">החשבון ממתין לאישור. ברגע שיאושר תוכלו לחבר את הוואטסאפ, והבוט יתחיל לענות. בינתיים אפשר כבר למלא את פרטי העסק.</p>' +
+        secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.") +
+        '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">המשך למילוי פרטי העסק</button></div>' +
+        "</div></div>";
+      wireCopy(main);
+      document.getElementById("go").onclick = () => { history.replaceState(null, "", "/"); boot(); };
+      say("נרשמת בהצלחה. החשבון ממתין לאישור");
+      focusMain();
+    } catch (er) { err.textContent = er.message; }
+    finally { btn.disabled = false; }
+  };
+}
+
 // ── מנהלת: כל החיבורים ──
 async function renderHome() {
   stop(); logoutBtn.hidden = false;
-  const { tenants } = await api("/api/tenants");
+  const { tenants: all } = await api("/api/tenants");
+  const tenants = [...all.filter(t => t.approved === false), ...all.filter(t => t.approved !== false)];
   main.innerHTML =
     "<h1>החיבורים שלך</h1>" +
     '<p class="lead">כל חיבור הוא מספר וואטסאפ אחד שהסוכן עונה בו. אפשר לחבר כמה שצריך — לכל אחד קישור וקוד משלו.</p>' +
     '<div class="list" id="list">' +
       (tenants.length ? tenants.map(t =>
         '<button class="conn" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
-        esc(t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + "</span></div>" + pill(t.status?.status) + "</button>").join("")
+        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + "</span></div>" +
+        (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
       : '<div class="card muted center">עוד אין חיבורים.</div>') +
     "</div>" +
-    '<div class="section"><button class="btn btn-gold" id="add">＋ חיבור חדש</button></div>' +
+    '<div class="section row"><button class="btn btn-gold" id="add">＋ חיבור חדש</button><button class="btn btn-ghost" data-copy="' + esc(location.origin + "/join") + '">העתקת קישור ההרשמה לעסקים</button></div>' +
     '<div id="addBox"></div>';
   main.querySelectorAll(".conn").forEach(b => b.onclick = () => { location.hash = "#/c/" + b.dataset.id; });
   document.getElementById("add").onclick = renderAdd;
+  wireCopy(main);
   focusMain();
 }
 
@@ -283,10 +332,12 @@ async function renderConn(id) {
     catch (er) { if (er.status === 401) return boot(); return; }
     const t = d.tenant, s = d.status || {};
     document.getElementById("nm").textContent = t.name;
-    document.getElementById("st").innerHTML = pill(s.status) + (s.me ? ' <span class="muted" style="margin-inline-start:10px">' + esc(phone(s.me)) + "</span>" : "");
+    const pending = t.approved === false;
+    document.getElementById("st").innerHTML = (pending ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור</span>' : pill(s.status)) + (s.me ? ' <span class="muted" style="margin-inline-start:10px">' + esc(phone(s.me)) + "</span>" : "");
     // במצב סריקה לא מציירים מחדש (כדי לא למחוק מה שמקלידים) — רק מחליפים את תמונת ה-QR.
     const img = document.querySelector("#hero img.qr");
-    if (s.status === "qr" && lastStatus === "qr" && img && s.qrDataUrl) img.src = s.qrDataUrl;
+    if (pending) { if (lastStatus !== "pending") renderPending(t); s.status = "pending"; }
+    else if (s.status === "qr" && lastStatus === "qr" && img && s.qrDataUrl) img.src = s.qrDataUrl;
     else if (s.status !== lastStatus) renderHero(s);
     if (s.status !== lastStatus && !first) say((STATUS[s.status] || [, s.status])[1]);
     lastStatus = s.status;
@@ -327,6 +378,29 @@ async function renderConn(id) {
           : '<h2>🔒 פרטיות</h2><p style="margin:0">זה החיבור שלך — רק את רואה את הפניות שלו. השיחות לא נשמרות בשרת: רק 10 ההודעות האחרונות בזיכרון, ל-48 שעות.</p>');
       renderBiz(t); renderSettings(t, d.ai, d.private); renderHub(t, d.private); renderCrm(t, d.private); renderMgmt(t); first = false; focusMain();
     }
+  }
+
+  function renderPending(t) {
+    const hero = document.getElementById("hero");
+    const c = t.contact || {};
+    hero.innerHTML = isAdmin
+      ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
+        '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
+        '<p class="muted" style="margin:0 0 16px">אחרי האישור הם יוכלו לחבר את הוואטסאפ, והבוט יתחיל לענות בו על חשבון מפתח ה-Claude של המערכת.</p>' +
+        '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
+      : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
+        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא למטה את פרטי העסק, כדי שהבוט ידע מה לענות.</p></div>';
+    if (!isAdmin) return;
+    document.getElementById("approve").onclick = async (e) => {
+      e.target.disabled = true;
+      try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); say("החשבון אושר"); lastStatus = null; refresh(); }
+      catch (er) { document.getElementById("aperr").textContent = er.message; e.target.disabled = false; }
+    };
+    document.getElementById("reject").onclick = async () => {
+      if (!confirm("לדחות את ההרשמה ולמחוק את החשבון?")) return;
+      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "DELETE" }); location.hash = "#/"; }
+      catch (er) { document.getElementById("aperr").textContent = er.message; }
+    };
   }
 
   function renderHero(s) {
@@ -646,7 +720,7 @@ async function route() {
 
 async function boot() {
   try { me = await api("/api/me"); } catch { me = null; }
-  if (!me || !me.role) return renderLogin();
+  if (!me || !me.role) return MODE === "join" ? renderJoin() : renderLogin();
   route();
 }
 

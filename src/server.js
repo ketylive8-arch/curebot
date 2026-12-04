@@ -6,7 +6,7 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, findByPhone } from "./tenants.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { startSession, getSession, dropSession } from "./session.js";
@@ -15,7 +15,7 @@ import { diagnoseClaude } from "./claude.js";
 import { sanitizeProfile } from "./business.js";
 import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
-import { notifyOwner } from "./notify.js";
+import { notifyOwner, ownerJid } from "./notify.js";
 import { startWatchdog } from "./watchdog.js";
 
 // יציבות: שגיאה בודדת של Baileys/הצפנה לא מפילה את כל השרת.
@@ -51,10 +51,18 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-function sendPage(req, res, tenantHint = "") {
+function sendPage(req, res, tenantHint = "", mode = "") {
   res.set("Cache-Control", "no-store");
-  res.type("html").send(page({ nonce: res.locals.nonce, tenantHint: ID_RE.test(tenantHint) ? tenantHint : "" }));
+  res.type("html").send(page({ nonce: res.locals.nonce, tenantHint: ID_RE.test(tenantHint) ? tenantHint : "", mode }));
 }
+
+// חשבון שנרשם לבד ועוד לא אושר: אין חיבור לוואטסאפ ואין שימוש ב-Claude (עולה כסף) עד האישור.
+const requireApproved = (req, res, next) => {
+  const t = getTenant(req.params.id);
+  if (t && !isApproved(t)) return res.status(403).json({ error: "החשבון ממתין לאישור. ברגע שיאושר אפשר יהיה לחבר את הוואטסאפ ולבדוק תשובות." });
+  next();
+};
+const approvedCount = () => listTenants().filter(t => t.approved !== false).length;
 
 // ── דפים ──
 // בלי פרטים מזהים: כמה חיבורים מחוברים מתוך כמה (לבדיקה מבחוץ שהכל עובד).
@@ -72,6 +80,9 @@ app.get("/", (req, res) => {
   }
   sendPage(req, res);
 });
+
+// קישור הרשמה אחד לכל עסק: נרשמים, ממלאים את פרטי העסק, וקטי מאשרת.
+app.get("/join", (req, res) => sendPage(req, res, "", "join"));
 
 app.get("/u/:id", (req, res) => {
   const id = String(req.params.id);
@@ -95,6 +106,42 @@ app.post("/api/login", (req, res) => {
   setSession(res, who);
   res.json({ ok: true, role: who.role });
 });
+/** הודעה לקטי: ממספר אחר שמחובר, ואם רק המספר שלה מחובר — לצ'אט "אני" שלה. */
+async function tellKety(text) {
+  try { await notifyOwner({ text, voice: false }); return; } catch { /* ננסה מהמספר שלה */ }
+  const s = listTenants().map(t => getSession(t.id)).find(x => x?.sock && x.state.status === "connected");
+  if (!s) return console.error("[signup] אין חיבור מחובר לשליחת התראה");
+  try { await s.send(ownerJid(), { text }); } catch (e) { console.error("[signup] התראה לקטי נכשלה:", e.message); }
+}
+
+// הרשמה עצמית: מגבלה של 3 הרשמות לשעה לכל כתובת IP, ועד 20 חשבונות שממתינים לאישור בבת אחת.
+const signups = new Map();
+const MAX_PENDING = Number(process.env.MAX_PENDING || 20);
+app.post("/api/signup", async (req, res) => {
+  const ip = ipOf(req), now = Date.now();
+  const rec = signups.get(ip);
+  if (rec && now < rec.until && rec.n >= 3) return res.status(429).json({ error: "נרשמו כבר כמה חשבונות מהמכשיר הזה. נסו שוב בעוד שעה." });
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true }); // שדה מלכודת לרובוטים — מתעלמים בשקט
+  const name = String(b.business || "").trim(), contactName = String(b.name || "").trim();
+  const digits = String(b.phone || "").replace(/\D/g, "");
+  const email = String(b.email || "").trim();
+  if (name.length < 2) return res.status(400).json({ error: "כתבו את שם העסק" });
+  if (contactName.length < 2) return res.status(400).json({ error: "כתבו את השם שלכם" });
+  if (!/^(0\d{8,9}|972\d{8,9})$/.test(digits)) return res.status(400).json({ error: "מספר הוואטסאפ לא נראה תקין" });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "כתובת המייל לא נראית תקינה" });
+  if (b.terms !== true) return res.status(400).json({ error: "צריך לאשר את תנאי השימוש" });
+  if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום. אפשר להיכנס עם הקוד שקיבלתם." });
+  if (listTenants().filter(t => t.approved === false).length >= MAX_PENDING) return res.status(503).json({ error: "ההרשמה סגורה זמנית. נסו שוב מחר." });
+  signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
+  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || "") });
+  setSession(res, { role: "tenant", t: tenant.id });
+  console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
+  tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name}.\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
+  const link = `${baseUrl(req)}/u/${tenant.id}`;
+  res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
+});
+
 app.post("/api/logout", (_req, res) => { clearSession(res); res.json({ ok: true }); });
 
 app.get("/api/me", (req, res) => {
@@ -115,11 +162,22 @@ app.get("/api/tenants", requireAdmin, (_req, res) => {
 });
 
 app.post("/api/tenants", requireAdmin, (req, res) => {
-  if (listTenants().length >= MAX_TENANTS) return res.status(400).json({ error: `אפשר עד ${MAX_TENANTS} חיבורים בשרת הנוכחי.` });
+  if (approvedCount() >= MAX_TENANTS) return res.status(400).json({ error: `אפשר עד ${MAX_TENANTS} חיבורים בשרת הנוכחי.` });
   const { tenant, code } = createTenant({ name: req.body?.name, ownerNumber: req.body?.ownerNumber, adminOwned: req.body?.mine === true, kind: req.body?.kind === "curemindset" ? "curemindset" : "business" });
   startSession(tenant.id).catch(e => console.error(`[${tenant.id}] start:`, e.message));
   const link = `${baseUrl(req)}/u/${tenant.id}`;
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
+});
+
+app.post("/api/tenants/:id/approve", requireAdmin, (req, res) => {
+  const t = getTenant(req.params.id);
+  if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
+  if (isApproved(t)) return res.json({ tenant: publicTenant(t) });
+  if (approvedCount() >= MAX_TENANTS) return res.status(400).json({ error: `אפשר עד ${MAX_TENANTS} חיבורים פעילים בשרת הנוכחי.` });
+  const out = approveTenant(t.id);
+  startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
+  console.log(`[signup] החשבון ${t.id} אושר`);
+  res.json({ tenant: out });
 });
 
 app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
@@ -140,14 +198,14 @@ app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {
   res.json({ tenant: t });
 });
 
-app.post("/api/tenants/:id/disconnect", requireTenantAccess, async (req, res) => {
+app.post("/api/tenants/:id/disconnect", requireTenantAccess, requireApproved, async (req, res) => {
   if (!getTenant(req.params.id)) return res.status(404).json({ error: "החיבור לא נמצא" });
   const s = getSession(req.params.id) || await startSession(req.params.id);
   s.disconnect().catch(e => console.error(`[${req.params.id}] disconnect:`, e.message));
   res.json({ ok: true });
 });
 
-app.post("/api/tenants/:id/pair", requireTenantAccess, async (req, res) => {
+app.post("/api/tenants/:id/pair", requireTenantAccess, requireApproved, async (req, res) => {
   const s = getSession(req.params.id);
   if (!s) return res.status(404).json({ error: "החיבור לא נמצא" });
   try { res.json({ code: await s.pairingCode(req.body?.phone) }); }
@@ -164,7 +222,7 @@ app.post("/api/tenants/:id/resume", requireTenantAccess, (req, res) => {
 });
 
 // "צור לי שאלות ותשובות": מתוך תיאור העסק (טיוטה — לא נשמרת עד שלוחצים שמירה).
-app.post("/api/tenants/:id/generate", requireTenantAccess, async (req, res) => {
+app.post("/api/tenants/:id/generate", requireTenantAccess, requireApproved, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   const p = sanitizeProfile(req.body?.profile || {}, t.profile);
@@ -177,7 +235,7 @@ app.post("/api/tenants/:id/generate", requireTenantAccess, async (req, res) => {
 // "בדיקת תשובה": מקלידים הודעה כמו לקוח/ה ורואים מה הבוט יענה — בלי לשלוח בוואטסאפ.
 // אפשר לבדוק גם טיוטה של פרופיל לפני שמירה. כל בדיקה מתחילה שיחה חדשה ולא נשמרת.
 const previewChats = new Map();
-app.post("/api/tenants/:id/preview", requireTenantAccess, async (req, res) => {
+app.post("/api/tenants/:id/preview", requireTenantAccess, requireApproved, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   const text = String(req.body?.text || "").trim().slice(0, 1000);
@@ -275,6 +333,7 @@ app.listen(PORT, () => {
     // אבחון (בלי תוכן): איזה סוג תשובות מוגדר לכל חיבור, וכמה מידע עסקי יש בו
     const p = t.profile || {};
     console.log(`[server] חיבור ${t.id}: ${t.name} | סוג: ${p.kind} | עסק: ${p.businessName || "-"} | תיאור: ${(p.about || "").length} תווים | שירותים: ${(p.services || "").length} | שאלות ותשובות: ${(p.faq || []).length} | קישור קביעה: ${p.bookingLink ? "יש" : "אין"}`);
+    if (t.approved === false) continue; // ממתין לאישור — לא מתחברים לוואטסאפ
     startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   }
   diagnoseOpenAI();

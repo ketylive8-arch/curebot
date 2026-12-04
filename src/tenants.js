@@ -115,7 +115,7 @@ export const authDirOf = (id) => path.join(DATA_DIR, "tenants", id, "auth");
  * adminOwned=true: החיבור של קטי עצמה — היא רואה את הפניות שלו.
  * adminOwned=false (ברירת מחדל): חיבור של מישהו אחר — קטי רואה רק סטטוס ומספרים, אף פעם לא תוכן.
  */
-export function createTenant({ name, ownerNumber, adminOwned = false, kind }) {
+export function createTenant({ name, ownerNumber, adminOwned = false, kind, pending = false, contactName = "", email = "", about = "" }) {
   const id = crypto.randomBytes(5).toString("hex");
   const code = newCode();
   const t = {
@@ -128,6 +128,12 @@ export function createTenant({ name, ownerNumber, adminOwned = false, kind }) {
     settings: { active: true, onlyNonContacts: true },
     createdAt: new Date().toISOString()
   };
+  // נרשם/ה לבד בקישור ההרשמה: ממתין לאישור של קטי. עד האישור אין חיבור לוואטסאפ ואין שימוש ב-Claude.
+  if (pending) {
+    t.approved = false;
+    t.contact = { name: String(contactName || "").trim().slice(0, 60), email: String(email || "").trim().slice(0, 120) };
+    if (about) t.profile = sanitizeProfile({ ...t.profile, about: String(about).slice(0, 1500) }, t.profile);
+  }
   tenants.push(t);
   save(tenants);
   return { tenant: publicTenant(t), code };
@@ -149,6 +155,20 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
   save(tenants);
   return publicTenant(t);
 }
+
+export const isApproved = (t) => !!t && t.approved !== false;
+
+export function approveTenant(id) {
+  const t = getTenant(id);
+  if (!t) return null;
+  t.approved = true;
+  t.approvedAt = new Date().toISOString();
+  save(tenants);
+  return publicTenant(t);
+}
+
+/** כבר יש חיבור עם הטלפון הזה? (מונע הרשמה כפולה) */
+export const findByPhone = (phone) => { const d = normPhone(phone); return d ? tenants.find(t => t.ownerNumber === d) || null : null; };
 
 export function resetCode(id) {
   const t = getTenant(id);
