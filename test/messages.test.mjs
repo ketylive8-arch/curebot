@@ -125,7 +125,9 @@ ok(!sent.at(-1).text.includes("פנית בעקבות עניין"), "lead with a 
 // 19. loop protection: a chat that keeps firing gets at most 6 answers in 10 minutes, then the bot stops
 const b3 = sent.length;
 for (let i = 0; i < 8; i++) await s.handleMessage(inMsg("972530000009", "שאלה מספר " + i + " על הטיפול"));
-ok(sent.length - b3 <= 6, "loop/flood: never more than 6 answers per chat in 10 minutes (" + (sent.length - b3) + ")");
+// סופרים רק הודעות לשיחה הזו (תזכורת מתוזמנת של שיחה אחרת בבדיקות יכולה להישלח באמצע)
+const floodN = sent.slice(b3).filter(x => String(x.to).startsWith("972530000009")).length;
+ok(floodN <= 6, "loop/flood: never more than 6 answers per chat in 10 minutes (" + floodN + ")");
 ok(/הגנה מחסימה|חוזרת על עצמה|נלקחה ידנית/.test(s.view().leads.find(l => l.from === "972530000009")?.reason || ""), "loop/flood: bot stops and the reason is shown to owner");
 
 // 20. my emoji reaction (❤️) on a lead's message is NOT a manual reply → bot stays in
