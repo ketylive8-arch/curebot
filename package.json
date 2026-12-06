@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs"
+    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs && node test/pairing.test.mjs",
+    "postinstall": "node scripts/patch-baileys.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
