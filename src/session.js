@@ -230,6 +230,7 @@ export class WaSession {
     const sock = makeWASocket({
       version, auth, logger: sessionLogger((k) => this.requestAppStateKey(k)), printQRInTerminal: false,
       markOnlineOnConnect: false, syncFullHistory: false,
+      qrTimeout: 60_000, // כל קוד QR חי דקה (6 קודים = כ-6 דקות לחלון), כדי שיהיה זמן לסרוק או להקליד קוד חיבור
       getMessage: async (key) => (key?.id && this.msgStore.get(key.id)) || undefined
     });
     this.sock = sock;
@@ -245,7 +246,7 @@ export class WaSession {
       if (sock !== this.sock) return; // אירוע מסוקט ישן
       const { connection, lastDisconnect, qr } = u;
       if (qr) {
-        if (this.state.status !== "qr") console.log(`[${this.id}] קוד QR מוכן לסריקה`);
+        if (this.state.status !== "qr") { console.log(`[${this.id}] קוד QR מוכן לסריקה`); this.qrSince = Date.now(); }
         this.state.status = "qr";
         this.state.qrDataUrl = await QRCode.toDataURL(qr, { margin: 2, width: 360, color: { dark: "#1D1D1F", light: "#FFFFFF" } });
         this.state.lastEvent = "ממתין לסריקה";
@@ -298,6 +299,7 @@ export class WaSession {
       if (connection === "close") {
         const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
         const wasQr = this.state.status === "qr";
+        if (wasQr) this.state.pairingCode = null; // החלון נסגר — קוד החיבור הקודם כבר לא תקף
         // פרטי התחברות ישנים שוואטסאפ כבר לא מקבל: כל ניסיון נגמר בפסק זמן (408) בלי להתחבר ובלי QR.
         // אחרי 4 ניסיונות כאלה ברצף (כ-12 דקות) — מתחילים חיבור נקי, כדי שיופיעו QR וקוד חיבור במסך.
         this.loginFails = (!wasQr && code === 408) ? (this.loginFails || 0) + 1 : 0;
@@ -424,6 +426,16 @@ export class WaSession {
     if (!/^972\d{8,9}$/.test(d)) throw new Error("מספר הטלפון לא נראה תקין");
     if (this.state.status === "connected") throw new Error("החיבור הזה כבר מחובר");
     if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
+    // קוד חיבור קשור לחלון החיבור הנוכחי. אם החלון כבר פתוח יותר מחצי דקה — פותחים חלון חדש (כ-6 דקות),
+    // כדי שהקוד לא ימות באמצע ההקלדה.
+    if (Date.now() - (this.qrSince || 0) > 30_000) {
+      console.log(`[${this.id}] פותח חלון חיבור חדש לקוד`);
+      this.state.status = "starting";
+      await this.start();
+      const until = Date.now() + 20_000;
+      while (this.state.status !== "qr" && Date.now() < until) await new Promise(r => setTimeout(r, 300));
+      if (this.state.status !== "qr") throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
+    }
     console.log(`[${this.id}] מבקש קוד חיבור למספר …${d.slice(-3)}`);
     const raw = await this.sock.requestPairingCode(d);
     const code = String(raw).replace(/[^A-Z0-9]/gi, "").toUpperCase();
