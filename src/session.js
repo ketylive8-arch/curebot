@@ -274,6 +274,24 @@ export class WaSession {
             } catch (e) { console.error(`[${this.id}] ❌ בדיקת שליחה נכשלה:`, e.message); }
           }, 5000);
         }
+        // הודעת טסט חד-פעמית ממספר מחובר למספר אחר: TEST_SEND="<מהמספר>:<למספר>" (למשל 972542306016:972543032349).
+        // נשלחת פעם אחת בלבד לכל ערך (נשמר בדיסק), כדי שלא תחזור בכל הפעלה מחדש.
+        const [tsFrom, tsTo] = String(process.env.TEST_SEND || "").split(":").map(x => x.replace(/\D/g, ""));
+        if (tsFrom && tsTo && tsFrom === this.state.me && !this.testSent) {
+          this.testSent = true;
+          const mark = path.join(path.dirname(authDirOf(this.id)), "_test_sent");
+          let done = ""; try { done = fs.readFileSync(mark, "utf8"); } catch { /* first time */ }
+          if (done !== `${tsFrom}:${tsTo}`) {
+            setTimeout(async () => {
+              if (sock !== this.sock) { this.testSent = false; return; }
+              try {
+                await this.send(`${tsTo}@s.whatsapp.net`, { text: `✅ הודעת טסט מ"${this.tenant?.name || "החיבור"}" (0${tsFrom.slice(3)}): הבוט מחובר ויודע לשלוח.` });
+                fs.writeFileSync(mark, `${tsFrom}:${tsTo}`);
+                console.log(`[${this.id}] ✅ הודעת טסט נשלחה ל…${tsTo.slice(-3)}`);
+              } catch (e) { this.testSent = false; console.error(`[${this.id}] ❌ הודעת טסט נכשלה:`, e.message); }
+            }, 8000);
+          }
+        }
       }
       if (connection === "close") {
         const code = new Boom(lastDisconnect?.error)?.output?.statusCode;
