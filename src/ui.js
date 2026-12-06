@@ -488,6 +488,7 @@ async function renderConn(id) {
         f("website", "אתר", "", "www…", "url") +
         f("greeting", "הודעת פתיחה", "נשלחת בפנייה הראשונה. אפשר להשאיר ריק.", "היי! כאן נועה 👋") +
         f("handoffText", "מה לענות כשמבקשים לדבר עם אדם", "", "בשמחה, אני מעבירה לנועה והיא תחזור אלייך היום.") +
+        f("salesNotes", "איך להוביל את השיחה (לא חובה)", "מה חשוב להדגיש, מה לא לומר (למשל מחירים), ולאן להוביל. הבוט כותב כל הודעה בעצמו — זו לא תבנית.", "למשל: לא לתת מחירים בצ׳אט, להדגיש שזה עובד 24 שעות, להוביל לשיחת התאמה.", "area") +
         '<h3 style="font-size:17px;margin:24px 0 6px">שאלות שחוזרות על עצמן</h3>' +
         '<p class="muted" style="margin:0 0 12px;font-size:15px">כתבי שאלה כמו שלקוחות שואלים, ואת התשובה. הבוט מזהה גם ניסוחים דומים.</p>' +
         '<div class="genbox"><button class="btn btn-gold" type="button" id="genBtn">✨ צרי לי שאלות ותשובות מהתיאור</button>' +
@@ -501,7 +502,7 @@ async function renderConn(id) {
         '<form id="tf" class="row" novalidate><label class="sr" for="tin">הודעת בדיקה</label><input id="tin" type="text" placeholder="למשל: כמה עולה שיעור ניסיון?" style="flex:1;min-width:200px">' +
         '<button class="btn btn-gold" type="submit">שליחה</button><button class="btn btn-ghost" type="button" id="tnew">שיחה חדשה</button></form></div>';
 
-    const fields = ["businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText"];
+    const fields = ["businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
     const showFields = () => { document.getElementById("bizFields").hidden = box.querySelector("input[name=kind]:checked").value === "curemindset"; };
     box.querySelectorAll("input[name=kind]").forEach(r => r.onchange = showFields);
     showFields();

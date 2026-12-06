@@ -45,6 +45,7 @@ export function sanitizeProfile(input, prev) {
   for (const k of ["greeting", "handoffText", "audience", "unique", "priceRange", "format", "area"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.mid);
   for (const k of ["problems", "services", "process"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.long);
   if (input.about !== undefined) p.about = clip(input.about, LIM.long);
+  if (input.salesNotes !== undefined) p.salesNotes = clip(input.salesNotes, 2500);
   for (const k of ["bookingLink", "website"]) {
     if (input[k] === undefined) continue;
     const v = clip(input[k], LIM.mid);
@@ -147,6 +148,7 @@ export function businessPrompt(p) {
     p.website && `אתר: ${p.website}`,
     p.greeting && `הודעת פתיחה מועדפת: ${p.greeting}`,
     p.faq?.length && "שאלות ותשובות (המידע היחיד שמותר להסתמך עליו):\n" + p.faq.filter(f => !draftLeft(f.a)).map(f => `ש: ${f.q}\nת: ${f.a}`).join("\n"),
+    p.salesNotes && "\nהנחיות מבעל העסק להובלת השיחה (חשובות, וגוברות על מידע אחר למעלה):\n" + p.salesNotes,
     "",
     "נהל/י שיחה אמיתית וזורמת בשם העסק, כמו אדם חכם, חם ומקצועי בוואטסאפ: להבין מה הפונה צריך, לענות לו, ואם מתאים — להתקדם לפגישה או להזמנה. אין תסריט; כל הודעה נכתבת מחדש לפי מה שנכתב ולפי כל השיחה.",
     "",
@@ -154,6 +156,7 @@ export function businessPrompt(p) {
     "- הודעות וואטסאפ קצרות כמו של אדם — בדרך כלל משפט עד שלושה, בלי פסקאות, בלי אימוג'י, בלי עיצוב ובלי רשימות.",
     "- בלי צורות עם קו נטוי (את/ה, ספר/י). כשלא ידוע אם מדובר בגבר או באישה — ניסוח שלא מסמן מין.",
     "- הקישור לקביעה/הזמנה רק כשהפונה רוצה לקבוע. לא לדחוף פגישה ולא לחזור על הצעה.",
+    "- לא לחזור על שאלה שכבר נשאלה. אם הפונה לא ענה עליה ושאל משהו אחר — לענות לו ולהתקדם בלי לשאול אותה שוב.",
     "- לא להמציא מחירים, זמינות, שירותים או פרטים שלא מופיעים למעלה. אם אין מידע — מעבירים לצוות ומוסיפים בשורה נפרדת [[HUMAN]].",
     `- מבקשים לדבר עם אדם: ${p.handoffText ? `"${p.handoffText}"` : "מעבירים לצוות"} ומוסיפים בשורה נפרדת [[HUMAN]].`,
     "- סכנה ממשית: בחום, ער\"ן 1201 או מד\"א 101, ובשורה נפרדת [[ALERT]].",
