@@ -50,7 +50,7 @@ p.lead{color:var(--muted);font-size:19px;line-height:1.42;margin:0 0 28px;max-wi
 .btn:active{transform:scale(.97)}
 .btn-primary{background:var(--ink);color:#fff}
 .btn-primary:hover{background:#000}
-.btn-gold{background:var(--gold);color:#fff}
+.btn-gold{background:#8F6B2B;color:#fff} /* זהב כהה מעט — ניגודיות AA לטקסט לבן */
 .btn-gold:hover{background:var(--gold-ink)}
 .btn-ghost{background:rgba(0,0,0,.055);color:var(--ink)}
 .btn-ghost:hover{background:rgba(0,0,0,.09)}
@@ -120,6 +120,8 @@ textarea:focus{border-color:var(--gold);background:#fff;outline:none;box-shadow:
 .kind{border:0;padding:0;margin:0 0 8px}
 .opt{background:var(--fill);border:1.5px solid transparent;border-radius:14px;padding:14px 16px;margin-bottom:8px;transition:background .15s,border-color .15s}
 .opt:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.opt:has(input:checked) .hint{color:#5f5f64}
+#genMsg,.gen .muted{color:#5f5f64} /* טקסט משני על רקע זהב בהיר — ניגודיות AA */
 .faq{display:grid;gap:8px;padding:14px;background:var(--fill);border-radius:14px;margin-bottom:8px}
 .genbox{background:var(--gold-soft);border-radius:14px;padding:16px;margin:0 0 14px}
 textarea.todo{border-color:var(--gold);background:#FFFBF2}
