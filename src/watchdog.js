@@ -7,6 +7,10 @@
 import { listTenants, getTenant } from "./tenants.js";
 import { getSession } from "./session.js";
 import { ownerJid, pickSession } from "./notify.js";
+import fs from "fs";
+import path from "path";
+import { authDirOf } from "./tenants.js";
+const wasLinked = (id) => { try { return fs.existsSync(path.join(path.dirname(authDirOf(id)), "_was_linked")); } catch { return false; } };
 
 const CHECK_MS = Number(process.env.WATCHDOG_MS || 5 * 60 * 1000);
 const DOWN_MS = Number(process.env.WATCHDOG_DOWN_MS || 10 * 60 * 1000);
@@ -35,7 +39,8 @@ export function checkAll(now = Date.now(), sessionOf = getSession) {
       }
       continue;
     }
-    if (!s.everConnected && !s.loggedOutAt) continue;       // חיבור חדש שעוד לא נסרק — אין מה להתריע
+    // חיבור חדש שעוד לא נסרק — אין מה להתריע. מספר שהיה מחובר פעם (גם לפני הפעלה מחדש) — כן.
+    if (!s.everConnected && !s.loggedOutAt && !wasLinked(t.id)) continue;
     if (!s.downSince || now - s.downSince < DOWN_MS) continue;
     if (s.downAlertAt && now - s.downAlertAt < REPEAT_MS) continue;
     s.downAlertAt = now;

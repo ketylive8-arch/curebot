@@ -259,6 +259,8 @@ export class WaSession {
         this.reconnectAttempts = 0;
         this.loginFails = 0;
         this.everConnected = true;
+        // סימון בדיסק שהמספר היה מחובר — כדי שהשומר יתריע גם אם הוא מתנתק ואז השרת מופעל מחדש.
+        try { fs.writeFileSync(path.join(path.dirname(authDirOf(this.id)), "_was_linked"), String(Date.now())); } catch { /* ignore */ }
         this.downSince = 0;
         console.log(`[${this.id}] מחובר כ-${this.state.me}`);
         setTimeout(() => { if (sock === this.sock) this.fetchContactsOnce(sock); }, 15000);
