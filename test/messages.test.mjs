@@ -300,4 +300,24 @@ process.env.HANDOFF_WAIT_MS = "50";
   await s.handleSelfCommand({ key: { remoteJid: self, fromMe: true, id: [...s.sentIds].at(-1) }, messageTimestamp: now(), message: { conversation: "שלח ל0501110004: לולאה" } });
   ok(sent.length === n0, "the bot's own messages in the self chat are never executed (no loops)");
 }
+// 34. WhatsApp Business auto-reply (greeting / away) right after the lead writes → the bot stays in the chat
+{
+  const ak = "972570000051@s.whatsapp.net";
+  s.lastIn.set(ak, Date.now());
+  s.noteManualReply({ key: { remoteJid: ak, fromMe: true, id: "AUTO1" }, messageTimestamp: now(), message: { conversation: "תודה שפנית לשגב מרקטינג! נחזור אלייך בהקדם" } }, Date.now());
+  ok(!s.brain.isPaused(ak), "instant auto-reply from the phone does not take the bot out of the chat");
+  // the same text later in another chat (even without timing) is recognized from memory
+  const ak2 = "972570000052@s.whatsapp.net";
+  s.noteManualReply({ key: { remoteJid: ak2, fromMe: true, id: "AUTO2" }, messageTimestamp: now(), message: { conversation: "תודה שפנית לשגב מרקטינג! נחזור אלייך בהקדם" } }, Date.now());
+  ok(!s.brain.isPaused(ak2), "a known auto-reply text is recognized in any chat");
+  ok(s.loadAutoTexts().has("תודה שפנית לשגב מרקטינג! נחזור אלייך בהקדם"), "auto-reply texts are remembered on disk (survive restarts)");
+  const before = sent.filter(x => x.to === ak).length;
+  await s.handleMessage(inMsg("972570000051", "רציתי לשאול על סוכן לוואטסאפ לעסק שלי"));
+  ok(sent.filter(x => x.to === ak).length === before + 1, "after the auto-reply, the bot keeps answering the lead");
+  // a real personal reply minutes later still takes the bot out
+  const ak3 = "972570000053@s.whatsapp.net";
+  s.lastIn.set(ak3, Date.now() - 5 * 60 * 1000);
+  s.noteManualReply({ key: { remoteJid: ak3, fromMe: true, id: "ME3" }, messageTimestamp: now(), message: { conversation: "היי, כאן קטי, אשמח לדבר איתך מחר" } }, Date.now());
+  ok(s.brain.isPaused(ak3), "Kety's own personal reply still takes the bot out of the chat");
+}
 console.log(process.exitCode ? "❌ נכשל" : "✅ כל הבדיקות עברו"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); process.exit(process.exitCode || 0);

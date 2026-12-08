@@ -111,6 +111,8 @@ export class WaSession {
     this.msgStore = new Map();   // לבקשות retry של וואטסאפ
     this.fromMeTexts = new Map();  // נוסח הודעה שנשלחה מהטלפון → באילו צ'אטים (לזיהוי הודעות אוטומטיות)
     this.autoPaused = new Map();   // נוסח → צ'אטים שהוצאו בגללו (משוחררים אם יתברר שהוא אוטומטי)
+    this.lastIn = new Map();       // שיחה → מתי הגיעה ממנה ההודעה האחרונה (לזיהוי הודעה אוטומטית שנשלחת מיד)
+    this.autoTexts = this.loadAutoTexts(); // נוסחים שזוהו כהודעות אוטומטיות של וואטסאפ ביזנס (נשמר בדיסק)
     this.sentIds = new Set();    // הודעות שהבוט עצמו שלח — כדי לזהות כשקטי עונה ידנית
     this.lastReadable = new Map(); // jid → מתי הגיעה הודעה שפוענחה (להודעות שלא פוענחו)
     this.lastManual = new Map();   // שיחה → מתי בעל/ת החיבור ענו בעצמם לאחרונה
@@ -160,6 +162,14 @@ export class WaSession {
   }
   // וואטסאפ שולחת את ספר הטלפונים רק בחיבור הראשון — לכן שומרים אותו בדיסק,
   // אחרת אחרי כל הפעלה מחדש הבוט "שוכח" מי שמור ועונה לאנשי הקשר.
+  autoTextsFile() { return path.join(path.dirname(authDirOf(this.id)), "_auto_texts.json"); }
+  loadAutoTexts() { try { return new Set(JSON.parse(fs.readFileSync(this.autoTextsFile(), "utf8"))); } catch { return new Set(); } }
+  rememberAutoText(sig) {
+    if (!sig || this.autoTexts.has(sig)) return;
+    this.autoTexts.add(sig);
+    if (this.autoTexts.size > 50) this.autoTexts.delete(this.autoTexts.values().next().value);
+    try { fs.mkdirSync(path.dirname(this.autoTextsFile()), { recursive: true }); fs.writeFileSync(this.autoTextsFile(), JSON.stringify([...this.autoTexts])); } catch { /* ignore */ }
+  }
   contactsFile() { return path.join(authDirOf(this.id), "_saved_contacts.json"); }
   loadContacts() {
     try { for (const j of JSON.parse(fs.readFileSync(this.contactsFile(), "utf8"))) this.savedContacts.add(j); } catch { /* אין עדיין */ }
@@ -333,11 +343,20 @@ export class WaSession {
             if (type === "notify" && this.isFresh(m)) {
               // הצ'אט "הודעה לעצמי" = ערוץ הפקודות של בעל/ת המספר לבוט
               if (this.isSelfChat(m.key.remoteJid)) await this.handleSelfCommand(m);
-              else this.noteManualReply(m);
+              else {
+                // מחכים 2.5 שניות: הודעה אוטומטית של וואטסאפ ביזנס יכולה להגיע לשרת לפני ההודעה של הפונה
+                const at = Date.now();
+                setTimeout(() => { try { this.noteManualReply(m, at); } catch (e) { console.error(`[${this.id}]`, e.message); } }, Number(process.env.MANUAL_CHECK_MS ?? 2500));
+              }
             }
             continue;
           }
-          if (type === "notify") await this.handleMessage(m);
+          if (type === "notify") {
+            const now = Date.now();
+            for (const k of [m.key?.remoteJid, m.key?.remoteJidAlt, m.key?.senderPn]) if (typeof k === "string") this.lastIn.set(k, now);
+            if (this.lastIn.size > 2000) this.lastIn.delete(this.lastIn.keys().next().value);
+            await this.handleMessage(m);
+          }
         } catch (e) {
           console.error(`[${this.id}] שגיאה בטיפול בהודעה:`, e.message);
         }
@@ -365,7 +384,7 @@ export class WaSession {
   }
 
   /** קטי/המשתמש ענו בעצמם בשיחה? הבוט יוצא מהשיחה הזו ל-12 שעות. */
-  noteManualReply(m) {
+  noteManualReply(m, at = Date.now()) {
     const jid = m.key?.remoteJid || "";
     if (!jid || jid.endsWith("@g.us") || jid.includes("broadcast") || jid.endsWith("@newsletter")) return;
     if (this.sentIds.has(m.key.id)) return;          // זו הודעה שהבוט שלח
@@ -383,13 +402,24 @@ export class WaSession {
     // ומחזירה את הבוט לשיחות שהנוסח הזה כבר הוציא אותו מהן.
     const inner = m.message?.ephemeralMessage?.message || m.message || {};
     const txt = String(inner.conversation || inner.extendedTextMessage?.text || inner.imageMessage?.caption || "").replace(/\s+/g, " ").trim();
+    const sig = txt.slice(0, 200);
+    // הודעה אוטומטית של וואטסאפ ביזנס (הודעת פתיחה / "לא זמינה"): נוסח שכבר זוהה כאוטומטי,
+    // או הודעה שיצאה מהטלפון תוך שניות מרגע שהפונה כתב — אדם לא עונה כל כך מהר. הבוט נשאר בשיחה.
+    const inAt = Math.max(this.lastIn.get(jid) || 0, (altJid && this.lastIn.get(altJid)) || 0);
+    const instant = txt && inAt && Math.abs(at - inAt) < 8000;
+    if (txt && (this.autoTexts.has(sig) || instant)) {
+      if (instant) this.rememberAutoText(sig);
+      for (const k of this.autoPaused.get(sig) || []) this.brain.pause(k, 0);
+      console.log(`[${this.id}] הודעה אוטומטית מהטלפון בשיחה ${tail} — הבוט נשאר בשיחה וממשיך לענות`);
+      return;
+    }
     if (txt.length >= 12) {
-      const sig = txt.slice(0, 200);
       const seen = this.fromMeTexts.get(sig) || new Set();
       seen.add(pn);
       this.fromMeTexts.set(sig, seen);
       if (this.fromMeTexts.size > 300) this.fromMeTexts.delete(this.fromMeTexts.keys().next().value);
       if (seen.size >= 2) {
+        this.rememberAutoText(sig);
         for (const k of this.autoPaused.get(sig) || []) this.brain.pause(k, 0);
         console.log(`[${this.id}] הודעה אוטומטית מהטלפון בשיחה ${tail} (אותו נוסח בכמה צ'אטים) — הבוט נשאר בשיחה`);
         return;
