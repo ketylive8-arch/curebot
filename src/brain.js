@@ -373,7 +373,9 @@ export function createBrain(getProfile = () => null) {
       if (kind === "auto") return { reply: "", ignore: true, reason: "הודעה אוטומטית / שליח / קוד אימות — לא עונים" };
       // פרסום / הצעת שירות / הודעה שלא קשורה לעסק — מסננים ולא עונים (נשאר לבעלים לראות בוואטסאפ).
       if (kind === "promo") return { reply: "", ignore: true, reason: "פרסום / הצעת שירות — לא עונים" };
-      if (kind === "irrelevant") return { reply: "", ignore: true, reason: "לא קשור לפעילות העסק — לא עונים" };
+      // "לא קשור" לפי מילים בלבד טועה לפעמים (פונה אמיתי שכותב במילים שלו). כש-Claude זמין — הוא מחליט.
+      const judge = kind === "irrelevant" && claudeAvailable();
+      if (kind === "irrelevant" && !judge) return { reply: "", ignore: true, reason: "לא קשור לפעילות העסק — לא עונים" };
       // ── מחכים לאדם: ברכה חוזרת ("היי" שוב) או אותה הודעה שוב — הבוט כבר ענה ומחכה, לא עונה שוב ──
       const GREET_ONLY = /^(הי+י*|היי+|שלום|אהלן|הלו|hello|hi+|hey+|בוקר טוב|ערב טוב|צהריים טובים|מה נשמע|מה שלומך|מה קורה)[\s!.?,]*$/i;
       const norm = (x) => String(x || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
@@ -384,7 +386,9 @@ export function createBrain(getProfile = () => null) {
       }
       let raw = "";
       try {
-        raw = await callAI((isBiz ? businessPrompt(profile) : SYSTEM_PROMPT) + sourceNote(chat.source), [...chat.history, { role: "user", content: userText }]);
+        const judgeNote = judge ? "\n\n## בדיקה להודעה הזו\nאם ההודעה בבירור אינה פנייה של אדם שמתעניין בשירות (פרסומת, הצעת שירות או מכירה לעסק, טעות במספר, הודעה אוטומטית או שיווקית) — כתבי רק [[IGNORE]] ושום דבר אחר. אם יש סיכוי סביר שזה אדם אמיתי שפונה — עני כרגיל." : "";
+        raw = await callAI((isBiz ? businessPrompt(profile) : SYSTEM_PROMPT) + sourceNote(chat.source) + judgeNote, [...chat.history, { role: "user", content: userText }]);
+        if (/\[\[IGNORE\]\]/.test(raw)) return { reply: "", ignore: true, reason: "Claude קבע שזו לא פנייה של מתעניין (פרסום / טעות) — לא עונים" };
       } catch {
         // כשיש מפתח Claude ורק הבקשה הזו נכשלה — לא עוברים לטקסטים מוכנים (נשמע רובוטי, שולח קישורים).
         // הודעה ראשונה: ברכה קצרה ושאלה. אחר כך: פעם אחת "העברתי", ומשם שקט — קטי ממשיכה.
