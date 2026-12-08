@@ -295,6 +295,19 @@ export function createBrain(getProfile = () => null) {
     pause: (jid, hours = 12) => { getChat(jid).pausedUntil = Date.now() + hours * 3600 * 1000; },
     resetChat: (jid) => { chats.delete(jid); },
     /** אחרי תזכורת: השיחה כבר "אחרי הזמנה", כך ש"שלישי בערב" ייקלט כזמן לשיחת היכרות. */
+    /** הודעת המשך יזומה לפונה שלא קיבל/ה מענה: Claude כותב לפי מה שהפונה כתב/ה ולפי פרטי העסק. */
+    async writeFollowup(jid, leadTexts) {
+      const profile = getProfile() || { kind: "curemindset" };
+      const isBiz = profile.kind === "business";
+      const said = leadTexts.filter(Boolean).join("\n") || "(שלח/ה הודעה בלי טקסט)";
+      const note = `\n\n## המשימה עכשיו\nהפונה כתב/ה לעסק בימים האחרונים (רובם מגיעים ממודעה ממומנת), קיבל/ה רק הודעה אוטומטית, ולא קיבל/ה מענה אמיתי. כתבי הודעת המשך אחת, קצרה (2-3 משפטים) וטבעית, כאילו את ממשיכה את השיחה: התייחסי למה שהפונה עצמו/ה כתב/ה, והניעי לפעולה — שאלה אחת קלה שמקדמת (למשל על העסק או על מה שחיפש/ה), או הצעה לשיחת התאמה קצרה.${isBiz && profile.bookingLink ? ` כאן מותר לצרף בסוף את הקישור לקביעה ${profile.bookingLink}.` : !isBiz ? ` כאן מותר לצרף בסוף את הקישור לקביעה ${CALENDLY}.` : ""} בלי להתנצל באריכות, בלי משפטי שיווק כלליים ובלי סימונים בסוגריים.`;
+      const raw = await callAI((isBiz ? businessPrompt(profile) : SYSTEM_PROMPT) + note, [{ role: "user", content: said }]);
+      const reply = raw.replace(/\[\[(END|ALERT|HUMAN|HOT|FOLLOWUP)\]\]/g, "").replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/^#+\s*/gm, "").trim();
+      const chat = getChat(jid);
+      remember(chat, said, reply);
+      chat.invited = true;
+      return reply;
+    },
     markInvited: (jid) => { const c = getChat(jid); c.invited = true; c.softened = true; c.updated = Date.now(); },
     pauseAll: (v) => { globalPause = !!v; },
     isGloballyPaused: () => globalPause,

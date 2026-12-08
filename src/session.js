@@ -16,6 +16,7 @@ import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmE
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
+import { captureMessages, loadRecent, pickCatchupTargets } from "./catchup.js";
 import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS, NUDGE_MS, nudgeText } from "./followup.js";
 
 // Baileys 6.7.x הוא CommonJS; תחת ESM ה-default עלול להגיע עטוף.
@@ -249,6 +250,11 @@ export class WaSession {
     sock.ev.on("contacts.set", ({ contacts }) => this.registerContacts(contacts));
     sock.ev.on("contacts.upsert", (c) => this.registerContacts(c));
     sock.ev.on("contacts.update", (c) => this.registerContacts(c));
+    // ההודעות של הימים האחרונים שוואטסאפ שולח בזמן הקישור — נשמרות להודעת המשך לפונים שלא נענו.
+    sock.ev.on("messaging-history.set", ({ messages, syncType }) => {
+      const n = captureMessages(this.id, messages);
+      if (n) console.log(`[${this.id}] היסטוריה מהטלפון: ${n} הודעות פרטיות מהימים האחרונים נשמרו (סוג ${syncType ?? "?"})`);
+    });
     // לא נרשמים אנשי קשר מ-messaging-history.set: בגרסה 7 כל צ'אט שם נראה כמו "איש קשר עם שם",
     // וזה גרם לבוט לדלג על פונים חדשים (…110, …951, …783 ב-16.11).
 
@@ -336,6 +342,7 @@ export class WaSession {
     });
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      if (type === "notify") captureMessages(this.id, messages);
       for (const m of messages) {
         this.remember(m);
         try {
@@ -855,6 +862,39 @@ export class WaSession {
         n++;
       } catch (e) { console.error(`[${this.id}] תזכורת ל…${tail} נכשלה: ${e.message}`); }
     }
+    return n;
+  }
+
+  /** הודעת המשך חד-פעמית לפונים מהימים האחרונים שקיבלו רק הודעה אוטומטית (ראו catchup.js). */
+  async runCatchup(days = 3, { gapMs = [25000, 45000], max = 40 } = {}) {
+    if (!this.sock || this.state.status !== "connected") { console.log(`[${this.id}] הודעות המשך: החיבור לא מחובר — לא נשלח`); return 0; }
+    const digitsOf = (j) => j?.endsWith("@s.whatsapp.net") ? j.split("@")[0].split(":")[0] : null;
+    const targets = pickCatchupTargets(loadRecent(this.id), {
+      days, autoTexts: this.autoTexts,
+      isBlocked: (jid, alt) => {
+        const replyJid = alt || jid;
+        const why = this.gateReason({ jid, replyJid, phoneDigits: digitsOf(alt) || digitsOf(jid) });
+        return !!why;
+      }
+    }).slice(0, max);
+    console.log(`[${this.id}] הודעות המשך: ${targets.length} פונים מ-${days} הימים האחרונים שקיבלו רק הודעה אוטומטית`);
+    let n = 0;
+    for (const t of targets) {
+      const replyJid = t.alt || t.jid;
+      const tail = (digitsOf(t.alt) || digitsOf(t.jid) || t.jid).slice(-3);
+      try {
+        const text = await this.brain.writeFollowup(replyJid, t.ins);
+        if (!text) continue;
+        if (n) await new Promise(r => setTimeout(r, gapMs[0] + Math.random() * (gapMs[1] - gapMs[0])));
+        await this.safeSend(replyJid, t.jid, { text });
+        this.trackLead(replyJid, digitsOf(t.alt) || digitsOf(t.jid) || t.jid, { status: "answered", reason: "נשלחה הודעת המשך (לא קיבל/ה מענה)" });
+        console.log(`[${this.id}] ✉️ הודעת המשך נשלחה ל…${tail} (${text.length} תווים)`);
+        n++;
+      } catch (e) { console.error(`[${this.id}] הודעת המשך ל…${tail} נכשלה: ${e.message}`); }
+    }
+    try {
+      if (this.state.me) await this.send(`${this.state.me}@s.whatsapp.net`, { text: `CureBot: נשלחו ${n} הודעות המשך לפונים מ-${days} הימים האחרונים שקיבלו רק הודעה אוטומטית. אם יענו — הבוט ממשיך איתם.` });
+    } catch { /* ignore */ }
     return n;
   }
 

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs && node test/pairing.test.mjs",
+    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs && node test/pairing.test.mjs && node test/catchup.test.mjs",
     "postinstall": "node scripts/patch-baileys.mjs"
   },
   "dependencies": {

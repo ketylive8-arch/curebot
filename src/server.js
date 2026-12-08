@@ -17,6 +17,25 @@ import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
 import { notifyOwner, ownerJid } from "./notify.js";
 import { startWatchdog } from "./watchdog.js";
+import { parseCatchup, catchupDoneFile } from "./catchup.js";
+import fs from "node:fs";
+
+/** הודעת המשך חד-פעמית בשעה שנקבעה (CATCHUP="<id>|<ISO>|<days>"). אחרי ריסטארט — לא נשלחת פעמיים. */
+function scheduleCatchup() {
+  const cu = parseCatchup();
+  if (!cu) return;
+  const done = catchupDoneFile(cu.id, cu.at);
+  if (fs.existsSync(done)) return console.log(`[catchup] כבר נשלח (${new Date(cu.at).toISOString()})`);
+  const wait = cu.at - Date.now();
+  if (wait < -2 * 3600 * 1000) return console.log("[catchup] הזמן עבר ביותר משעתיים — לא נשלח");
+  console.log(`[catchup] הודעות המשך לחיבור ${cu.id} יישלחו בעוד ${Math.max(0, Math.round(wait / 60000))} דקות (${cu.days} ימים אחרונים)`);
+  setTimeout(async () => {
+    try { fs.writeFileSync(done, new Date().toISOString()); } catch { /* ignore */ }
+    const s = getSession(cu.id);
+    if (!s) return console.log("[catchup] החיבור לא נמצא");
+    await s.runCatchup(cu.days).catch(e => console.error("[catchup]", e.message));
+  }, Math.max(5000, wait)).unref?.();
+}
 
 // יציבות: שגיאה בודדת של Baileys/הצפנה לא מפילה את כל השרת.
 process.on("uncaughtException", (e) => console.error("[server] uncaughtException:", e?.message || e));
@@ -336,6 +355,7 @@ app.listen(PORT, () => {
     if (t.approved === false) continue; // ממתין לאישור — לא מתחברים לוואטסאפ
     startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   }
+  scheduleCatchup();
   diagnoseOpenAI();
   diagnoseClaude();
   startWatchdog();
