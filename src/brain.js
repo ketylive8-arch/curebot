@@ -247,6 +247,7 @@ async function callAI(systemPrompt, messages) {
 function sourceNote(src) {
   if (!src || src.kind === "direct") return "";
   if (src.kind === "ad") return `\n\n## מקור הפנייה הזו\nהפונה הגיע/ה דרך ${src.label}. אל תשאלי איך הגיעו — כבר ידוע. אפשר להתייחס לזה בעדינות, בניסוח משלך שמשתנה משיחה לשיחה.`;
+  if (src.kind === "outreach") return `\n\n## השיחה הזו התחילה מאיתנו\nפנינו לעסק "${src.company || ""}"${src.sector ? ` (תחום: ${src.sector}${src.city ? `, ${src.city}` : ""})` : ""} בהודעה הזו:\n"${src.opener || ""}"\nאם עונים בעניין — המשיכי בטבעיות: הביני מה העסק עושה ואיזה לקוחות הוא רוצה להשיג (תחום, אזור), והציעי דמו בשיחת התאמה קצרה שבה נראה לו לידים אמיתיים מהתחום שלו ואיך הסוכן עונה בשמו בוואטסאפ 24 שעות. אם לא מעוניינים או מבקשים להסיר — תודה קצרה, בלי לשכנע, והוסיפי בשורה נפרדת [[END]].`;
   if (src.kind === "site") return "\n\n## מקור הפנייה הזו\nהפונה הגיע/ה מכפתור באתר. אל תשאלי איך הגיעו.";
   return "";
 }
@@ -308,6 +309,14 @@ export function createBrain(getProfile = () => null) {
       chat.invited = true;
       return reply;
     },
+    /** הודעת פתיחה לעסק מתוך מערכת הלידים. לא נשלחת כאן — רק נכתבת. */
+    async writeOutreach(lead) {
+      const profile = getProfile() || { kind: "business" };
+      const note = `\n\n## המשימה עכשיו: פנייה ראשונה ויזומה לעסק\nהעסק: "${lead.company || "עסק"}"${lead.sector ? `, תחום: ${lead.sector}` : ""}${lead.city ? `, ${lead.city}` : ""}. הוא לא פנה אלינו — זו הפעם הראשונה שאנחנו כותבים לו.\nכתבי הודעת וואטסאפ אחת, קצרה (2-3 משפטים), אישית לתחום שלו, בגוף ראשון בשם שגב מרקטינג:\n- הציגי בקצרה מי אנחנו, ואת מה שבנינו: מערכת שמאתרת כל יום לקוחות פוטנציאליים חדשים לעסקים כמו שלו, וסוכן AI שעונה ללקוחות שלו בוואטסאפ 24 שעות ומוביל אותם לפגישה.\n- קשרי את זה למה שעסק בתחום שלו צריך (בלי להמציא עליו פרטים).\n- סיימי בשאלה קלה אחת: אם רלוונטי שנראה לו דמו קצר.\n- בשורה האחרונה: "אם זה לא רלוונטי, אפשר להשיב הסר ולא נפנה שוב."\nבלי מחירים, בלי קישורים, בלי הבטחות ובלי סימונים בסוגריים.`;
+      const raw = await callAI(businessPrompt(profile) + note, [{ role: "user", content: `כתבי את הודעת הפתיחה ל"${lead.company || "העסק"}".` }]);
+      return raw.replace(/\[\[[A-Z]+\]\]/g, "").replace(/\*\*(.+?)\*\*/g, "*$1*").replace(/^#+\s*/gm, "").trim();
+    },
+    setOutreach(jid, info) { const c = getChat(jid); c.source = { kind: "outreach", label: `פנייה יזומה · ${info.company || ""}`, ...info }; c.updated = Date.now(); },
     markInvited: (jid) => { const c = getChat(jid); c.invited = true; c.softened = true; c.updated = Date.now(); },
     pauseAll: (v) => { globalPause = !!v; },
     isGloballyPaused: () => globalPause,
@@ -347,7 +356,7 @@ export function createBrain(getProfile = () => null) {
       const booking = isBiz ? (profile.bookingLink || "") : CALENDLY;
       // בשיחה שכבר מתנהלת (הבוט ענה והאדם ממשיך לכתוב) — לא מסווגים כספאם/פרסום.
       // אדם אמיתי באמצע שיחה יכול לשלוח הודעה ארוכה עם קישורים, וזה לא סיבה להפסיק לענות לו.
-      const ongoing = !chat.promoAsked && chat.history.length >= 2;
+      const ongoing = (!chat.promoAsked && chat.history.length >= 2) || chat.source?.kind === "outreach";
       // לעסק אחר: מילים מהפרופיל (סוג העסק, שירותים, בעיות שלקוחות מגיעים איתן) גם מסמנות רלוונטיות.
       const bizWords = isBiz ? [...new Set(`${profile.businessType || ""} ${profile.services || ""} ${profile.problems || ""}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4))] : [];
       const kind = ongoing ? "normal" : classifyMessage(userText, bizWords);

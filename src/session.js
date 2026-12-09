@@ -17,6 +17,7 @@ import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
 import { captureMessages, loadRecent, pickCatchupTargets } from "./catchup.js";
+import { OUTREACH_TENANT, DAILY_CAP, OPTOUT_RE, loadOutreach, saveOutreach, fetchB2BLeads, pickOutreach, sentToday } from "./outreach.js";
 import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS, NUDGE_MS, nudgeText } from "./followup.js";
 
 // Baileys 6.7.x הוא CommonJS; תחת ESM ה-default עלול להגיע עטוף.
@@ -674,6 +675,20 @@ export class WaSession {
     }
 
     this.cancelFollowup(convKey, jid); // הפונה כתב/ה שוב — התזכורת הקודמת כבר לא רלוונטית
+    // עסק שפנינו אליו יזומות: הבוט זוכר את ההקשר (גם אחרי ריסטארט). ביקש הסרה — מאשרים פעם אחת ולא פונים יותר.
+    const outSt = this.id === OUTREACH_TENANT && phoneDigits ? loadOutreach(this.id) : null;
+    const outRec = outSt?.sent[phoneDigits];
+    if (outRec) this.brain.setOutreach(convKey, outRec);
+    if (outRec && OPTOUT_RE.test(text)) {
+      const st = outSt;
+      if (!st.optout[phoneDigits]) {
+        st.optout[phoneDigits] = Date.now(); saveOutreach(this.id, st);
+        await this.safeSend(replyJid, jid, { text: "בטח, הסרתי. סליחה על ההפרעה ויום טוב." });
+        this.brain.pause(convKey, 24 * 365);
+        console.log(`[${this.id}] …${phoneDigits.slice(-3)} ביקש/ה הסרה מפניות יזומות — הוסר/ה`);
+        return;
+      }
+    }
     const out = await this.brain.think(convKey, text.trim(), { source: this.leads.get(replyJid)?.source });
     if (out.ignore) {
       // ספאם / פרסום חוזר — לא עונים ולא מסמנים כנקרא (שיישאר לקטי למחוק)
@@ -780,6 +795,17 @@ export class WaSession {
       return;
     }
     // הודעות רגילות שכותבים לעצמך (תזכורות, פתקים) — לא פקודות. רק מה שנראה כמו פקודה או פנייה לבוט.
+    // גשר למערכת הלידים (רק בחיבור שהוגדר לזה): "פנייה לעסקים 10" = תצוגה, "אשר פנייה" = שליחה
+    if (this.id === OUTREACH_TENANT && /^(פני(י)?ה לעסקים|פניות לעסקים)/.test(text)) {
+      const n = Math.max(1, Math.min(DAILY_CAP, Number((text.match(/\d+/) || [])[0]) || 10));
+      await this.send(self, { text: "מכינה הודעות פתיחה מתוך מערכת הלידים, רגע..." });
+      await this.send(self, { text: noEmoji(await this.outreachPreview(n)) });
+      return;
+    }
+    if (this.id === OUTREACH_TENANT && /^אשר פני(י)?ה/.test(text)) {
+      await this.send(self, { text: noEmoji(await this.outreachSend(self)) });
+      return;
+    }
     const looksLikeCommand = /^(שלח|שלחי|סטטוס|status|לידים|leads|השהה|עצור|pause|המשך|הפעל|resume|אפס שיחה|reset|עזרה|פקודות|help|בוט[,:\s])/i.test(text);
     if (!looksLikeCommand) return;
     const q = text.replace(/^בוט[,:\s]+/, "").trim();
@@ -821,6 +847,59 @@ export class WaSession {
       try { await this.send(reportTo, { text: `נשלח ל-${ok} מתוך ${nums.length} מספרים.${failed.length ? ` לא נשלח ל: ${failed.join(", ")}` : ""} הבוט לא יתערב בשיחות האלה ב-12 השעות הקרובות.` }); } catch { /* ignore */ }
     })().catch(() => {});
     return `שולחת ל-${nums.length} מספרים, אחד-אחד בהפרש של חצי דקה בערך (כדי שוואטסאפ לא יחסום). אעדכן כאן כשאסיים.`;
+  }
+
+  /** תצוגה: מושך עסקים מהמערכת, Claude כותב לכל אחד הודעה — ושום דבר לא נשלח עד "אשר פנייה". */
+  async outreachPreview(n = 10) {
+    let leads;
+    try { leads = await fetchB2BLeads(); } catch (e) { return `לא הצלחתי להתחבר למערכת הלידים: ${e.message}`; }
+    const st = loadOutreach(this.id);
+    const isBlocked = (d) => !!this.gateReason({ jid: `${d}@s.whatsapp.net`, replyJid: `${d}@s.whatsapp.net`, phoneDigits: d });
+    const all = pickOutreach(leads, st, { n: 1000, isBlocked });
+    const picked = all.slice(0, n);
+    if (!picked.length) return `במערכת הלידים יש ${leads.length} עסקים חדשים, אבל אין ביניהם מספר נייד שעוד לא פנינו אליו.`;
+    st.pending = [];
+    for (const l of picked) {
+      try { st.pending.push({ ...l, text: await this.brain.writeOutreach(l) }); }
+      catch (e) { console.error(`[${this.id}] כתיבת פנייה ל…${l.digits.slice(-3)} נכשלה: ${e.message}`); }
+    }
+    saveOutreach(this.id, st);
+    const left = Math.max(0, DAILY_CAP - sentToday(st));
+    const sample = st.pending.slice(0, 3).map(p => `• ${p.company}${p.sector ? ` (${p.sector}${p.city ? `, ${p.city}` : ""})` : ""}:\n${p.text}`).join("\n\n");
+    return `במערכת הלידים: ${leads.length} עסקים שעוד לא פנו אליהם, מתוכם ${all.length} עם נייד לוואטסאפ.\n` +
+      `הכנתי ${st.pending.length} הודעות, כל אחת מותאמת לעסק. 3 לדוגמה:\n\n${sample}\n\n` +
+      `לשליחה כתבי: אשר פנייה\n(יישלחו אחת-אחת בהפרש של כמה דקות. היום אפשר לשלוח עוד ${left}.)`;
+  }
+
+  /** שולח את ההודעות שאושרו — אחת-אחת, בהפרש של 3-6 דקות, עד המגבלה היומית. */
+  async outreachSend(reportTo) {
+    const st = loadOutreach(this.id);
+    if (!st.pending?.length) return "אין הודעות שממתינות לאישור. כתבי קודם: פנייה לעסקים 10";
+    const left = Math.max(0, DAILY_CAP - sentToday(st));
+    if (!left) return `הגענו למגבלה היומית (${DAILY_CAP}). אפשר לאשר שוב מחר.`;
+    const batch = st.pending.slice(0, left);
+    st.pending = st.pending.slice(left); saveOutreach(this.id, st);
+    const gap = () => Number(process.env.OUTREACH_GAP_MS ?? 180000) * (1 + Math.random());
+    (async () => {
+      let ok = 0;
+      for (const [i, p] of batch.entries()) {
+        if (i) await new Promise(r => setTimeout(r, gap()));
+        const jid = `${p.digits}@s.whatsapp.net`;
+        const fresh = loadOutreach(this.id);
+        if (fresh.sent[p.digits] || fresh.optout[p.digits] || this.gateReason({ jid, replyJid: jid, phoneDigits: p.digits })) continue;
+        try {
+          await this.send(jid, { text: p.text });
+          this.brain.setOutreach(jid, { company: p.company, sector: p.sector, city: p.city, opener: p.text });
+          fresh.sent[p.digits] = { at: Date.now(), company: p.company, sector: p.sector, city: p.city, leadId: p.leadId, opener: p.text };
+          saveOutreach(this.id, fresh);
+          this.trackLead(jid, p.digits, { status: "answered", reason: "פנייה יזומה ממערכת הלידים", source: { kind: "outreach", label: `פנייה יזומה · ${p.company}` } });
+          console.log(`[${this.id}] 📤 פנייה יזומה נשלחה ל…${p.digits.slice(-3)} (${p.sector || "עסק"})`);
+          ok++;
+        } catch (e) { console.error(`[${this.id}] פנייה ל…${p.digits.slice(-3)} נכשלה: ${e.message}`); }
+      }
+      try { await this.send(reportTo, { text: `נשלחו ${ok} פניות לעסקים מתוך ${batch.length}. מי שעונה — הבוט ממשיך איתו לדמו, ומי שכותב "הסר" לא יקבל עוד הודעות.` }); } catch { /* ignore */ }
+    })().catch(() => {});
+    return `מאושר. שולחת ${batch.length} פניות, אחת-אחת בהפרש של כמה דקות (כדי שוואטסאפ לא יחסום את המספר). אעדכן כאן בסוף.`;
   }
 
   hasBookingLink(text) {
