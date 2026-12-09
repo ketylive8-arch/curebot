@@ -3,7 +3,7 @@
 //  כל חיבור מחזיק: סוקט משלו, פרטי התחברות בתיקייה משלו בדיסק הקבוע,
 //  ו"מוח" משלו (זיכרון שיחות, השהיות, לידים). שני חיבורים לא מתערבבים לעולם.
 // ============================================================
-import baileys, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, generateMessageIDV2, proto, jidNormalizedUser } from "@whiskeysockets/baileys";
+import baileys, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, generateMessageIDV2, proto, jidNormalizedUser, downloadMediaMessage } from "@whiskeysockets/baileys";
 import { Boom } from "@hapi/boom";
 import pino from "pino";
 import QRCode from "qrcode";
@@ -788,8 +788,25 @@ export class WaSession {
   async handleSelfCommand(m) {
     if (!m?.key?.id || this.sentIds.has(m.key.id)) return; // תשובה של הבוט עצמו
     const inner = m.message?.ephemeralMessage?.message || m.message || {};
-    const text = String(inner.conversation || inner.extendedTextMessage?.text || "").trim();
     const self = m.key.remoteJid;
+    // פלייר / תמונה / PDF / סרטון עם הכיתוב "שלח ל050…[: טקסט]" — נשלח לכל המספרים.
+    const media = inner.imageMessage || inner.documentMessage || inner.documentWithCaptionMessage?.message?.documentMessage || inner.videoMessage;
+    if (media) {
+      const cap = String(media.caption || "").trim();
+      if (!/^שלח[י]?\s+ל/.test(cap)) return;
+      let buf;
+      try { buf = await downloadMediaMessage(m, "buffer", {}, { logger: log, reuploadRequest: this.sock?.updateMediaMessage }); }
+      catch (e) { await this.send(self, { text: `לא הצלחתי להוריד את הקובץ: ${e.message}` }); return; }
+      const kind = inner.imageMessage ? "image" : inner.videoMessage ? "video" : "document";
+      const asPayload = (body) => kind === "image" ? { image: buf, caption: body || undefined }
+        : kind === "video" ? { video: buf, caption: body || undefined }
+        : { document: buf, mimetype: media.mimetype || "application/pdf", fileName: media.fileName || "flyer.pdf", caption: body || undefined };
+      console.log(`[${this.id}] פקודת שליחת ${kind} מבעל/ת המספר (הודעה לעצמי)`);
+      const r = await this.ownerSend(cap.includes(":") ? cap : cap + ":", self, asPayload);
+      await this.send(self, { text: noEmoji(r || "כתבי בכיתוב של הקובץ: שלח ל0501234567 (ואפשר גם: טקסט אחרי נקודתיים)") });
+      return;
+    }
+    const text = String(inner.conversation || inner.extendedTextMessage?.text || "").trim();
     if (!text) {
       if (inner.audioMessage) await this.send(self, { text: "כרגע אני מבין פקודות בכתב בלבד. כתבי למשל: שלח ל0501234567: הטקסט" });
       return;
@@ -820,16 +837,18 @@ export class WaSession {
    * "שלח ל<מספרים>: <טקסט>" לכמה מספרים — לאט ובזהירות (רווח של 20-40 שניות בין הודעות,
    * עד 30 מספרים בפקודה), כדי שוואטסאפ לא יחסום. מחזיר null אם זו לא פקודת שליחה לכמה מספרים.
    */
-  async ownerSend(text, reportTo) {
-    const mm = String(text).match(/^שלח[י]?\s+ל[-\s]*([0-9+\-\s,;\n]{9,})\s*:\s*([\s\S]+)$/);
+  async ownerSend(text, reportTo, asPayload = null) {
+    // asPayload: לשליחת קובץ (פלייר) — אז הטקסט אחרי הנקודתיים הוא כיתוב ואפשר להשאיר אותו ריק.
+    const mm = String(text).match(asPayload ? /^שלח[י]?\s+ל[-\s]*([0-9+\-\s,;\n]{9,})\s*:\s*([\s\S]*)$/ : /^שלח[י]?\s+ל[-\s]*([0-9+\-\s,;\n]{9,})\s*:\s*([\s\S]+)$/);
     if (!mm) return null;
+    const payloadOf = (body) => (asPayload ? asPayload(body) : { text: body });
     const nums = [...new Set(mm[1].split(/[,;\n]+/).map(x => x.replace(/\D/g, "")).filter(x => x.length >= 9)
       .map(d => (d.startsWith("972") ? d : "972" + d.replace(/^0/, ""))))].filter(d => /^972\d{8,9}$/.test(d));
     const body = mm[2].trim();
     if (!nums.length) return "לא מצאתי מספר תקין. כתבי למשל: שלח ל0501234567: הטקסט";
     if (nums.length === 1) {
       try {
-        await this.send(`${nums[0]}@s.whatsapp.net`, { text: body });
+        await this.send(`${nums[0]}@s.whatsapp.net`, payloadOf(body));
         this.brain.pause(`${nums[0]}@s.whatsapp.net`, 12);
         return `נשלח ל-0${nums[0].slice(3)}. הבוט לא יתערב בשיחה הזו ב-12 השעות הקרובות.`;
       } catch (e) { return `השליחה נכשלה: ${e.message}`; }
@@ -840,7 +859,7 @@ export class WaSession {
       let ok = 0; const failed = [];
       for (const [i, n] of nums.entries()) {
         if (i) await new Promise(r => setTimeout(r, gap()));
-        try { await this.send(`${n}@s.whatsapp.net`, { text: body }); this.brain.pause(`${n}@s.whatsapp.net`, 12); ok++; }
+        try { await this.send(`${n}@s.whatsapp.net`, payloadOf(body)); this.brain.pause(`${n}@s.whatsapp.net`, 12); ok++; }
         catch (e) { failed.push("0" + n.slice(3)); console.error(`[${this.id}] שליחה יזומה ל…${n.slice(-3)} נכשלה: ${e.message}`); }
       }
       console.log(`[${this.id}] שליחה יזומה הסתיימה: ${ok}/${nums.length}`);
