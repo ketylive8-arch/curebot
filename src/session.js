@@ -12,6 +12,7 @@ import path from "path";
 import { createBrain } from "./brain.js";
 import { transcribe } from "./transcribe.js";
 import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
+import { speak } from "./notify.js";
 import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
 import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
@@ -634,6 +635,11 @@ export class WaSession {
       const reply = cmd !== null ? cmd
         : (await this.brain.thinkAsOwner(jid, text.trim(), OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, text.trim());
       await this.safeSend(replyJid, jid, { text: reply });
+      // קטי דיברה (למשל בנהיגה): עונים לה גם בקול.
+      if (fromVoice && reply) {
+        const audio = await speak(String(reply).replace(/[*_#`>]/g, ""));
+        if (audio) await this.safeSend(replyJid, jid, { audio, mimetype: "audio/ogg; codecs=opus", ptt: true }).catch(e => console.error(`[${this.id}] קולי לקטי נכשל:`, e.message));
+      }
       return;
     }
 
