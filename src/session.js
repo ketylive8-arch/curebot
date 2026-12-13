@@ -11,6 +11,7 @@ import fs from "fs";
 import path from "path";
 import { createBrain } from "./brain.js";
 import { transcribe } from "./transcribe.js";
+import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
 import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
 import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
@@ -580,6 +581,7 @@ export class WaSession {
       }
     }
 
+    let fromVoice = false;
     if (!text.trim() && audio) {
       // קודם בודקים אם מותר לענות בשיחה הזו בכלל (נלקחה ידנית / איש קשר שמור / חסום)
       const why = isOwner ? "" : this.gateReason({ jid, replyJid, phoneDigits });
@@ -600,6 +602,7 @@ export class WaSession {
         return;
       }
       text = spoken;
+      fromVoice = true;
     }
     if (!text.trim()) {
       // תמונה/סרטון/מסמך בלי מילים — עונים בעדינות פעם אחת (לא לסטיקרים, תגובות והודעות מערכת).
@@ -616,6 +619,14 @@ export class WaSession {
       await sock.readMessages([m.key]);
       const multi = await this.ownerSend(text.trim(), replyJid);
       const cmd = multi !== null ? multi : await handleCommand(this.brain, text.trim(), sock);
+      // כל מה שאינו פקודה של הבוט עובר למפקח של צוות הסוכנים, והתשובה ממנו תחזור לכאן.
+      if (cmd === null && supervisorEnabled()) {
+        const ok = await forwardToSupervisor(text.trim(), { voice: fromVoice });
+        if (ok) {
+          await this.safeSend(replyJid, jid, { text: `קיבלתי ✓ העברתי למפקח, התשובה תגיע לכאן בעוד כמה דקות.${fromVoice ? `\n\nשמעתי: "${text.trim().slice(0, 300)}"` : ""}` });
+          return;
+        }
+      }
       const reply = cmd !== null ? cmd
         : (await this.brain.thinkAsOwner(jid, text.trim(), OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, text.trim());
       await this.safeSend(replyJid, jid, { text: reply });
