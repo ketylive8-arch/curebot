@@ -526,7 +526,11 @@ export class WaSession {
     const pnSource = senderPn || (jid.endsWith("@s.whatsapp.net") ? jid : "");
     const phoneDigits = pnSource ? pnSource.split("@")[0].replace(/\D/g, "") : "";
     const owner = tenant.ownerNumber || "";
-    const isOwner = owner && phoneDigits === owner;
+    // קטי (OWNER_NUMBER) היא בעלת הבית בחיבורים של המערכת עצמה (שלה / חיבור ההתראות),
+    // גם אם בחיבור עצמו רשום מספר בעלים אחר. כך היא מדברת עם הבוט והמפקח מכל חיבור כזה.
+    const ketyDigits = String(process.env.OWNER_NUMBER || "972543032349").replace(/\D/g, "");
+    const isKety = !!phoneDigits && phoneDigits === ketyDigits && (tenant.adminOwned || tenant.id === process.env.NOTIFY_TENANT);
+    const isOwner = (owner && phoneDigits === owner) || isKety;
 
     const last3 = (phoneDigits || "").slice(-3) || "?";
 
