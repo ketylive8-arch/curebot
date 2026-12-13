@@ -296,6 +296,30 @@ export class WaSession {
             } catch (e) { console.error(`[${this.id}] ❌ בדיקת שליחה נכשלה:`, e.message); }
           }, 5000);
         }
+        // הודעה חד-פעמית בשם בעל/ת המספר: SEND_ONCE="<מהמספר>|<למספר>|<טקסט>". נשלחת פעם אחת לכל ערך,
+        // והבוט לא מתערב בשיחה הזו 12 שעות (בעל/ת העסק ממשיכים בעצמם).
+        {
+          const [soFrom, soTo, ...rest] = String(process.env.SEND_ONCE || "").split("|");
+          const from = String(soFrom || "").replace(/\D/g, ""), toRaw = String(soTo || "").replace(/\D/g, ""), body = rest.join("|").trim();
+          const to = toRaw.startsWith("972") ? toRaw : toRaw ? "972" + toRaw.replace(/^0/, "") : "";
+          if (from && to && body && from === this.state.me && !this.sendOnceDone) {
+            this.sendOnceDone = true;
+            const sig = `${from}|${to}|${body}`;
+            const mark = path.join(path.dirname(authDirOf(this.id)), "_send_once");
+            let done = ""; try { done = fs.readFileSync(mark, "utf8"); } catch { /* first time */ }
+            if (done !== sig) {
+              setTimeout(async () => {
+                if (sock !== this.sock) { this.sendOnceDone = false; return; }
+                try {
+                  await this.send(`${to}@s.whatsapp.net`, { text: body });
+                  this.brain.pause(`${to}@s.whatsapp.net`, 12);
+                  fs.writeFileSync(mark, sig);
+                  console.log(`[${this.id}] ✉️ הודעה בשם בעל/ת המספר נשלחה ל…${to.slice(-3)}`);
+                } catch (e) { this.sendOnceDone = false; console.error(`[${this.id}] ❌ הודעה ל…${to.slice(-3)} נכשלה:`, e.message); }
+              }, 6000);
+            }
+          }
+        }
         // הודעת טסט חד-פעמית ממספר מחובר למספר אחר: TEST_SEND="<מהמספר>:<למספר>" (למשל 972542306016:972543032349).
         // נשלחת פעם אחת בלבד לכל ערך (נשמר בדיסק), כדי שלא תחזור בכל הפעלה מחדש.
         const [tsFrom, tsTo] = String(process.env.TEST_SEND || "").split(":").map(x => x.replace(/\D/g, ""));
