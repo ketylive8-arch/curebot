@@ -74,11 +74,12 @@ function normPhone(p) {
 /** מה שמותר להחזיר לדפדפן — בלי ה-hash של הקוד */
 export function publicTenant(t) {
   if (!t) return null;
-  const { codeHash, hubspot, crm, ...rest } = t;
+  const { codeHash, hubspot, crm, b2b, ...rest } = t;
   // המפתחות של HubSpot / ה-CRM לא יוצאים מהשרת — רק אם מחובר, לאיזו מערכת ומה התקלה האחרונה.
   return {
     ...rest,
     hubspot: { connected: !!hubspot?.token, error: hubspot?.error || "", at: hubspot?.at || null },
+    b2b: b2b ? { ok: !b2b.error, email: b2b.email || "", error: b2b.error || "", at: b2b.at || null } : null,
     crm: crm?.provider ? { connected: true, provider: crm.provider, account: crm.account || "", boardId: crm.boardId || "", phoneCol: !!crm.phoneCol, error: crm.error || "", at: crm.at || null } : { connected: false }
   };
 }
@@ -129,7 +130,7 @@ export const authDirOf = (id) => path.join(DATA_DIR, "tenants", id, "auth");
  * adminOwned=true: החיבור של קטי עצמה — היא רואה את הפניות שלו.
  * adminOwned=false (ברירת מחדל): חיבור של מישהו אחר — קטי רואה רק סטטוס ומספרים, אף פעם לא תוכן.
  */
-export function createTenant({ name, ownerNumber, adminOwned = false, kind, pending = false, contactName = "", email = "", about = "" }) {
+export function createTenant({ name, ownerNumber, adminOwned = false, kind, pending = false, contactName = "", email = "", about = "", plan = null, target = null }) {
   const id = crypto.randomBytes(5).toString("hex");
   const code = newCode();
   const t = {
@@ -148,6 +149,8 @@ export function createTenant({ name, ownerNumber, adminOwned = false, kind, pend
     t.contact = { name: String(contactName || "").trim().slice(0, 60), email: String(email || "").trim().slice(0, 120) };
     if (about) t.profile = sanitizeProfile({ ...t.profile, about: String(about).slice(0, 1500) }, t.profile);
   }
+  if (plan) t.plan = { id: plan.id, name: plan.name, price: plan.price, leads: plan.leads, trial: true, paid: 0, since: new Date().toISOString() };
+  if (target) t.target = { sectors: (target.sectors || []).slice(0, 10).map(x => String(x).slice(0, 60)), regions: String(target.regions || "").slice(0, 120), businessType: String(target.businessType || "").slice(0, 80) };
   tenants.push(t);
   save(tenants);
   return { tenant: publicTenant(t), code };
@@ -183,6 +186,14 @@ export function approveTenant(id) {
 
 /** כבר יש חיבור עם הטלפון הזה? (מונע הרשמה כפולה) */
 export const findByPhone = (phone) => { const d = normPhone(phone); return d ? tenants.find(t => t.ownerNumber === d) || null : null; };
+
+/** פרטי החשבון במערכת הלידים (כולל סיסמה — מוצגת רק לבעל/ת החיבור). */
+export function setB2B(id, info) {
+  const t = getTenant(id);
+  if (!t) return null;
+  t.b2b = info; save(tenants);
+  return t.b2b;
+}
 
 export function resetCode(id) {
   const t = getTenant(id);

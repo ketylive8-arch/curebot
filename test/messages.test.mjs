@@ -300,6 +300,14 @@ process.env.HANDOFF_WAIT_MS = "50";
   await s.handleSelfCommand({ key: { remoteJid: self, fromMe: true, id: [...s.sentIds].at(-1) }, messageTimestamp: now(), message: { conversation: "שלח ל0501110004: לולאה" } });
   ok(sent.length === n0, "the bot's own messages in the self chat are never executed (no loops)");
 }
+// 33b. Kety: "in my message-to-myself chat, don't answer me" → the self chat is always silent
+{
+  const self = "972543032349@s.whatsapp.net";
+  const b0 = sent.length;
+  await s.handleMessage({ key: { remoteJid: self, fromMe: false, id: "SS1" }, messageTimestamp: now(), message: { conversation: "היי, מה קורה" } });
+  await new Promise(r => setTimeout(r, 150));
+  ok(sent.length === b0, "a message in the owner's self chat never gets a bot reply");
+}
 // 34. WhatsApp Business auto-reply (greeting / away) right after the lead writes → the bot stays in the chat
 {
   const ak = "972570000051@s.whatsapp.net";

@@ -122,6 +122,18 @@ textarea:focus{border-color:var(--gold);background:#fff;outline:none;box-shadow:
 .opt:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
 .opt:has(input:checked) .hint{color:#5f5f64}
 #genMsg,.gen .muted{color:#5f5f64} /* טקסט משני על רקע זהב בהיר — ניגודיות AA */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;border:0;padding:0;margin:0 0 18px}
+.plans legend{font-size:15px;font-weight:500;color:var(--ink-2);margin-bottom:8px;padding:0}
+.plan{display:block;position:relative;background:var(--fill);border:1.5px solid transparent;border-radius:14px;padding:16px;cursor:pointer;margin:0;transition:background .15s,border-color .15s}
+.plan input{position:absolute;inset-inline-end:14px;top:16px;width:20px;height:20px;accent-color:var(--gold);margin:0}
+.plan:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.plan:has(input:focus-visible){outline:2px solid var(--gold-ink);outline-offset:2px}
+.plan b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
+.plan .price{display:block;font-size:24px;font-weight:600;color:var(--ink);margin:4px 0 2px}
+.plan .price small{font-size:13px;font-weight:400;color:#5f5f64}
+.plan ul{margin:8px 0 0;padding-inline-start:18px;font-size:14px;font-weight:400;color:var(--ink-2)}
+.plan li{margin:2px 0}
+.trial{grid-column:1/-1;background:var(--green-soft);color:var(--green);border-radius:var(--r-sm);padding:10px 14px;font-size:14px;font-weight:500}
 .faq{display:grid;gap:8px;padding:14px;background:var(--fill);border-radius:14px;margin-bottom:8px}
 .genbox{background:var(--gold-soft);border-radius:14px;padding:16px;margin:0 0 14px}
 textarea.todo{border-color:var(--gold);background:#FFFBF2}
@@ -223,13 +235,18 @@ function renderJoin() {
   stop(); logoutBtn.hidden = true;
   main.innerHTML =
     '<div class="login" style="max-width:560px;margin-inline:auto">' +
-      '<h1 class="center">מענה חכם בוואטסאפ לעסק שלך</h1>' +
-      '<p class="lead center" style="margin-inline:auto">נרשמים כאן, מספרים בקצרה על העסק, ואחרי אישור מחברים את הוואטסאפ. הבוט עונה ללקוחות חדשים לפי מה שהגדרתם על העסק, 24 שעות ביממה.</p>' +
+      '<h1 class="center">לקוחות חדשים לעסק שלך, כל יום</h1>' +
+      '<p class="lead center" style="margin-inline:auto">בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.</p>' +
       '<form id="jf" class="card" novalidate>' +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
         '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
         '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">המספר שהבוט יענה בו. לשם גם יישלחו אלייך התראות.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
-        '<div class="field"><label for="je">מייל (לא חובה)</label><input id="je" type="email" autocomplete="email" maxlength="120"></div>' +
+        '<div class="field"><label for="je">מייל<span class="hint">אליו נפתח לכם את מערכת הלידים.</span></label><input id="je" type="email" autocomplete="email" maxlength="120" required></div>' +
+        '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
+        '<h2 style="margin:8px 0 12px">אילו לידים אתם רוצים?</h2>' +
+        '<div class="field"><label for="jy">התחום של העסק שלכם<span class="hint">למשל: משרד פרסום, רואה חשבון, סטודיו לעיצוב.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
+        '<div class="field"><label for="js">מאיזה תחומים אתם רוצים לקוחות?<span class="hint">אפשר כמה, מופרדים בפסיק. למשל: אופנה, מסעדות, קוסמטיקה.</span></label><input id="js" type="text" maxlength="300" required></div>' +
+        '<div class="field"><label for="jr">באיזה אזור? (לא חובה)<span class="hint">למשל: חיפה והקריות, מרכז, כל הארץ.</span></label><input id="jr" type="text" maxlength="120"></div>' +
         '<div class="field"><label for="ja">במה העסק עוסק? (לא חובה, אפשר גם אחר כך)<span class="hint">משפט-שניים: מה אתם מציעים ולמי. מזה הבוט לומד לענות.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
         '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
         '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות.</span></label>' +
@@ -240,16 +257,25 @@ function renderJoin() {
     "</div>";
   const f = document.getElementById("jf");
   document.getElementById("jb").focus();
+  const pre = new URLSearchParams(location.search).get("plan");
+  api("/api/plans").then(r => {
+    document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
+      (r.trial ? '<div class="trial">תקופת ניסיון: כרגע ההצטרפות ללא תשלום.</div>' : "") +
+      r.plans.map(p => '<label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre ? " checked" : "") + '>' +
+        "<b>" + esc(p.name) + '</b><span class="price">' + p.price.toLocaleString("he-IL") + ' ₪ <small>לחודש, לפני מע״מ</small></span>' +
+        "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>").join("");
+  }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
   f.onsubmit = async (e) => {
     e.preventDefault();
     const btn = f.querySelector("button[type=submit]"), err = document.getElementById("jerr");
     btn.disabled = true; err.textContent = "";
     try {
       const v = (id) => document.getElementById(id).value;
-      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), about: v("ja"), website: v("jw"), terms: document.getElementById("jt").checked } });
+      const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
+      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), website: v("jw"), terms: document.getElementById("jt").checked } });
       main.innerHTML = '<div class="login" style="max-width:560px;margin-inline:auto"><div class="card">' +
         "<h1>נרשמת בהצלחה</h1>" +
-        '<p style="margin:0">החשבון ממתין לאישור. ברגע שיאושר תוכלו לחבר את הוואטסאפ, והבוט יתחיל לענות. בינתיים אפשר כבר למלא את פרטי העסק.</p>' +
+        '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
         secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.") +
         '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">המשך למילוי פרטי העסק</button></div>' +
         "</div></div>";
@@ -273,7 +299,7 @@ async function renderHome() {
     '<div class="list" id="list">' +
       (tenants.length ? tenants.map(t =>
         '<button class="conn" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
-        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + "</span></div>" +
+        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
         (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
       : '<div class="card muted center">עוד אין חיבורים.</div>') +
     "</div>" +
@@ -334,6 +360,7 @@ async function renderConn(id) {
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ כל החיבורים</a>' : "") +
     '<h1 id="nm"></h1><div id="st" style="margin-bottom:28px"></div>' +
     '<section class="card" id="hero" aria-live="polite"></section>' +
+    '<section class="card section" id="planBox" hidden><h2>המסלול ומערכת הלידים</h2><div id="planInfo"></div></section>' +
     '<section class="section"><div class="stats" id="stats"></div></section>' +
     '<section class="card section" id="flagsBox"><h2>דורש את תשומת לבך</h2><div id="flags"></div></section>' +
     '<section class="card section" id="leadsBox"><h2>פניות אחרונות</h2><div id="leads"></div></section>' +
@@ -397,8 +424,36 @@ async function renderConn(id) {
         : (me.role === "tenant"
           ? '<h2>🔒 פרטיות</h2><p style="margin:0">רק את/ה רואה את תוכן הפניות שלך. מנהלת המערכת רואה רק אם החיבור פעיל וכמה הודעות נענו. השיחות לא נשמרות בשרת — רק 10 ההודעות האחרונות בזיכרון, ל-48 שעות, ונמחקות.</p>'
           : '<h2>🔒 פרטיות</h2><p style="margin:0">זה החיבור שלך — רק את רואה את הפניות שלו. השיחות לא נשמרות בשרת: רק 10 ההודעות האחרונות בזיכרון, ל-48 שעות.</p>');
+      renderPlan(t, d.leads);
       renderBiz(t); renderSettings(t, d.ai, d.private); renderHub(t, d.private); renderCrm(t, d.private); renderMgmt(t); first = false; focusMain();
     }
+  }
+
+  function renderPlan(t, leads) {
+    const box = document.getElementById("planBox");
+    if (!t.plan) { box.hidden = true; return; }
+    box.hidden = false;
+    const tg = t.target || {};
+    let h = '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · עד " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" + (t.plan.trial ? ' · <span class="pill ok"><i aria-hidden="true"></i>תקופת ניסיון, ללא תשלום</span>' : "") + "</p>" +
+      (tg.sectors?.length ? '<p style="margin:0 0 12px">לידים מתחומים: ' + esc(tg.sectors.join(", ")) + (tg.regions ? " · אזור: " + esc(tg.regions) : "") + "</p>" : "");
+    if (t.approved === false) h += '<p class="muted" style="margin:0">מערכת הלידים תיפתח מיד אחרי אישור החשבון.</p>';
+    else if (leads) h += '<div class="secret"><div>מערכת הלידים שלך מוכנה. המערכת מאתרת לידים חדשים כל בוקר ב-8.</div>' +
+      '<div style="margin-top:10px">כתובת</div><code>' + esc(leads.url) + "</code>" +
+      '<div style="margin-top:10px">מייל</div><code>' + esc(leads.email) + "</code>" +
+      '<div style="margin-top:10px">סיסמה</div><code>' + esc(leads.password) + "</code>" +
+      '<div class="row" style="margin-top:12px"><a class="btn btn-gold" href="' + esc(leads.url) + '" target="_blank" rel="noopener">כניסה למערכת הלידים</a><button class="btn btn-ghost" data-copy="' + esc(leads.password) + '">העתקת הסיסמה</button></div></div>';
+    else if (t.b2b?.ok) h += '<p style="margin:0"><span class="pill ok"><i aria-hidden="true"></i>מערכת הלידים נפתחה</span></p>';
+    else if (t.b2b?.error) h += '<p style="margin:0 0 10px"><span class="pill bad"><i aria-hidden="true"></i>פתיחת מערכת הלידים נכשלה</span> <span class="muted">' + esc(t.b2b.error) + "</span></p>" +
+      (isAdmin ? '<button class="btn btn-ghost" id="b2bRetry">לנסות שוב</button><div class="err" id="b2bErr" role="alert"></div>' : '<p class="muted" style="margin:0">אנחנו מטפלים בזה.</p>');
+    else h += '<p class="muted" style="margin:0">מערכת הלידים בהקמה.</p>';
+    document.getElementById("planInfo").innerHTML = h;
+    wireCopy(box);
+    const rb = document.getElementById("b2bRetry");
+    if (rb) rb.onclick = async () => {
+      rb.disabled = true;
+      try { const r = await api("/api/tenants/" + encodeURIComponent(id) + "/leads-account", { method: "POST", body: {} }); renderPlan(r.tenant, null); say(r.tenant.b2b?.ok ? "מערכת הלידים נפתחה" : "עדיין נכשל"); }
+      catch (er) { document.getElementById("b2bErr").textContent = er.message; rb.disabled = false; }
+    };
   }
 
   function renderPending(t) {
@@ -407,14 +462,16 @@ async function renderConn(id) {
     hero.innerHTML = isAdmin
       ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
         '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
-        '<p class="muted" style="margin:0 0 16px">אחרי האישור הם יוכלו לחבר את הוואטסאפ, והבוט יתחיל לענות בו על חשבון מפתח ה-Claude של המערכת.</p>' +
+        (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
+        (t.target ? '<p style="margin:0 0 6px">רוצים לקוחות מ: ' + esc((t.target.sectors || []).join(", ")) + (t.target.regions ? " · אזור: " + esc(t.target.regions) : "") + "</p>" : "") +
+        '<p class="muted" style="margin:0 0 16px">באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
         '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא למטה את פרטי העסק, כדי שהבוט ידע מה לענות.</p></div>';
     if (!isAdmin) return;
     document.getElementById("approve").onclick = async (e) => {
       e.target.disabled = true;
-      try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); say("החשבון אושר"); lastStatus = null; refresh(); }
+      try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); say("החשבון אושר"); lastStatus = null; first = true; refresh(); }
       catch (er) { document.getElementById("aperr").textContent = er.message; e.target.disabled = false; }
     };
     document.getElementById("reject").onclick = async () => {

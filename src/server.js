@@ -6,7 +6,9 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, findByPhone } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, findByPhone, setB2B } from "./tenants.js";
+import { PLANS, TRIAL, planOf } from "./plans.js";
+import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { startSession, getSession, dropSession } from "./session.js";
@@ -148,18 +150,27 @@ app.post("/api/signup", async (req, res) => {
   if (name.length < 2) return res.status(400).json({ error: "כתבו את שם העסק" });
   if (contactName.length < 2) return res.status(400).json({ error: "כתבו את השם שלכם" });
   if (!/^(0\d{8,9}|972\d{8,9})$/.test(digits)) return res.status(400).json({ error: "מספר הוואטסאפ לא נראה תקין" });
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "כתובת המייל לא נראית תקינה" });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: email ? "כתובת המייל לא נראית תקינה" : "כתבו מייל — אליו נפתח את מערכת הלידים" });
+  const plan = planOf(String(b.plan || ""));
+  if (!plan) return res.status(400).json({ error: "בחרו מסלול" });
+  const sectors = String(b.sectors || "").split(/[,،\n]+/).map(x => x.trim()).filter(Boolean);
+  if (!sectors.length) return res.status(400).json({ error: "כתבו מאיזה תחום אתם רוצים לקוחות" });
+  const regions = String(b.regions || "").trim();
+  const businessType = String(b.businessType || "").trim();
+  if (businessType.length < 2) return res.status(400).json({ error: "כתבו מה התחום של העסק שלכם" });
   if (b.terms !== true) return res.status(400).json({ error: "צריך לאשר את תנאי השימוש" });
   if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום. אפשר להיכנס עם הקוד שקיבלתם." });
   if (listTenants().filter(t => t.approved === false).length >= MAX_PENDING) return res.status(503).json({ error: "ההרשמה סגורה זמנית. נסו שוב מחר." });
   signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
-  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || "") });
+  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || ""), plan, target: { sectors, regions, businessType } });
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
-  tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name}.\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
+  tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name} (מסלול ${plan.name}).\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
   const link = `${baseUrl(req)}/u/${tenant.id}`;
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });
+
+app.get("/api/plans", (_req, res) => res.json({ plans: PLANS, trial: TRIAL }));
 
 app.post("/api/logout", (_req, res) => { clearSession(res); res.json({ ok: true }); });
 
@@ -188,15 +199,36 @@ app.post("/api/tenants", requireAdmin, (req, res) => {
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });
 
-app.post("/api/tenants/:id/approve", requireAdmin, (req, res) => {
+app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   if (isApproved(t)) return res.json({ tenant: publicTenant(t) });
   if (approvedCount() >= MAX_TENANTS) return res.status(400).json({ error: `אפשר עד ${MAX_TENANTS} חיבורים פעילים בשרת הנוכחי.` });
-  const out = approveTenant(t.id);
+  approveTenant(t.id);
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
-  res.json({ tenant: out });
+  await openLeadsAccount(t);
+  res.json({ tenant: publicTenant(getTenant(t.id)) });
+});
+
+// פתיחת חשבון במערכת הלידים לעסק שאושר (פעם אחת; אפשר לנסות שוב אם נכשל).
+async function openLeadsAccount(t) {
+  if (!t.plan || !t.contact?.email || (t.b2b && !t.b2b.error)) return;
+  try {
+    const info = await provisionB2B({ name: t.contact.name || t.name, email: t.contact.email, businessName: t.name, businessType: t.target?.businessType || t.name, sectors: t.target?.sectors || [], regions: t.target?.regions || "", planName: t.plan.name, leads: t.plan.leads });
+    setB2B(t.id, { ...info, error: "" });
+    console.log(`[b2b] נפתח חשבון במערכת הלידים לחיבור ${t.id}`);
+  } catch (e) {
+    setB2B(t.id, { email: t.contact.email, error: e.message, at: new Date().toISOString() });
+    console.error(`[b2b] פתיחת חשבון לחיבור ${t.id} נכשלה:`, e.message);
+  }
+}
+app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
+  const t = getTenant(req.params.id);
+  if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
+  if (!isApproved(t)) return res.status(400).json({ error: "קודם מאשרים את החשבון" });
+  await openLeadsAccount(t);
+  res.json({ tenant: publicTenant(getTenant(t.id)) });
 });
 
 app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
@@ -208,7 +240,8 @@ app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
   const status = isPrivateForViewer
     ? { status: full.status, me: full.me || null, lastEvent: full.lastEvent, qrDataUrl: full.qrDataUrl, pairingCode: full.pairingCode, handled: full.handled || 0, activeChats: full.activeChats || 0 }
     : full;
-  res.json({ tenant: publicTenant(t), status, private: isPrivateForViewer, ai: aiState() });
+  const leads = (!isPrivateForViewer && t.b2b && !t.b2b.error) ? { url: B2B_URL, email: t.b2b.email, password: t.b2b.password } : null;
+  res.json({ tenant: publicTenant(t), status, private: isPrivateForViewer, ai: aiState(), leads });
 });
 
 app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {

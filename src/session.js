@@ -376,7 +376,8 @@ export class WaSession {
           if (m.key?.fromMe) {
             if (type === "notify" && this.isFresh(m)) {
               // הצ'אט "הודעה לעצמי" = ערוץ הפקודות של בעל/ת המספר לבוט
-              if (this.isSelfChat(m.key.remoteJid)) await this.handleSelfCommand(m);
+              // קטי: "בהודעה לעצמי — אל תענה לי שם". הבוט שותק בצ'אט הזה (פקודות רק אם SELF_COMMANDS=1).
+              if (this.isSelfChat(m.key.remoteJid)) { if (process.env.SELF_COMMANDS === "1") await this.handleSelfCommand(m); }
               else {
                 // מחכים 2.5 שניות: הודעה אוטומטית של וואטסאפ ביזנס יכולה להגיע לשרת לפני ההודעה של הפונה
                 const at = Date.now();
@@ -385,6 +386,7 @@ export class WaSession {
             }
             continue;
           }
+          if (this.isSelfChat(m.key?.remoteJid) || this.isSelfChat(m.key?.remoteJidAlt)) continue; // הצ'אט עם עצמי — לעולם לא עונים בו
           if (type === "notify") {
             const now = Date.now();
             for (const k of [m.key?.remoteJid, m.key?.remoteJidAlt, m.key?.senderPn]) if (typeof k === "string") this.lastIn.set(k, now);
@@ -538,6 +540,7 @@ export class WaSession {
     const tenant = this.tenant;
     if (!sock || !tenant) return;
     const jid = m.key?.remoteJid;
+    if (this.isSelfChat(jid) || this.isSelfChat(m.key?.remoteJidAlt)) return; // "הודעה לעצמי" של בעל/ת המספר — לא עונים שם
     if (!jid || jid === "status@broadcast" || jid.endsWith("@g.us") || jid.endsWith("@broadcast") || jid.endsWith("@newsletter")) return;
     if (m.key?.id && BOT_SENT.has(m.key.id)) {
       console.log(`[${this.id}] לא עונה: הודעה שבוט אחר של המערכת שלח (התראה / תשובה) — לא מנהלים שיחת בוטים`);
