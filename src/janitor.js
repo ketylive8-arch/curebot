@@ -69,6 +69,24 @@ function cleanTmp(root) {
   return n;
 }
 
+/** כמה קבצים יש מכל סוג (לאבחון בלוג). */
+export function fileCensus(root) {
+  const count = {};
+  const walk = (d, depth, rel) => {
+    if (depth > 4) return;
+    let items = [];
+    try { items = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const it of items) {
+      if (it.isDirectory()) { walk(path.join(d, it.name), depth + 1, rel ? rel + "/" + it.name : it.name); continue; }
+      const kind = (it.name.match(/^[a-z_]+(?:-[a-z]+)*/i) || ["?"])[0];
+      const key = rel.replace(/tenants\/[^/]+/, "tenants/*") + ":" + kind;
+      count[key] = (count[key] || 0) + 1;
+    }
+  };
+  walk(root, 0, "");
+  return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12);
+}
+
 /** סבב אחד: בודק, מנקה לפי הצורך, ומדווח ללוג. alert נקרא אם גם אחרי הניקוי הדיסק כמעט מלא. */
 export function runJanitor(dataDir, { alert } = {}) {
   const before = diskUsage(dataDir);
@@ -92,6 +110,7 @@ export function runJanitor(dataDir, { alert } = {}) {
   }
   const after = diskUsage(dataDir) || before;
   console.log(`[disk] דיסק ${before.pct}% → ${after.pct}% (מקום ${after.spacePct}%, קבצים ${after.inodePct}%, פנוי ${after.freeMB}MB)` + (removed ? ` | נמחקו ${removed} קבצי מפתחות שנבנים מחדש: ${JSON.stringify(byType)}` : ""));
+  if (after.pct >= 80) console.log(`[disk] פירוט קבצים: ${JSON.stringify(fileCensus(dataDir))}`);
   if (after.pct >= 90 && alert) alert(`⚠️ CureBot: הדיסק של השרת מלא ${after.pct}% גם אחרי ניקוי. צריך להגדיל דיסק בשרת.`);
   return { before, after, removed, byType };
 }
