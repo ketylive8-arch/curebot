@@ -5,13 +5,17 @@
 //  פעם בכמה שעות (ובהפעלה) בודקים כמה הדיסק מלא, ומוחקים רק קבצים שוואטסאפ יודע לבנות מחדש לבד:
 //  - מפתחות של קבוצות (sender-key-*) — הבוט לא עונה בקבוצות; אם צריך, וואטסאפ שולח מפתח חדש.
 //  - מפתחות שיחה ישנים (session-*, device-list-*, tctoken-*) שלא נגעו בהם הרבה זמן — נבנים מחדש בהודעה הבאה.
-//  לעולם לא נוגעים ב-creds.json, pre-key-*, app-state-*, lid-mapping-* — בלעדיהם צריך לסרוק מחדש.
+//  - מטמון מספר-טלפון↔כתובת (lid-mapping-*) ישן — וואטסאפ מחזיר אותו כשצריך.
+//  - מפתחות חד-פעמיים ישנים (pre-key-*) שמזמן לא נמצאים בשרת של וואטסאפ (שומרים את 1,500 האחרונים).
+//  - התיקייה הישנה /data/auth מלפני המעבר לכמה חיבורים — אף קוד לא משתמש בה.
+//  לעולם לא נוגעים ב-creds.json, app-state-*, ובמפתחות החד-פעמיים העדכניים — בלעדיהם צריך לסרוק מחדש.
 // ============================================================
 import fs from "fs";
 import path from "path";
 
 const DAY = 86400000;
-const KEEP = /^(creds\.json|pre-key-|app-state-|lid-mapping-|_)/;
+const KEEP = /^(creds\.json|pre-key-|app-state-|_)/;
+const PREKEY_KEEP = 1500;
 
 /** כמה הדיסק מלא (באחוזים), גם לפי מקום וגם לפי מספר קבצים (inodes). */
 export function diskUsage(dir) {
@@ -28,6 +32,7 @@ export function shouldDelete(name, ageMs, level = 1) {
   if (KEEP.test(name)) return false;
   if (name.startsWith("sender-key")) return level >= 2 || ageMs > 2 * DAY;
   if (/^(session|device-list|tctoken)-/.test(name)) return ageMs > (level >= 2 ? 3 : 21) * DAY;
+  if (name.startsWith("lid-mapping-")) return ageMs > (level >= 2 ? 2 : 14) * DAY;
   if (name.startsWith("identity-key-")) return level >= 2 && ageMs > 14 * DAY;
   return false;
 }
@@ -37,17 +42,20 @@ export function cleanAuthDir(dir, level = 1, now = Date.now()) {
   const out = { removed: 0, byType: {} };
   let names = [];
   try { names = fs.readdirSync(dir); } catch { return out; }
+  let nextPreKey = 0;
+  try { nextPreKey = Number(JSON.parse(fs.readFileSync(path.join(dir, "creds.json"), "utf8")).nextPreKeyId) || 0; } catch { /* ignore */ }
+  const add = (type) => { out.removed++; out.byType[type] = (out.byType[type] || 0) + 1; };
   for (const name of names) {
+    const pk = name.match(/^pre-key-(\d+)\.json$/);
+    if (pk) {
+      if (nextPreKey > PREKEY_KEEP && Number(pk[1]) < nextPreKey - PREKEY_KEEP) { try { fs.unlinkSync(path.join(dir, name)); add("pre-key"); } catch { /* ignore */ } }
+      continue;
+    }
     const f = path.join(dir, name);
     let st;
     try { st = fs.statSync(f); } catch { continue; }
     if (!st.isFile() || !shouldDelete(name, now - st.mtimeMs, level)) continue;
-    try {
-      fs.unlinkSync(f);
-      out.removed++;
-      const type = (name.match(/^(sender-key-memory|sender-key|session|device-list|tctoken|identity-key)/) || ["other"])[0];
-      out.byType[type] = (out.byType[type] || 0) + 1;
-    } catch { /* ignore */ }
+    try { fs.unlinkSync(f); add((name.match(/^(sender-key-memory|sender-key|session|device-list|tctoken|identity-key|lid-mapping)/) || ["other"])[0]); } catch { /* ignore */ }
   }
   return out;
 }
@@ -87,6 +95,18 @@ export function fileCensus(root) {
   return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 12);
 }
 
+/** התיקייה הישנה DATA_DIR/auth (לפני שהיו כמה חיבורים). נמחקת רק אם יש חיבור פעיל בתיקייה החדשה. */
+export function cleanLegacyAuth(dataDir) {
+  const legacy = path.join(dataDir, "auth");
+  if (!fs.existsSync(legacy)) return 0;
+  let ids = [];
+  try { ids = fs.readdirSync(path.join(dataDir, "tenants")); } catch { return 0; }
+  if (!ids.some(id => fs.existsSync(path.join(dataDir, "tenants", id, "auth", "creds.json")))) return 0;
+  let n = 0;
+  try { n = fs.readdirSync(legacy).length; fs.rmSync(legacy, { recursive: true, force: true }); } catch { /* ignore */ }
+  return n;
+}
+
 /** סבב אחד: בודק, מנקה לפי הצורך, ומדווח ללוג. alert נקרא אם גם אחרי הניקוי הדיסק כמעט מלא. */
 export function runJanitor(dataDir, { alert } = {}) {
   const before = diskUsage(dataDir);
@@ -105,6 +125,8 @@ export function runJanitor(dataDir, { alert } = {}) {
   };
   if (before.pct >= 60) {
     removed += cleanTmp(dataDir);
+    const legacy = cleanLegacyAuth(dataDir);
+    if (legacy) { removed += legacy; byType["old-auth-dir"] = legacy; }
     pass(1);
     if ((diskUsage(dataDir)?.pct ?? 0) >= 85) pass(2);
   }
