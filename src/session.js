@@ -298,28 +298,10 @@ export class WaSession {
         }
         // הודעה חד-פעמית בשם בעל/ת המספר: SEND_ONCE="<מהמספר>|<למספר>|<טקסט>". נשלחת פעם אחת לכל ערך,
         // והבוט לא מתערב בשיחה הזו 12 שעות (בעל/ת העסק ממשיכים בעצמם).
-        {
-          const [soFrom, soTo, ...rest] = String(process.env.SEND_ONCE || "").split("|");
-          const from = String(soFrom || "").replace(/\D/g, ""), toRaw = String(soTo || "").replace(/\D/g, ""), body = rest.join("|").trim();
-          const to = toRaw.startsWith("972") ? toRaw : toRaw ? "972" + toRaw.replace(/^0/, "") : "";
-          if (from && to && body && from === this.state.me && !this.sendOnceDone) {
-            this.sendOnceDone = true;
-            const sig = `${from}|${to}|${body}`;
-            const mark = path.join(path.dirname(authDirOf(this.id)), "_send_once");
-            let done = ""; try { done = fs.readFileSync(mark, "utf8"); } catch { /* first time */ }
-            if (done !== sig) {
-              setTimeout(async () => {
-                if (sock !== this.sock) { this.sendOnceDone = false; return; }
-                try {
-                  await this.send(`${to}@s.whatsapp.net`, { text: body });
-                  this.brain.pause(`${to}@s.whatsapp.net`, 12);
-                  fs.writeFileSync(mark, sig);
-                  console.log(`[${this.id}] ✉️ הודעה בשם בעל/ת המספר נשלחה ל…${to.slice(-3)}`);
-                } catch (e) { this.sendOnceDone = false; console.error(`[${this.id}] ❌ הודעה ל…${to.slice(-3)} נכשלה:`, e.message); }
-              }, 6000);
-            }
-          }
-        }
+        // הצעת מחיר: SEND_OFFER באותו פורמט — נשלחת בצפייה חד-פעמית, עם שורת תוקף של 14 יום.
+        // שתיהן נשלחות רק בשעות סבירות (8:00-21:00 שעון ישראל); מחוץ לזה מחכות לבוקר.
+        this.scheduleOwnerSend(sock, "SEND_ONCE", "_send_once", false);
+        this.scheduleOwnerSend(sock, "SEND_OFFER", "_send_offer", true);
         // הודעת טסט חד-פעמית ממספר מחובר למספר אחר: TEST_SEND="<מהמספר>:<למספר>" (למשל 972542306016:972543032349).
         // נשלחת פעם אחת בלבד לכל ערך (נשמר בדיסק), כדי שלא תחזור בכל הפעלה מחדש.
         const [tsFrom, tsTo] = String(process.env.TEST_SEND || "").split(":").map(x => x.replace(/\D/g, ""));
@@ -819,6 +801,32 @@ export class WaSession {
     }, handoffWaitMs());
   }
 
+  /** שליחה חד-פעמית בשם בעל/ת המספר מתוך משתנה סביבה (ראו SEND_ONCE / SEND_OFFER). */
+  scheduleOwnerSend(sock, envName, markName, isOffer) {
+    const parsed = parseOwnerSend(process.env[envName]);
+    if (!parsed || parsed.from !== this.state.me) return;
+    this.ownerSendDone ||= {};
+    if (this.ownerSendDone[envName]) return;
+    const { to, body } = parsed;
+    const sig = `${parsed.from}|${to}|${body}`;
+    const mark = path.join(path.dirname(authDirOf(this.id)), markName);
+    let done = ""; try { done = fs.readFileSync(mark, "utf8"); } catch { /* first time */ }
+    if (done === sig) return;
+    this.ownerSendDone[envName] = true;
+    const wait = Math.max(6000, msUntilDaytime());
+    if (wait > 6000) console.log(`[${this.id}] ${isOffer ? "הצעה" : "הודעה"} ל…${to.slice(-3)} תישלח בבוקר (עכשיו לילה)`);
+    setTimeout(async () => {
+      if (sock !== this.sock) { this.ownerSendDone[envName] = false; return; }
+      try {
+        const jid = `${to}@s.whatsapp.net`;
+        await this.send(jid, isOffer ? { text: offerText(body), viewOnce: true } : { text: body });
+        this.brain.pause(jid, 12);
+        fs.writeFileSync(mark, sig);
+        console.log(`[${this.id}] ✉️ ${isOffer ? "הצעה בצפייה חד-פעמית" : "הודעה בשם בעל/ת המספר"} נשלחה ל…${to.slice(-3)}`);
+      } catch (e) { this.ownerSendDone[envName] = false; console.error(`[${this.id}] ❌ שליחה ל…${to.slice(-3)} נכשלה:`, e.message); }
+    }, wait);
+  }
+
   /** הצ'אט עם עצמי (לפי מספר הטלפון או ה-LID של החיבור) */
   isSelfChat(jid) {
     const u = String(jid || "").split("@")[0].split(":")[0];
@@ -1095,4 +1103,26 @@ export async function dropSession(id) {
   try { await s.sock?.logout(); } catch { /* ignore */ }
   await s.stop();
   sessions.delete(id);
+}
+
+/** "<מהמספר>|<למספר>|<טקסט>" → { from, to, body } (מספרים בפורמט 972…). */
+export function parseOwnerSend(raw) {
+  const [a, b, ...rest] = String(raw || "").split("|");
+  const from = String(a || "").replace(/\D/g, ""), t = String(b || "").replace(/\D/g, ""), body = rest.join("|").trim();
+  const to = t.startsWith("972") ? t : t ? "972" + t.replace(/^0/, "") : "";
+  return from && to && body ? { from, to, body } : null;
+}
+/** טקסט ההצעה + שורת תוקף של 14 יום (תאריך בשעון ישראל). */
+export function offerText(body, now = new Date(), days = 14) {
+  const until = new Date(now.getTime() + days * 86400000);
+  const d = until.toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, ".");
+  return `${body}\n\nההצעה בתוקף ${days} יום, עד ${d}.`;
+}
+/** כמה מילישניות עד שעה סבירה לשליחה (8:00-21:00 שעון ישראל). 0 אם כבר עכשיו. */
+export function msUntilDaytime(now = new Date()) {
+  const h = Number(now.toLocaleString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", hour12: false }));
+  const m = Number(now.toLocaleString("en-GB", { timeZone: "Asia/Jerusalem", minute: "2-digit" }));
+  if (h >= 8 && h < 21) return 0;
+  const hoursLeft = h >= 21 ? 24 - h + 8 : 8 - h;
+  return (hoursLeft * 60 - m) * 60000;
 }

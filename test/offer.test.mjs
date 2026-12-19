@@ -1,0 +1,10 @@
+import { parseOwnerSend, offerText, msUntilDaytime } from "../src/session.js";
+const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process.exitCode = 1; };
+ok(parseOwnerSend("972542306016|054-7780575|שלום")?.to === "972547780575", "local number normalized to 972");
+ok(parseOwnerSend("972542306016|054-7780575|א|ב")?.body === "א|ב", "text may contain |");
+ok(parseOwnerSend("") === null && parseOwnerSend("1|2|") === null, "empty / no text → nothing to send");
+ok(/בתוקף 14 יום, עד 02\.01\.2027/.test(offerText("הצעה", new Date("2026-12-19T10:00:00Z"))), "offer gets a 14-day validity line");
+ok(msUntilDaytime(new Date("2026-12-19T10:00:00Z")) === 0, "daytime → send now");
+ok(msUntilDaytime(new Date("2026-12-19T03:18:00Z")) === 162 * 60000, "05:18 Israel → wait until 08:00");
+ok(msUntilDaytime(new Date("2026-12-19T20:30:00Z")) === 570 * 60000, "22:30 Israel → wait until 08:00");
+console.log("✅ בדיקות שליחת הצעה עברו");
