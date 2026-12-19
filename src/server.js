@@ -19,6 +19,8 @@ import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
 import { notifyOwner, ownerJid } from "./notify.js";
 import { startWatchdog } from "./watchdog.js";
+import { startJanitor } from "./janitor.js";
+import { DATA_DIR } from "./tenants.js";
 import { parseCatchup, catchupDoneFile } from "./catchup.js";
 import fs from "node:fs";
 
@@ -379,6 +381,8 @@ app.use((_req, res) => res.status(404).json({ error: "לא נמצא" }));
 
 app.listen(PORT, () => {
   console.log(`[server] פועל על פורט ${PORT}`);
+  // קודם מפנים מקום בדיסק (אם צריך), ורק אז מתחברים לוואטסאפ.
+  startJanitor(DATA_DIR, { alert: (text) => Promise.resolve().then(() => notifyOwner({ text, voice: false })).catch(() => {}) });
   const created = ensureDefaultTenant();
   if (created) console.log(`[server] נוצר חיבור ראשון: ${created.tenant.name} (${created.tenant.id})`);
   for (const t of listTenants()) {
