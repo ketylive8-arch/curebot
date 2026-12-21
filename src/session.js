@@ -14,7 +14,9 @@ import { transcribe } from "./transcribe.js";
 import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
 import { speak } from "./notify.js";
 import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
-import { getTenant, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
+import { clinicCommand, clinicOn, clinicOff, clinicState, clinicMarkTold, CLINIC_REPLY, CLINIC_CRISIS_LINE, CRISIS_RE } from "./clinic.js";
+import { classifyMessage } from "./classify.js";
+import { getTenant, listTenants, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
@@ -595,6 +597,13 @@ export class WaSession {
       }
     }
 
+    // ===== מצב קליניקה: כולם (כולל אנשי קשר) מקבלים פעם אחת "לא זמינה" =====
+    if (!isOwner && clinicState(this.id)) {
+      const real = text.trim() || audio || inner.imageMessage || inner.videoMessage || inner.documentMessage;
+      if (real) await this.clinicReply({ m, jid, replyJid, phoneDigits, owner, text: text.trim() });
+      return;
+    }
+
     let fromVoice = false;
     if (!text.trim() && audio) {
       // קודם בודקים אם מותר לענות בשיחה הזו בכלל (נלקחה ידנית / איש קשר שמור / חסום)
@@ -631,7 +640,8 @@ export class WaSession {
     // ===== בעל/ת החיבור מדבר/ת עם הסוכן =====
     if (isOwner) {
       await sock.readMessages([m.key]);
-      const multi = await this.ownerSend(text.trim(), replyJid);
+      const clinic = this.clinicOwnerCommand(text.trim(), isKety);
+      const multi = clinic !== null ? clinic : await this.ownerSend(text.trim(), replyJid);
       const cmd = multi !== null ? multi : await handleCommand(this.brain, text.trim(), sock);
       // כל מה שאינו פקודה של הבוט עובר למפקח של צוות הסוכנים, והתשובה ממנו תחזור לכאן.
       if (cmd === null && supervisorEnabled()) {
@@ -672,6 +682,52 @@ export class WaSession {
       this.pending.delete(convKey);
       this.reply(convKey, p).catch(e => console.error(`[${this.id}] שגיאה בתשובה:`, e.message));
     }, DEBOUNCE_MS);
+  }
+
+  /** "אני בקליניקה" / "חזרתי". מקטי — חל על כל המספרים שלה; מבעלים אחר — רק על החיבור שלו. null אם זו לא הפקודה. */
+  clinicOwnerCommand(text, isKety) {
+    const cmd = clinicCommand(text);
+    if (!cmd) return null;
+    const ids = new Set([this.id]);
+    if (isKety) {
+      for (const t of listTenants()) if (t.adminOwned || t.id === process.env.NOTIFY_TENANT || t.ownerNumber === "972542306016") ids.add(t.id);
+    }
+    if (cmd === "on") {
+      // תשובות שכבר ממתינות לשליחה — מבוטלות, כדי שלא תצא תשובה רגילה אחרי שנכנסת לקליניקה
+      for (const id of ids) {
+        const s = id === this.id ? this : getSession(id);
+        for (const p of s?.pending.values() || []) clearTimeout(p.timer);
+        s?.pending.clear();
+      }
+      clinicOn([...ids]);
+      return 'מצב קליניקה פועל. מי שיכתוב, כולל אנשי קשר, יקבל פעם אחת:\n"' + CLINIC_REPLY + '"\nלסיום כתבי "חזרתי". נכבה לבד אחרי 3 שעות.';
+    }
+    const told = clinicOff([...ids]);
+    return "מצב קליניקה כבוי, הבוט חזר לרגיל." + (told.length ? `\n\nקיבלו הודעה (${told.length}):\n${told.slice(0, 20).join("\n")}` : "\nאף אחד לא כתב בזמן הזה.");
+  }
+
+  async clinicReply({ m, jid, replyJid, phoneDigits, owner, text }) {
+    const tenant = this.tenant;
+    // לא שולחים: חשבון לא מאושר / מענה כבוי / סוכן מושהה / חסומים / הודעות ישנות / ספאם ואוטומציות
+    if (tenant.approved === false || !tenant.settings?.active || this.brain.isGloballyPaused()) return;
+    if (phoneDigits && (BLOCKLIST.has(phoneDigits) || (!ALLOWLIST.has(phoneDigits) && BLOCK_PREFIXES.some(p => phoneDigits.startsWith(p))))) return;
+    if (!this.isFresh(m, 600)) return;
+    const crisis = CRISIS_RE.test(text);
+    if (!crisis && ["spam", "auto"].includes(classifyMessage(text))) return;
+    const name = m.pushName || "";
+    const num = /^972\d+$/.test(phoneDigits) ? "0" + phoneDigits.slice(3) : phoneDigits || "מספר לא ידוע";
+    const who = `${name} ${num}`.trim();
+    if (crisis) {
+      this.brain.flag(phoneDigits || jid.split("@")[0], text, true);
+      if (owner) await this.send(`${owner}@s.whatsapp.net`, { text: `מצוקה, דורש התייחסות אישית\nמ: ${who}\n\n${text}` }).catch(e => console.error(`[${this.id}] התראה נכשלה:`, e.message));
+    }
+    if (clinicState(this.id)?.told[replyJid] && !crisis) return; // פעם אחת לכל אדם
+    this.hourly = this.hourly.filter(t => Date.now() - t < 3600 * 1000);
+    if (!crisis && this.hourly.length >= MAX_PER_HOUR) return;
+    clinicMarkTold(this.id, replyJid, who); // מסמנים לפני השליחה, כדי ששתי הודעות ברצף לא יקבלו פעמיים
+    this.hourly.push(Date.now());
+    await this.safeSend(replyJid, jid, { text: crisis ? `${CLINIC_REPLY}\n${CLINIC_CRISIS_LINE}` : CLINIC_REPLY });
+    this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "answered", reason: undefined });
   }
 
   /** מגבלות קצב: "" אם מותר לשלוח עכשיו, אחרת הסיבה. */

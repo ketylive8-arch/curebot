@@ -1,0 +1,45 @@
+// מצב קליניקה: פקודה, הודעה פעם אחת (כולל אנשי קשר), חזרה לרגיל.
+process.env.DATA_DIR = (await import("os")).tmpdir() + "/curebot-clinic-" + process.pid; process.env.AI_MODE = "texts"; process.env.DEBOUNCE_MS = "0"; process.env.DELAY_FACTOR = "0";
+const fs = await import("fs"); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
+const { createTenant } = await import("../src/tenants.js");
+const { WaSession } = await import("../src/session.js");
+const { clinicCommand, clinicState, CLINIC_REPLY } = await import("../src/clinic.js");
+const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process.exitCode = 1; };
+const now = () => Math.floor(Date.now() / 1000);
+
+const a = createTenant({ name: "cure", ownerNumber: "0543032349", adminOwned: true, kind: "curemindset" }).tenant;
+const b = createTenant({ name: "segev", ownerNumber: "0542306016", kind: "business" }).tenant;
+const s = new WaSession(a.id);
+const sent = [];
+s.sock = { user: { id: "972500000000:1@s.whatsapp.net" }, sendMessage: async (to, p) => { sent.push({ to, text: p.text }); }, readMessages: async () => {}, sendPresenceUpdate: async () => {} };
+s.state.me = "972500000000";
+const msg = (num, text, extra = {}) => ({ key: { remoteJid: num + "@s.whatsapp.net", fromMe: false, id: "M" + Math.random() }, messageTimestamp: now(), message: { conversation: text }, ...extra });
+const KETY = "972543032349", FRIEND = "972501111111";
+
+ok(clinicCommand("אני בקליניקה.") === "on" && clinicCommand("תעדכן שאני בקליניקה") === "on" && clinicCommand("חזרתי") === "off", "commands recognized");
+ok(clinicCommand("אפשר לקבוע בקליניקה?") === null, "a question that mentions the clinic is not a command");
+s.savedContacts.add(FRIEND + "@s.whatsapp.net");
+await s.handleMessage(msg(FRIEND, "אני בקליניקה"));
+ok(!clinicState(a.id), "only the owner can turn it on");
+await s.handleMessage(msg(KETY, "אני בקליניקה"));
+ok(clinicState(a.id) && clinicState(b.id), "turns on for both of Kety's numbers");
+let n = sent.length;
+await s.handleMessage(msg(FRIEND, "היי, את פנויה?", { pushName: "דנה" }));
+ok(sent.length === n + 1 && sent.at(-1).text === CLINIC_REPLY, "saved contact gets the away message");
+await s.handleMessage(msg(FRIEND, "הלו?"));
+ok(sent.length === n + 1, "only once per person");
+await s.handleMessage(msg("972502222222", "קוד האימות שלך הוא 1234"));
+ok(sent.length === n + 1, "automated messages get nothing");
+await s.handleMessage(msg("120363000000", "היי", { key: { remoteJid: "120363000000@g.us", fromMe: false, id: "G1" } }));
+ok(sent.length === n + 1, "groups get nothing");
+await s.handleMessage(msg(FRIEND, "אני לא רוצה לחיות"));
+ok(sent.at(-1).text.includes("1201") && sent.some(x => x.to.startsWith(KETY) && x.text.includes("מצוקה")), "crisis: helpline and owner alert even after the away message");
+await s.handleMessage(msg(KETY, "חזרתי"));
+ok(!clinicState(a.id) && !clinicState(b.id) && sent.at(-1).text.includes("דנה"), "off, with the list of who wrote");
+n = sent.length;
+await s.handleMessage(msg(FRIEND, "היי"));
+ok(sent.length === n, "back to normal: saved contacts are skipped again");
+process.env.CLINIC_MS = "-1";
+await s.handleMessage(msg(KETY, "אני בקליניקה"));
+ok(!clinicState(a.id), "expires by itself");
+process.exit();
