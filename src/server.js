@@ -20,6 +20,8 @@ import crypto from "node:crypto";
 import { notifyOwner, ownerJid } from "./notify.js";
 import { startWatchdog } from "./watchdog.js";
 import { startJanitor } from "./janitor.js";
+import { T, startTaskScheduler, boardPage } from "./taskRuntime.js";
+import { waitingAlert, boardToken, STATUS, ilAt } from "./tasks.js";
 import { DATA_DIR } from "./tenants.js";
 import { parseCatchup, catchupDoneFile } from "./catchup.js";
 import fs from "node:fs";
@@ -368,13 +370,65 @@ app.post("/api/notify", async (req, res) => {
   const ok = want && key.length === want.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want));
   if (!ok) return res.status(401).json({ error: "אין הרשאה" });
   const text = String(req.body?.text || "").trim().slice(0, 3000);
-  if (!text) return res.status(400).json({ error: "חסר טקסט" });
+  const taskIn = req.body?.task && typeof req.body.task === "object" ? req.body.task : null;
+  if (!text && !taskIn) return res.status(400).json({ error: "חסר טקסט" });
   try {
-    const out = await notifyOwner({ text, voice: req.body?.voice !== false, speech: req.body?.speech ? String(req.body.speech).slice(0, 3500) : undefined });
-    res.json({ ok: true, ...out });
+    // סוכן רושם משימה בלוח. התראה מיידית רק אם היא מחכה לקטי; כל השאר נכנס להודעת הבוקר/ערב.
+    let task = null, alerted = false;
+    if (taskIn) {
+      const r = T.add(taskIn);
+      task = r.task;
+      if (task.status === "waiting" && !text) { await notifyOwner({ text: waitingAlert(task), voice: false }); alerted = true; }
+    }
+    const out = text ? await notifyOwner({ text: task?.status === "waiting" ? `${text}\n\n(#${task.id} · "מאשרת ${task.id}" / "תדחי ${task.id}")` : text, voice: req.body?.voice !== false, speech: req.body?.speech ? String(req.body.speech).slice(0, 3500) : undefined }) : {};
+    res.json({ ok: true, ...out, task: task && { id: task.id, status: task.status }, alerted });
   } catch (e) {
     res.status(503).json({ error: e.message });
   }
+});
+
+// ── לוח המשימות ──
+const notifyKeyOk = (req) => {
+  const key = String(req.get("x-notify-key") || ""), want = process.env.NOTIFY_KEY || "";
+  return want && key.length === want.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(want));
+};
+const boardOk = (req) => {
+  const k = String(req.query.k || ""), want = boardToken();
+  return want && k.length === want.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(want));
+};
+const pub = (t) => ({ id: t.id, cat: t.cat, agent: t.agent, title: t.title, detail: t.detail, link: t.link, status: t.status, statusLabel: STATUS[t.status], note: t.note || "", remindAt: t.remindAt || 0, updatedAt: new Date(t.updatedAt).toISOString() });
+// הסוכנים (דרך Make): {action:"list", cat?, status?} · {action:"add", task:{...}} · {action:"update", id, status?, note?, detail?}
+app.post("/api/tasks/agent", async (req, res) => {
+  if (!notifyKeyOk(req)) return res.status(401).json({ error: "אין הרשאה" });
+  const b = req.body || {};
+  try {
+    if (b.action === "add") {
+      const { task, created } = T.add(b.task || b);
+      if (task.status === "waiting") await notifyOwner({ text: waitingAlert(task), voice: false }).catch(() => {});
+      return res.json({ ok: true, created, task: pub(task) });
+    }
+    if (b.action === "update") {
+      const t = T.update(b.id, { status: b.status, note: b.note, detail: b.detail }, String(b.agent || "סוכן").slice(0, 40));
+      if (!t) return res.status(404).json({ error: "לא נמצאה משימה" });
+      if (b.status === "waiting") await notifyOwner({ text: waitingAlert(t), voice: false }).catch(() => {});
+      return res.json({ ok: true, task: pub(t) });
+    }
+    const status = b.status ? String(b.status).split(",") : undefined;
+    return res.json({ ok: true, tasks: T.list({ cat: b.cat, status, open: !status }).slice(0, 60).map(pub) });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.get("/tasks", (req, res) => {
+  if (!boardOk(req)) return res.status(404).send("לא נמצא");
+  res.set("Cache-Control", "no-store").type("html").send(boardPage(String(req.query.k), res.locals.nonce));
+});
+app.post("/tasks/:id", (req, res) => {
+  if (!boardOk(req)) return res.status(404).json({ error: "לא נמצא" });
+  const status = String(req.body?.status || "");
+  if (!["approved", "done", "postponed"].includes(status)) return res.status(400).json({ error: "סטטוס לא תקין" });
+  const patch = { status };
+  if (status === "postponed") patch.remindAt = ilAt(9, 0, 1);
+  const t = T.update(req.params.id, patch, "קטי (לוח)");
+  t ? res.json({ ok: true }) : res.status(404).json({ error: "לא נמצאה משימה" });
 });
 
 app.use((_req, res) => res.status(404).json({ error: "לא נמצא" }));
@@ -396,4 +450,5 @@ app.listen(PORT, () => {
   diagnoseOpenAI();
   diagnoseClaude();
   startWatchdog();
+  startTaskScheduler((text) => notifyOwner({ text, voice: false }));
 });

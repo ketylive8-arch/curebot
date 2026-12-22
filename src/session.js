@@ -12,6 +12,8 @@ import path from "path";
 import { createBrain } from "./brain.js";
 import { transcribe } from "./transcribe.js";
 import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
+import { taskCommand } from "./tasks.js";
+import { T as TASKS } from "./taskRuntime.js";
 import { speak } from "./notify.js";
 import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
 import { clinicCommand, clinicOn, clinicOff, clinicState, clinicMarkTold, CLINIC_REPLY, CLINIC_CRISIS_LINE, CRISIS_RE } from "./clinic.js";
@@ -640,6 +642,12 @@ export class WaSession {
     // ===== בעל/ת החיבור מדבר/ת עם הסוכן =====
     if (isOwner) {
       await sock.readMessages([m.key]);
+      // לוח המשימות: "משימות", "מאשרת 12", "בוצע 12", "תדחי 12", "תזכירי לי ...", "משימה לשגב: ..."
+      const taskReply = isKety ? taskCommand(TASKS, text.trim()) : null;
+      if (taskReply !== null) {
+        await this.safeSend(replyJid, jid, { text: fromVoice ? `${taskReply}\n\nשמעתי: "${text.trim().slice(0, 200)}"` : taskReply });
+        return;
+      }
       const clinic = this.clinicOwnerCommand(text.trim(), isKety);
       const multi = clinic !== null ? clinic : await this.ownerSend(text.trim(), replyJid);
       const cmd = multi !== null ? multi : await handleCommand(this.brain, text.trim(), sock);
