@@ -13,7 +13,7 @@ export const BOT_PLAN = {
   id: "bot", name: "SMI · בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
   features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_ILS} ₪ לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
-const GRACE_DAYS = 3; // החיוב החודשי ב-Stripe נסגר מעט אחרי סוף התקופה
+const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
 export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUntil: 0 });
 
@@ -32,7 +32,7 @@ export function billingState(t, now = Date.now()) {
 /** החזר יחסי בביטול: מחיר כולל מע״מ × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
 export function refundOf(t, now = Date.now()) {
   const b = t?.billing;
-  if (b?.subscriptionId && b.periodStart && !b.canceled) { // Stripe: לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
+  if (b?.subscriptionId && b.periodStart && !b.canceled) { // הוראת קבע: לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
     const total = Math.round((b.paidUntil - b.periodStart) / DAY);
     const used = Math.min(total, Math.max(1, Math.ceil((now - b.periodStart) / DAY)));
     return { days: total - used, amount: Math.round(PRICE_GROSS * (total - used) / total * 100) / 100 };

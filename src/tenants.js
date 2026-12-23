@@ -192,11 +192,12 @@ export function addReply(id) {
 /** קטי אישרה שהתשלום נכנס: 30 יום נוספים והמונה מתאפס. */
 export function markPaid(id) {
   const t = getTenant(id);
-  if (!t?.billing || (t.billing.subscriptionId && !t.billing.canceled)) return null; // מנוי Stripe מתחדש לבד
+  if (!t?.billing || (t.billing.subscriptionId && !t.billing.canceled)) return null; // הוראת קבע מתחדשת לבד
   const from = t.billing.canceled ? 0 : t.billing.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
   delete t.billing.canceled;
   delete t.billing.claimedAt;
   delete t.billing.subscriptionId;
+  delete t.billing.pastDue;
   t.billing.paidUntil = Math.max(from, Date.now()) + PAID_DAYS * 24 * 3600 * 1000;
   t.billing.used = 0;
   if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
@@ -208,40 +209,49 @@ export function markPaid(id) {
 export function cancelBilling(id) {
   const t = getTenant(id);
   if (!t?.billing || t.billing.canceled) return null;
+  if (t.billing.pastDue) t.billing.paidUntil = Math.min(t.billing.paidUntil, Date.now()); // החודש הזה לא שולם
   const { days, amount } = refundOf(t);
   const wasPaid = t.billing.paidUntil > 0;
   t.billing.canceled = { at: Date.now(), days, refund: amount, ...(t.billing.subscriptionId && { sub: t.billing.subscriptionId }) };
   delete t.billing.pastDue;
+  t.billing.orders?.forEach(o => { delete o.url; });
   save(tenants);
   return { days, amount, wasPaid };
 }
-/** תשלום שנכנס ב-Stripe. מחזיר מה קרה, כדי שקטי תדע על כסף שנכנס ולא הפעיל מנוי. */
-export function stripePaid(id, { sub, invoice, start, end }) {
-  const b = getTenant(id)?.billing;
-  if (!b) return "unknown";
-  if (b.invoices?.includes(invoice)) return "duplicate";
-  if (sub && b.canceled?.sub === sub) return "after_cancel";
-  if (b.subscriptionId && b.subscriptionId !== sub && !b.canceled) return "second_subscription";
-  b.invoices = [...(b.invoices || []), invoice].slice(-24);
-  Object.assign(b, { subscriptionId: sub, lastInvoice: invoice, periodStart: start, paidUntil: end, used: 0 });
-  delete b.canceled; delete b.pastDue; delete b.claimedAt;
-  const t = getTenant(id);
-  if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
+const billingEdit = (id, fn) => { const b = getTenant(id)?.billing; if (b) { fn(b); save(tenants); } };
+const see = (b, payment) => { b.payments = [...(b.payments || []), String(payment)].slice(-40); };
+export const seenPayment = (id, payment) => billingEdit(id, b => see(b, payment));
+export const addOrder = (id, order) => billingEdit(id, b => { b.orders = [...(b.orders || []), order].slice(-5); });
+export const detachSubscription = (id) => billingEdit(id, b => { delete b.subscriptionId; });
+export const setSubscription = (id, sub) => billingEdit(id, b => { b.subscriptionId = sub; b.subs = [...new Set([...(b.subs || []), sub])].slice(-10); });
+/** תשלום שאומת מול חברת הסליקה. first: תשלום מדף התשלום; אחרת חידוש של הוראת הקבע sub. */
+export function autoPaid(id, { payment, first, sub, start, end }) {
+  const t = getTenant(id), b = t.billing;
+  see(b, payment);
+  const bad = first ? (b.subscriptionId && !b.canceled && "second") : ((b.canceled || b.subscriptionId !== sub) && "not_current");
+  if (!bad) {
+    Object.assign(b, { periodStart: start, paidUntil: end, used: 0 });
+    if (first) b.subscriptionId = "pending"; // הוראת הקבע לחודש הבא נפתחת מיד אחר כך
+    b.orders?.forEach(o => { delete o.url; });
+    delete b.canceled; delete b.pastDue; delete b.claimedAt;
+    if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
+  }
   save(tenants);
-  return "active";
+  return bad || "active";
 }
-export function stripeFailed(id, sub, url) {
-  const b = getTenant(id)?.billing;
-  if (!b || b.canceled || b.subscriptionId !== sub) return false;
-  b.pastDue = { url: url || "" };
+export function autoFailed(id, { payment, sub }) {
+  const b = getTenant(id).billing;
+  see(b, payment);
+  const hit = !b.canceled && b.subscriptionId === sub;
+  if (hit) b.pastDue = true;
   save(tenants);
-  return true;
+  return hit;
 }
-/** המנוי נסגר ב-Stripe עצמו (ממסך הניהול שם, או אחרי כמה חיובים שנכשלו). */
-export function stripeEnded(id, sub) {
+/** הוראת הקבע נסגרה בחברת הסליקה עצמה. */
+export function autoEnded(id) {
   const b = getTenant(id)?.billing;
-  if (!b || b.canceled || b.subscriptionId !== sub) return false;
-  b.canceled = { at: Date.now(), days: 0, refund: 0, sub };
+  if (!b || b.canceled) return false;
+  b.canceled = { at: Date.now(), days: 0, refund: 0, sub: b.subscriptionId };
   save(tenants);
   return true;
 }
