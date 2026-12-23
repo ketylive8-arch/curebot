@@ -144,6 +144,7 @@ export function createTenant({ name, ownerNumber, adminOwned = false, kind, pend
     settings: { active: true, onlyNonContacts: true },
     createdAt: new Date().toISOString()
   };
+  if (!adminOwned) t.profile.avatar = "smi"; // לקוח חדש פוגש את סמי, ויכול לבחור דמות אחרת
   // נרשם/ה לבד בקישור ההרשמה: ממתין לאישור של קטי. עד האישור אין חיבור לוואטסאפ ואין שימוש ב-Claude.
   if (pending) {
     t.approved = false;

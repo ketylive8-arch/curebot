@@ -464,7 +464,7 @@ function lookOf(t, p) {
   const own = isCurety(t, p);
   const a = p.avatar || (own ? "curety" : suggestFor(p));
   const src = a.indexOf("data:") === 0 ? a : a === "curety" && own ? CURETY_SRC : (AVATARS[a] || AVATARS[suggestFor(p)]).src;
-  return { src: src, name: p.botName || (own ? "קיורטי" : "העוזרת שלך") };
+  return { src: src, name: p.botName || (own ? "קיורטי" : a === "smi" ? "סמי" : "העוזרת שלך") };
 }
 function dress(look) {
   const face = document.querySelector(".curety .face");

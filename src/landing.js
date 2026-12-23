@@ -105,7 +105,7 @@ ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).j
 <script nonce="${nonce}">
 const D=${JSON.stringify(DEMOS)};
 const LOOK=${JSON.stringify(LOOK)};
-const AV=${JSON.stringify(Object.fromEntries(Object.entries(AVATARS).map(([k, v]) => [k, [v.label, v.src]])))};
+const AV=${JSON.stringify(Object.fromEntries(Object.entries(AVATARS).filter(([k]) => k !== "smi").map(([k, v]) => [k, [v.label, v.src]])))};
 let cur="clinic";
 function hello(){$("hello").textContent="היי, אני "+($("nm").value.trim()||LOOK[cur][1])+", העוזרת של "+D[cur].biz+".";}
 function pick(k){$("face").src=AV[k][1];document.querySelectorAll("#faces button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));}
