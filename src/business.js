@@ -10,6 +10,7 @@
 
 const LIM = { short: 80, mid: 300, long: 1200, faq: 30 };
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
+import { AVATARS } from "./avatars.js";
 
 export function defaultProfile(kind, name = "") {
   return {
@@ -32,6 +33,8 @@ export function defaultProfile(kind, name = "") {
     process: "",    // איך נראה התהליך / הפגישה הראשונה
     format: "",     // קליניקה / זום / הגעה ללקוח / משלוחים
     area: "",       // אזור שירות
+    botName: "",    // שם העוזרת/הסוכן שמוצג בלוח הבקרה
+    avatar: "",     // מזהה אווטאר מוכן, או תמונה שהעסק העלה; ריק = לפי ההצעה
     faq: []
   };
 }
@@ -50,6 +53,12 @@ export function sanitizeProfile(input, prev) {
     if (input[k] === undefined) continue;
     const v = clip(input[k], LIM.mid);
     p[k] = !v ? "" : /^https?:\/\//i.test(v) ? v : "https://" + v.replace(/^\/+/, "");
+  }
+  if (input.botName !== undefined) p.botName = clip(input.botName, 30);
+  if (input.avatar !== undefined) {
+    const a = String(input.avatar || "");
+    const upload = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 16000;
+    if (a === "" || AVATARS[a] || upload || (a === "curety" && p.kind === "curemindset")) p.avatar = a;
   }
   if (Array.isArray(input.faq)) {
     p.faq = input.faq

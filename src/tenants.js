@@ -164,6 +164,7 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
   if (typeof patch.name === "string" && patch.name.trim()) t.name = patch.name.trim().slice(0, 60);
   if (patch.ownerNumber !== undefined) t.ownerNumber = normPhone(patch.ownerNumber);
   if (patch.profile && typeof patch.profile === "object") t.profile = sanitizeProfile(patch.profile, t.profile);
+  if (!t.adminOwned && t.profile?.avatar === "curety") t.profile.avatar = ""; // קיורטי שמורה לבוט של קטי
   if (patch.settings && typeof patch.settings === "object") {
     for (const k of ["active", "onlyNonContacts"]) {
       if (typeof patch.settings[k] === "boolean") t.settings[k] = patch.settings[k];

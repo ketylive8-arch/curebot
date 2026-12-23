@@ -4,7 +4,9 @@
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
 import { CURETY } from "./curety.js";
+import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
 
+const SUGGEST_SRC = SUGGEST_CLIENT;
 export function page({ nonce, tenantHint = "", mode = "" }) {
   return `<!doctype html>
 <html lang="he" dir="rtl">
@@ -13,7 +15,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#174A62">
-<title>קיורטי · מבית SEGEV MARKETING</title>
+<title>SEGEV MARKETING · בוטים לוואטסאפ לעסקים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -160,6 +162,7 @@ textarea.todo{border-color:var(--gold);background:#FFFBF2}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+input#avfile{width:1px;min-height:0;padding:0;border:0}
 
 /* ══ עיצוב 2: "מרכזיה" — כל מספר הוא קו, ורואים מיד אם הוא דולק ══ */
 :root{
@@ -236,20 +239,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .stepnav .btn{flex:1}
 /* קיורטי */
 .curety{display:flex;align-items:center;gap:14px;margin:0 0 18px}
-.curety .face{flex:0 0 92px;height:92px;border-radius:50%;background:url(${CURETY}) center 20%/cover;border:3px solid #D4A73C;box-shadow:0 0 0 6px #CDEBF5;animation:curety 5s ease-in-out infinite}
+.curety .face{flex:0 0 92px;height:92px;border-radius:50%;background:#E6F6FB center 20%/cover no-repeat;border:3px solid #D4A73C;box-shadow:0 0 0 6px #CDEBF5;animation:curety 5s ease-in-out infinite}
 .curety p{margin:0;background:#E6F6FB;border:1px solid #BFE3EF;border-radius:20px;border-start-start-radius:6px;padding:12px 16px;line-height:1.45}
 .curety b{display:block;color:#8A6512}
 @keyframes curety{50%{transform:translateY(-4px) scale(1.025)}}
 @media(prefers-reduced-motion:reduce){.curety .face{animation:none}}
+.avs{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.av{border:2px solid transparent;background:none;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font:inherit;font-size:13px;color:inherit;width:92px}
+.av span{display:block;width:64px;height:64px;margin:0 auto 4px;border-radius:50%;background:center 20%/cover no-repeat}
+.av[aria-pressed="true"]{border-color:#D4A73C;background:#E6F6FB}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark" aria-label="קיורטי, מבית SEGEV MARKETING">קיורטי<small>מבית <bdi>SEGEV MARKETING</bdi></small></div>
+  <div class="mark" aria-label="SEGEV MARKETING, בוטים לוואטסאפ לעסקים"><bdi>SEGEV MARKETING</bdi><small>בוטים לוואטסאפ לעסקים</small></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
+<p style="text-align:center;margin:24px 16px;font-size:14px">שאלה או פנייה? כתבו אלינו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
 <div class="sr" aria-live="polite" id="live"></div>
 
 <script nonce="${nonce}">
@@ -429,7 +437,25 @@ async function renderHome() {
 }
 
 function curety(text) {
-  return '<div class="curety"><div class="face" role="img" aria-label="קיורטי"></div><p><b>קיורטי</b><span id="cur">' + text + "</span></p></div>";
+  return '<div class="curety"><div class="face" role="img" aria-label="הסוכן" style="background-image:url(&quot;' + AVATARS.agent.src + '&quot;)"></div><p><b class="bname">הסוכן של <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
+}
+const AVATARS = ${JSON.stringify(AVATARS)};
+const CURETY_SRC = "${CURETY}";
+${SUGGEST_SRC}
+// קיורטי היא רק הבוט של קטי: חיבור שלה, בשיטת CureMindset. עסק אחר מקבל אווטאר משלו.
+const isCurety = (t, p) => !!t.adminOwned && p.kind === "curemindset";
+function lookOf(t, p) {
+  const own = isCurety(t, p);
+  const a = p.avatar || (own ? "curety" : suggestFor(p));
+  const src = a.indexOf("data:") === 0 ? a : a === "curety" && own ? CURETY_SRC : (AVATARS[a] || AVATARS[suggestFor(p)]).src;
+  return { src: src, name: p.botName || (own ? "קיורטי" : "העוזרת שלך") };
+}
+function dress(look) {
+  const face = document.querySelector(".curety .face");
+  if (!face) return;
+  face.style.backgroundImage = 'url("' + look.src + '")';
+  face.setAttribute("aria-label", look.name);
+  document.querySelector(".curety .bname").textContent = look.name;
 }
 
 function renderAdd() {
@@ -532,6 +558,7 @@ async function renderConn(id) {
     try { d = await api("/api/tenants/" + encodeURIComponent(id)); }
     catch (er) { if (er.status === 401) return boot(); return; }
     const t = d.tenant, s = d.status || {};
+    if (first) dress(lookOf(t, t.profile || { kind: "business" }));
     document.getElementById("nm").textContent = t.name;
     const pending = t.approved === false;
     document.getElementById("st").innerHTML = (pending ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור</span>' : pill(s.status)) + (s.me ? ' <span class="muted" style="margin-inline-start:10px">' + esc(phone(s.me)) + "</span>" : "");
@@ -712,6 +739,9 @@ async function renderConn(id) {
         '<label class="opt"><input type="radio" name="kind" value="curemindset"' + (p.kind === "curemindset" ? " checked" : "") + '><span><b>בשיטת CureMindset</b><span class="hint">התשובות הרגשיות של קטי, עם הזמנה לשיחה עם קטי.</span></span></label>' +
         '<label class="opt"><input type="radio" name="kind" value="business"' + (p.kind !== "curemindset" ? " checked" : "") + '><span><b>לפי העסק שלי</b><span class="hint">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב — הוא לא ממציא, אלא מעביר אלייך.</span></span></label>' +
       "</fieldset>" +
+      '<div class="field"><label for="b-botName">שם העוזרת / הסוכן<span class="hint">מוצג בלוח הבקרה שלך.</span></label><input id="b-botName" type="text" maxlength="30" value="' + esc(p.botName || "") + '"></div>' +
+      '<div class="field"><span>האווטאר שלך<span class="hint">ההצעה נבחרה לפי סוג העסק. אפשר להחליף או להעלות תמונה.</span></span><div class="avs" id="avs"></div>' +
+        '<label class="btn btn-ghost" for="avfile">העלאת תמונה</label><input id="avfile" type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="muted" id="avmsg" role="status"></span></div>' +
       '<div id="bizFields">' +
         f("businessName", "שם העסק", "", "למשל: סטודיו נועה ליוגה") +
         f("businessType", "סוג העסק", "", "למשל: סטודיו ליוגה, קוסמטיקאית, עורך דין") +
@@ -736,10 +766,47 @@ async function renderConn(id) {
         '<form id="tf" class="row" novalidate><label class="sr" for="tin">הודעת בדיקה</label><input id="tin" type="text" placeholder="למשל: כמה עולה שיעור ניסיון?" style="flex:1;min-width:200px">' +
         '<button class="btn btn-gold" type="submit">שליחה</button><button class="btn btn-ghost" type="button" id="tnew">שיחה חדשה</button></form></div>';
 
-    const fields = ["businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
+    const fields = ["botName", "businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
     const showFields = () => { document.getElementById("bizFields").hidden = box.querySelector("input[name=kind]:checked").value === "curemindset"; };
     box.querySelectorAll("input[name=kind]").forEach(r => r.onchange = showFields);
     showFields();
+
+    const current = () => ({ ...p, kind: box.querySelector("input[name=kind]:checked").value,
+      botName: document.getElementById("b-botName").value.trim(),
+      businessType: document.getElementById("b-businessType").value, businessName: document.getElementById("b-businessName").value,
+      about: document.getElementById("b-about").value });
+    function drawAvatars() {
+      const cur = current(), own = isCurety(t, cur);
+      const list = Object.keys(AVATARS).map(k => [k, AVATARS[k].label, AVATARS[k].src]);
+      if (own) list.unshift(["curety", "קיורטי", CURETY_SRC]);
+      if ((p.avatar || "").indexOf("data:") === 0) list.push([p.avatar, "התמונה שלי", p.avatar]);
+      const chosen = p.avatar || (own ? "curety" : suggestFor(cur));
+      const wrap = document.getElementById("avs");
+      wrap.innerHTML = list.map((a, i) => '<button type="button" class="av" data-i="' + i + '" aria-pressed="' + (a[0] === chosen) + '"><span></span>' + esc(a[1]) + "</button>").join("");
+      wrap.querySelectorAll(".av").forEach(b => {
+        const a = list[+b.dataset.i];
+        b.querySelector("span").style.backgroundImage = 'url("' + a[2] + '")';
+        b.onclick = () => { p.avatar = a[0]; drawAvatars(); };
+      });
+      dress(lookOf(t, cur));
+    }
+    ["b-botName", "b-businessType", "b-businessName", "b-about"].forEach(k => document.getElementById(k).addEventListener("change", drawAvatars));
+    box.querySelectorAll("input[name=kind]").forEach(r => r.addEventListener("change", drawAvatars));
+    document.getElementById("avfile").onchange = (e) => {
+      const file = e.target.files[0], msg = document.getElementById("avmsg");
+      if (!file) return;
+      const img = new Image(), reader = new FileReader();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = c.height = 128;
+        const side = Math.min(img.width, img.height);
+        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+        p.avatar = c.toDataURL("image/jpeg", 0.75); msg.textContent = "התמונה נבחרה. לחצו שמירה."; drawAvatars();
+      };
+      img.onerror = () => { msg.textContent = "לא הצלחתי לקרוא את התמונה."; };
+      reader.onload = () => { img.src = reader.result; };
+      reader.readAsDataURL(file);
+    };
+    drawAvatars();
 
     function drawFaq() {
       const list = document.getElementById("faqList");
