@@ -87,7 +87,7 @@ export function landing({ nonce }) {
 </div></section>
 <h2>איך מתחילים</h2>
 <ol class="steps"><li>נרשמים ומספרים על העסק.</li><li>אחרי אישור מחברים את הוואטסאפ עם קוד.</li><li>בודקים איך היא עונה, ומתקנים מה שרוצים.</li></ol>
-<section class="price"><div><b>349 ₪</b> לחודש<br>בתוספת מע״מ, עד 1,500 תשובות בחודש.<br>קודם 4 ימי ניסיון.</div><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a></section>
+<section class="price"><div><b>299 ₪</b> לחודש<br>בתוספת מע״מ, עד 1,200 תשובות בחודש.<br>קודם 4 ימי ניסיון.</div><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a></section>
 <h2>שאלות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
 </main>

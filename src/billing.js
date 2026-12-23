@@ -2,9 +2,9 @@
 // חיבורים קיימים לא מושפעים.
 export const TRIAL_DAYS = 4;
 export const TRIAL_REPLIES = 100;
-export const MONTH_REPLIES = 1500;
+export const MONTH_REPLIES = 1200;
 export const PAID_DAYS = 30;
-export const PRICE_ILS = 349; // לפני מע״מ. נבחר כך שגם לקוח כבד משאיר לפחות 200 ₪
+export const PRICE_ILS = 299; // לפני מע״מ. נבחר כך שגם לקוח כבד משאיר לפחות 200 ₪ (עם תקרת 1,200 תשובות)
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
