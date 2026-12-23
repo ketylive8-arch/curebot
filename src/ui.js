@@ -10,11 +10,11 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#F5F5F7">
+<meta name="theme-color" content="#10342B">
 <title>CURE MINDSET · חיבורי וואטסאפ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* ── שפה עיצובית: קווים נקיים בהשראת אפל, במותג CURE MINDSET ──
    רקע אפור-בהיר, כרטיסים לבנים בלי מסגרות, קווי הפרדה דקים, פונט מערכת (SF באפל, Heebo בשאר),
@@ -158,6 +158,80 @@ textarea.todo{border-color:var(--gold);background:#FFFBF2}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ══ עיצוב 2: "מרכזיה" — כל מספר הוא קו, ורואים מיד אם הוא דולק ══ */
+:root{
+  --bg:#EEF2F0; --card:#FFFFFF; --fill:#F3F6F4; --fill-2:#E2E9E6;
+  --ink:#12241F; --ink-2:#2F433D; --muted:#56685F; --hair:#DCE4E0;
+  --brand:#0E6B55; --brand-2:#0A5241; --brand-soft:#E1F1EB; --bar:#10342B;
+  --gold:#0E6B55; --gold-ink:#0A5241; --gold-soft:#E1F1EB;
+  --amber:#8A5A00; --amber-soft:#FCF0D6;
+  --r:14px; --r-sm:10px;
+  --font:"Assistant","Heebo",system-ui,sans-serif;
+  --font-d:"Rubik","Heebo",system-ui,sans-serif;
+}
+body{letter-spacing:0;font-size:17px}
+header{background:var(--bar);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+.bar{max-width:1080px;min-height:60px}
+.mark{letter-spacing:.04em;color:#fff;font:600 16px/1.2 var(--font-d)}
+.mark small{color:#B9D6CC;font:500 13px/1.3 var(--font)}
+header .btn-ghost{background:rgba(255,255,255,.12);color:#fff}
+header .btn-ghost:hover{background:rgba(255,255,255,.2)}
+main{max-width:1080px;padding-top:28px}
+h1{font-weight:600;font-size:clamp(26px,4vw,34px);letter-spacing:0}
+h2{font-weight:600;font-size:18px;letter-spacing:0}
+p.lead{font-size:17px}
+.card{box-shadow:none;border:1px solid var(--hair)}
+.btn{border-radius:10px;font-weight:600;letter-spacing:0}
+.btn-primary,.btn-gold{background:var(--brand);color:#fff}
+.btn-primary:hover,.btn-gold:hover{background:var(--brand-2)}
+.btn-ghost{background:var(--card);border:1px solid var(--hair)}
+.btn-ghost:hover{background:var(--fill)}
+:focus-visible{outline:3px solid #2FA583}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:#fff;border:1px solid #C6D3CD}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.pill.wait{background:var(--amber-soft);color:var(--amber)}
+.bub.me{background:var(--brand)}
+/* מסך ראשי */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.top h1,.top p{margin:0}
+.summary{display:flex;background:var(--card);border:1px solid var(--hair);border-radius:var(--r);margin-bottom:16px}
+.summary div{flex:1;padding:14px 18px;border-inline-start:1px solid var(--hair)}
+.summary div:first-child{border-inline-start:0}
+.summary b{display:block;font:600 28px/1.15 var(--font-d)}
+.summary span{color:var(--muted);font-size:14px}
+.list{background:none;border-radius:0;gap:10px;overflow:visible}
+.list > .card{border-radius:var(--r)}
+.conn{border:1px solid var(--hair);border-radius:var(--r);border-inline-start:6px solid #B7C5BF;display:grid;grid-template-columns:1fr 210px 16px;padding:16px 20px}
+.conn:first-child{border-top:1px solid var(--hair)}
+.conn:hover{background:var(--fill)}
+.conn .pill{justify-self:start}
+.conn.ok{border-inline-start-color:#1E9E57}
+.conn.wait{border-inline-start-color:#D49A1E}
+.conn.bad{border-inline-start-color:#C4161C}
+@media(max-width:640px){.conn{grid-template-columns:1fr 16px;gap:8px}.conn .pill{grid-column:1;grid-row:2}.summary div{padding:12px}}
+/* מסך חיבור: ניווט צד במקום גלילה אינסופית */
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start;margin-top:20px}
+.side{display:flex;flex-direction:column;gap:4px;position:sticky;top:76px}
+.side button{border:0;background:transparent;text-align:start;min-height:46px;padding:0 14px;border-radius:10px;font:600 16px/1.2 var(--font);color:var(--ink-2);cursor:pointer}
+.side button:hover{background:var(--fill-2)}
+.side button[aria-selected=true]{background:var(--bar);color:#fff}
+.view > .card:first-child,.view > .section:first-child{margin-top:0}
+.conn-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.conn-head h1{margin:0}
+@media(max-width:760px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:14px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:static}
+  .side button{text-align:center;background:var(--card);border:1px solid var(--hair);font-size:15px}
+}
+.tester{background:var(--fill);border:0;border-radius:var(--r);padding:16px}
+.tlog:empty{display:none}
+/* הרשמה בשלבים */
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.prog li{border-top:4px solid var(--fill-2);padding-top:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.prog li.on{border-color:var(--brand);color:var(--ink)}
+.stepnav{display:flex;gap:10px;margin-top:8px}
+.stepnav .btn{flex:1}
 </style>
 </head>
 <body>
@@ -238,11 +312,17 @@ function renderJoin() {
       '<h1 class="center">לקוחות חדשים לעסק שלך, כל יום</h1>' +
       '<p class="lead center" style="margin-inline:auto">בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.</p>' +
       '<form id="jf" class="card" novalidate>' +
+        '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>לקוחות ותשובות</li></ol>' +
+        '<div data-step="0">' +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
         '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
         '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">המספר שהבוט יענה בו. לשם גם יישלחו אלייך התראות.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
         '<div class="field"><label for="je">מייל<span class="hint">אליו נפתח לכם את מערכת הלידים.</span></label><input id="je" type="email" autocomplete="email" maxlength="120" required></div>' +
+        "</div>" +
+        '<div data-step="1">' +
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
+        "</div>" +
+        '<div data-step="2">' +
         '<h2 style="margin:8px 0 12px">אילו לידים אתם רוצים?</h2>' +
         '<div class="field"><label for="jy">התחום של העסק שלכם<span class="hint">למשל: משרד פרסום, רואה חשבון, סטודיו לעיצוב.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
         '<div class="field"><label for="js">מאיזה תחומים אתם רוצים לקוחות?<span class="hint">אפשר כמה, מופרדים בפסיק. למשל: אופנה, מסעדות, קוסמטיקה.</span></label><input id="js" type="text" maxlength="300" required></div>' +
@@ -250,12 +330,36 @@ function renderJoin() {
         '<div class="field"><label for="ja">במה העסק עוסק? (לא חובה, אפשר גם אחר כך)<span class="hint">משפט-שניים: מה אתם מציעים ולמי. מזה הבוט לומד לענות.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
         '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
         '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות.</span></label>' +
-        '<button class="btn btn-primary" style="width:100%" type="submit">הרשמה</button>' +
+        "</div>" +
+        '<div class="stepnav"><button class="btn btn-ghost" type="button" id="jback">חזרה</button><button class="btn btn-primary" type="button" id="jnext">המשך</button><button class="btn btn-primary" type="submit" id="jsend">הרשמה</button></div>' +
         '<div class="err" id="jerr" role="alert"></div>' +
       "</form>" +
       '<p class="muted center" style="margin-top:20px">כבר רשומים? <a href="/">כניסה</a></p>' +
     "</div>";
   const f = document.getElementById("jf");
+  let step = 0;
+  const NEED = [["jb", "jn", "jp", "je"], [], ["jy", "js"]];
+  const showStep = (n) => {
+    step = n;
+    f.querySelectorAll("[data-step]").forEach(d => d.hidden = +d.dataset.step !== n);
+    document.querySelectorAll("#prog li").forEach((li, i) => { li.className = i <= n ? "on" : ""; if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+    document.getElementById("jback").hidden = n === 0;
+    document.getElementById("jnext").hidden = n === 2;
+    document.getElementById("jsend").hidden = n !== 2;
+    document.getElementById("jerr").textContent = "";
+  };
+  const next = () => {
+    const err = document.getElementById("jerr");
+    const empty = NEED[step].map(i => document.getElementById(i)).find(el => !el.value.trim());
+    if (empty) { err.textContent = "חסר: " + empty.labels[0].firstChild.textContent; empty.focus(); return; }
+    if (step === 1 && !f.querySelector("input[name=plan]:checked")) { err.textContent = "בחרו מסלול"; return; }
+    showStep(step + 1);
+    const first = f.querySelector('[data-step="' + step + '"] input'); if (first) first.focus();
+  };
+  f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; });
+  document.getElementById("jnext").onclick = next;
+  document.getElementById("jback").onclick = () => showStep(step - 1);
+  showStep(0);
   document.getElementById("jb").focus();
   const pre = new URLSearchParams(location.search).get("plan");
   api("/api/plans").then(r => {
@@ -267,6 +371,7 @@ function renderJoin() {
   }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
   f.onsubmit = async (e) => {
     e.preventDefault();
+    if (step < 2) return next();
     const btn = f.querySelector("button[type=submit]"), err = document.getElementById("jerr");
     btn.disabled = true; err.textContent = "";
     try {
@@ -293,18 +398,20 @@ async function renderHome() {
   stop(); logoutBtn.hidden = false;
   const { tenants: all } = await api("/api/tenants");
   const tenants = [...all.filter(t => t.approved === false), ...all.filter(t => t.approved !== false)];
+  const tone = (t) => t.approved === false ? "wait" : (STATUS[t.status?.status] || [""])[0];
+  const count = (k) => tenants.filter(t => tone(t) === k).length;
   main.innerHTML =
-    "<h1>החיבורים שלך</h1>" +
-    '<p class="lead">כל חיבור הוא מספר וואטסאפ אחד שהסוכן עונה בו. אפשר לחבר כמה שצריך — לכל אחד קישור וקוד משלו.</p>' +
+    '<div class="top"><div><h1>החיבורים שלך</h1><p class="muted">כל שורה היא מספר וואטסאפ אחד שהבוט עונה בו.</p></div>' +
+    '<div class="row"><button class="btn btn-gold" id="add">＋ חיבור חדש</button><button class="btn btn-ghost" data-copy="' + esc(location.origin + "/join") + '">העתקת קישור ההרשמה לעסקים</button></div></div>' +
+    '<div id="addBox"></div>' +
+    '<div class="summary"><div><b>' + count("ok") + '</b><span>מחוברים ועונים</span></div><div><b>' + count("bad") + '</b><span>מנותקים</span></div><div><b>' + tenants.filter(t => t.approved === false).length + '</b><span>ממתינים לאישור שלך</span></div></div>' +
     '<div class="list" id="list">' +
       (tenants.length ? tenants.map(t =>
-        '<button class="conn" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
+        '<button class="conn ' + tone(t) + '" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
         esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
         (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
       : '<div class="card muted center">עוד אין חיבורים.</div>') +
-    "</div>" +
-    '<div class="section row"><button class="btn btn-gold" id="add">＋ חיבור חדש</button><button class="btn btn-ghost" data-copy="' + esc(location.origin + "/join") + '">העתקת קישור ההרשמה לעסקים</button></div>' +
-    '<div id="addBox"></div>';
+    "</div>";
   main.querySelectorAll(".conn").forEach(b => b.onclick = () => { location.hash = "#/c/" + b.dataset.id; });
   document.getElementById("add").onclick = renderAdd;
   wireCopy(main);
@@ -356,20 +463,51 @@ function wireCopy(root) {
 async function renderConn(id) {
   stop(); logoutBtn.hidden = false;
   const isAdmin = me.role === "admin";
+  const VIEWS = [["home", "מצב ופניות"], ["bot", "מה הבוט יודע"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ כל החיבורים</a>' : "") +
-    '<h1 id="nm"></h1><div id="st" style="margin-bottom:28px"></div>' +
-    '<section class="card" id="hero" aria-live="polite"></section>' +
-    '<section class="card section" id="planBox" hidden><h2>המסלול ומערכת הלידים</h2><div id="planInfo"></div></section>' +
-    '<section class="section"><div class="stats" id="stats"></div></section>' +
-    '<section class="card section" id="flagsBox"><h2>דורש את תשומת לבך</h2><div id="flags"></div></section>' +
-    '<section class="card section" id="leadsBox"><h2>פניות אחרונות</h2><div id="leads"></div></section>' +
-    '<section class="card section"><h2>העסק והתשובות</h2><div id="biz"></div></section>' +
-    '<section class="card section"><h2>הגדרות</h2><div id="sets"></div></section>' +
-    '<section class="card section" id="hubBox"><h2>HubSpot</h2><div id="hub"></div></section>' +
-    '<section class="card section" id="crmBox"><h2>מערכת CRM אחרת</h2><div id="crm"></div></section>' +
-    '<section class="card section"><h2>ניהול</h2><div class="row" id="mgmt"></div><div id="mgmtOut"></div></section>' +
-    '<section class="card section" id="privacy"></section>';
+    '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
+    '<div class="shell">' +
+      '<nav class="side" role="tablist" aria-label="חלקי החיבור">' +
+        VIEWS.map(([k, label]) => '<button role="tab" id="v-' + k + '" aria-controls="view-' + k + '" data-view="' + k + '">' + label + "</button>").join("") +
+      "</nav><div>" +
+      '<div class="view" id="view-home" role="tabpanel" aria-labelledby="v-home">' +
+        '<section class="card" id="hero" aria-live="polite"></section>' +
+        '<section class="section"><div class="stats" id="stats"></div></section>' +
+        '<section class="card section" id="flagsBox"><h2>דורש את תשומת לבך</h2><div id="flags"></div></section>' +
+        '<section class="card section" id="leadsBox"><h2>פניות אחרונות</h2><div id="leads"></div></section>' +
+      "</div>" +
+      '<div class="view" id="view-bot" role="tabpanel" aria-labelledby="v-bot">' +
+        '<section class="card"><h2>העסק והתשובות</h2><div id="biz"></div></section>' +
+      "</div>" +
+      '<div class="view" id="view-crm" role="tabpanel" aria-labelledby="v-crm">' +
+        '<section class="card" id="hubBox"><h2>HubSpot</h2><div id="hub"></div></section>' +
+        '<section class="card section" id="crmBox"><h2>מערכת CRM אחרת</h2><div id="crm"></div></section>' +
+      "</div>" +
+      '<div class="view" id="view-set" role="tabpanel" aria-labelledby="v-set">' +
+        '<section class="card"><h2>הגדרות</h2><div id="sets"></div></section>' +
+        '<section class="card section" id="planBox" hidden><h2>המסלול ומערכת הלידים</h2><div id="planInfo"></div></section>' +
+        '<section class="card section"><h2>ניהול</h2><div class="row" id="mgmt"></div><div id="mgmtOut"></div></section>' +
+        '<section class="card section" id="privacy"></section>' +
+      "</div>" +
+    "</div></div>";
+  const showView = (k) => {
+    for (const [name] of VIEWS) {
+      const on = name === k, tab = document.getElementById("v-" + name);
+      tab.setAttribute("aria-selected", String(on)); tab.tabIndex = on ? 0 : -1;
+      document.getElementById("view-" + name).hidden = !on;
+    }
+  };
+  VIEWS.forEach(([k]) => { document.getElementById("v-" + k).onclick = () => showView(k); });
+  main.querySelector(".side").onkeydown = (e) => {
+    const step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const tabs = [...main.querySelectorAll(".side button:not([hidden])")];
+    const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+    next.focus(); next.click();
+  };
+  showView("home");
   let lastStatus = null, first = true;
   // בטלפון אי אפשר לסרוק את המסך של עצמו — לכן בטלפון נפתחים על "חיבור עם קוד".
   let heroTab = matchMedia("(max-width: 640px)").matches ? "code" : "scan";
@@ -394,6 +532,7 @@ async function renderConn(id) {
       : [[s.handled || 0, "הודעות שנענו"], [s.activeChats || 0, "שיחות פעילות"], [s.hot || 0, "ביקשו לדבר איתך"], [s.unanswered || 0, "שאלות בלי תשובה"]];
     document.getElementById("stats").innerHTML = tiles.map(([n, l]) => '<div class="stat"><b>' + n + "</b><span>" + l + "</span></div>").join("");
     document.getElementById("flagsBox").hidden = !!d.private;
+    document.getElementById("v-crm").hidden = !!d.private;
     const ICON = { alert: "🔴", hot: "🟢", human: "🟡", unanswered: "❔", unreadable: "🔒" };
     const NOTE = { alert: "מצוקה — כדאי לחזור אישית", hot: "רוצה לקבוע שיחת היכרות — לחזור לאשר", human: "ביקשו לדבר עם אדם", unanswered: "לא הייתה תשובה בטקסטים — כדאי להוסיף שאלה", unreadable: "הבוט לא הצליח לקרוא את ההודעה" };
     document.getElementById("leadsBox").hidden = !!d.private;
@@ -467,7 +606,7 @@ async function renderConn(id) {
         '<p class="muted" style="margin:0 0 16px">באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
-        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא למטה את פרטי העסק, כדי שהבוט ידע מה לענות.</p></div>';
+        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה הבוט יודע״ את פרטי העסק, כדי שהבוט ידע מה לענות.</p></div>';
     if (!isAdmin) return;
     document.getElementById("approve").onclick = async (e) => {
       e.target.disabled = true;
@@ -741,7 +880,7 @@ async function renderConn(id) {
       return;
     }
     c.innerHTML = '<p style="margin:0 0 10px">חברי את מערכת ה-CRM שלך, וכל ליד אמיתי מהוואטסאפ ייכנס אליה לבד. ספאם, פרסומות ושליחים לא נכנסים.</p>' +
-      '<label for="crmProv">איזו מערכת?</label><select id="crmProv" style="width:100%;min-height:52px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:0 12px;font:inherit;color:var(--ink);margin-bottom:12px">' +
+      '<label for="crmProv">איזו מערכת?</label><select id="crmProv" style="margin-bottom:12px">' +
       Object.entries(CRM_UI).map(([k, v]) => '<option value="' + k + '">' + esc(v.label) + "</option>").join("") + "</select>" +
       '<div id="crmForm"></div>';
     const draw = () => {
