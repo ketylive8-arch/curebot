@@ -22,8 +22,7 @@ const FAQ = [
   ["באיזה ערוץ הבוט עונה?", "בוואטסאפ."],
   ["הוא קובע תורים ביומן?", "לא. הוא שולח ללקוחה את קישור קביעת התור שלכם."],
   ["ואם רוצים לדבר עם אדם?", "הבוט מעביר אליכם, ואפשר גם לענות בעצמכם בכל רגע."],
-  ["מה קורה אחרי 4 ימים?", "הבוט מפסיק לענות עד לתשלום. אין חיוב אוטומטי בסוף הניסיון."],
-  ["זה החיבור הרשמי של וואטסאפ?", "לא. החיבור הוא כמכשיר מקושר. וואטסאפ עלולה להגביל מספרים שמשתמשים בחיבור כזה, ולכן לא שולחים דרכו דיוור."]
+  ["מה קורה אחרי 4 ימים?", "הבוט מפסיק לענות עד לתשלום. אין חיוב אוטומטי בסוף הניסיון."]
 ];
 const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
@@ -54,18 +53,20 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
 .b{max-width:85%;padding:9px 14px;border-radius:16px;font-size:16px;animation:in .25s ease-out}
 .me{background:#D9F7C9;align-self:flex-start}.bot{background:#fff;align-self:flex-end}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.b,.persona img{animation:none!important}}
+.pains{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.pains p{margin:0}.pains b{display:block;font-size:22px;color:var(--sea)}
+.last{text-align:center;background:var(--mist);border-radius:24px;padding:8px 24px 24px;margin-top:56px}.cta.alt{background:#fff;color:var(--deep);border:2px solid var(--sea);margin:6px}
 .top{margin-top:40px}ul{padding-inline-start:20px}.steps{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .steps li{counter-increment:s;border-top:3px solid var(--gold);padding-top:12px}.steps li::before{content:counter(s);display:block;font-weight:800;font-size:30px;color:var(--sea)}
 .price{background:var(--deep);color:#fff;border-radius:24px;padding:32px;margin-top:56px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
 .price b{font-size:40px}.price .cta{background:var(--gold);color:var(--ink)}
 details{border-bottom:1px solid #CFE5EE;padding:14px 0}summary{cursor:pointer;font-weight:500}
 footer{margin-top:56px;padding:28px 0;background:var(--mist);font-size:15px}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding-block:32px}.steps{grid-template-columns:1fr}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-block:32px}.pains{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
 ${SMI_CSS}
 </style></head><body>
 <header><div class="w"><bdi>SMI · SEGEV MARKETING</bdi></div></header>
 ${body}
-<footer><div class="w"><bdi>SEGEV MARKETING</bdi> · <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a> · <a href="/privacy">פרטיות</a> · <a href="/">כניסה ללקוחות</a></div></footer>
+<footer><div class="w"><bdi>SEGEV MARKETING</bdi> · <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a> · <a href="/privacy">תנאים ופרטיות</a> · <a href="/">כניסה ללקוחות</a></div></footer>
 </body></html>`;
 
 export function landing({ nonce }) {
@@ -85,11 +86,20 @@ export function landing({ nonce }) {
 <div class="log" id="log" aria-live="polite"></div><div class="asks" id="asks"></div>
 <small>הדגמה עם תשובות ושמות לדוגמה.</small>
 </div></section>
+<h2>כמה פניות מחכות לכם עכשיו?</h2>
+<div class="pains">
+<p><b>באמצע טיפול</b>הטלפון מצפצף, ואתם לא יכולים לענות. סמי עונה.</p>
+<p><b>בתשע בערב</b>לקוחה שואלת כמה עולה. היא מקבלת תשובה לפי המחירון שלכם.</p>
+<p><b>בסוף השבוע</b>מי שרוצה לקבוע מקבלת את קישור קביעת התור.</p>
+</div>
+<p><a class="cta" href="/join?plan=bot">לנסות 4 ימים על העסק שלי</a></p>
 <h2>איך מתחילים</h2>
 <ol class="steps"><li>נרשמים ומספרים על העסק.</li><li>אחרי אישור מחברים את הוואטסאפ עם קוד.</li><li>בודקים איך היא עונה, ומתקנים מה שרוצים.</li></ol>
 <section class="price"><div><b>299 ₪</b> לחודש<br>בתוספת מע״מ, עד 1,200 תשובות בחודש.<br>קודם 4 ימי ניסיון.</div><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a></section>
 <h2>שאלות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
+<section class="last"><h2>ארבעה ימים, על העסק שלכם</h2><p>רואים איך סמי עונה ללקוחות, ואז מחליטים.</p>
+<p><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a> <a class="cta alt" href="https://wa.me/972542306016?text=SMI" target="_blank" rel="noopener">קודם לשאול בוואטסאפ</a></p></section>
 </main>
 <script nonce="${nonce}">
 const D=${JSON.stringify(DEMOS)};
@@ -126,6 +136,7 @@ export function privacy({ nonce }) {
 <li>קוד הכניסה נשמר מוצפן. חיבור ל-CRM, אם תחברו, נשמר בשרת לצורך העבודה מולו.</li>
 <li>כדי לא לענות לאנשי הקשר שלכם, נשמרת בשרת רשימת המספרים השמורים בטלפון. נשמרות גם טביעות של הודעות אוטומטיות, כדי לזהות אותן.</li>
 <li>לא מוכרים ולא מעבירים מידע לשיווק.</li>
+<li>תנאי חיבור: הבוט מתחבר לוואטסאפ כמכשיר מקושר ולא דרך הממשק העסקי הרשמי. וואטסאפ רשאית להגביל מספרים שמשתמשים בחיבור כזה, ולכן לא שולחים דרכו דיוור.</li>
 <li>אפשר לנתק את הבוט בכל רגע מ"מכשירים מקושרים" בוואטסאפ, ולבקש מחיקה במייל <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a>.</li>
 <li>אף מערכת אינה חסינה מפריצות. אם נדע על אירוע שנוגע למידע שלכם, נעדכן.</li>
 </ul></main>`);
