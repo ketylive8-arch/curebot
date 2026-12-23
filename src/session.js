@@ -1061,6 +1061,7 @@ export class WaSession {
   }
   /** שולח תזכורות שהגיע זמנן — עד 3 בכל סבב, ברווח של דקה, רק בשעות סבירות. */
   async runFollowups(now = Date.now(), { anyHour = false, gapMs = 60000 } = {}) {
+    if (blockReason(this.tenant)) return; // מנוי שבוטל או הסתיים: גם תזכורות מתוזמנות לא יוצאות
     if (!this.sock || this.state.status !== "connected" || !this.tenant?.settings?.active) return 0;
     if (!anyHour && !goodHour(now)) return 0;
     let n = 0;

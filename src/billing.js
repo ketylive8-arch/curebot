@@ -5,6 +5,8 @@ export const TRIAL_REPLIES = 100;
 export const MONTH_REPLIES = 1200;
 export const PAID_DAYS = 30;
 export const PRICE_ILS = 299; // לפני מע״מ. נבחר כך שגם לקוח כבד משאיר לפחות 200 ₪ (עם תקרת 1,200 תשובות)
+export const VAT = 0.18;
+export const PRICE_GROSS = Math.round(PRICE_ILS * (1 + VAT) * 100) / 100; // 352.82 ₪ כולל מע״מ
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
@@ -17,22 +19,28 @@ export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUnti
 export function billingState(t, now = Date.now()) {
   const b = t?.billing;
   if (!b) return null; // לא במנוי — בלי הגבלה
+  if (b.canceled) return { state: "canceled", paid: false, until: b.canceled.at, used: b.used, limit: b.used, open: false, refund: b.canceled.refund };
   const paid = b.paidUntil > 0;
   const until = paid ? b.paidUntil : b.since + TRIAL_DAYS * DAY;
   const limit = paid ? MONTH_REPLIES : TRIAL_REPLIES;
   const state = now >= until ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
   return { state, paid, until, used: b.used, limit, open: state === "trial" || state === "active" };
 }
+/** החזר יחסי בביטול: מחיר כולל מע״מ × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
+export function refundOf(t, now = Date.now()) {
+  const left = Math.max(0, Math.floor(((t?.billing?.paidUntil || 0) - now) / DAY));
+  return t?.billing?.canceled ? { days: 0, amount: 0 } : { days: left, amount: Math.round(PRICE_GROSS * left / PAID_DAYS * 100) / 100 };
+}
 export const blockReason = (t, now) => {
   const s = billingState(t, now);
   if (!s || s.open) return "";
-  return s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
+  return s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
 };
 
 /** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
 export function reminderDue(t, now = Date.now()) {
   const b = t?.billing;
-  if (!b || b.paidUntil || b.reminded || t.approved === false) return false;
+  if (!b || b.paidUntil || b.reminded || b.canceled || t.approved === false) return false;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
 }

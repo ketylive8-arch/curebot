@@ -3,7 +3,7 @@
 //  נשמר בדיסק הקבוע (DATA_DIR/tenants.json). קודי הגישה נשמרים רק כ-hash
 //  (scrypt), כך שגם מי שרואה את הקובץ לא יכול לשחזר אותם.
 // ============================================================
-import { newBilling, PAID_DAYS } from "./billing.js";
+import { newBilling, PAID_DAYS, refundOf } from "./billing.js";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -193,11 +193,33 @@ export function addReply(id) {
 export function markPaid(id) {
   const t = getTenant(id);
   if (!t?.billing) return null;
-  t.billing.paidUntil = Math.max(t.billing.paidUntil, Date.now()) + PAID_DAYS * 24 * 3600 * 1000;
+  const from = t.billing.canceled ? 0 : t.billing.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
+  delete t.billing.canceled;
+  delete t.billing.claimedAt;
+  t.billing.paidUntil = Math.max(from, Date.now()) + PAID_DAYS * 24 * 3600 * 1000;
   t.billing.used = 0;
   if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
   save(tenants);
   return publicTenant(t);
+}
+
+/** ביטול מיידי: הבוט מפסיק לענות, וההחזר היחסי נרשם כדי שקטי תבצע אותו בחברת הסליקה. */
+export function cancelBilling(id) {
+  const t = getTenant(id);
+  if (!t?.billing || t.billing.canceled) return null;
+  const { days, amount } = refundOf(t);
+  const wasPaid = t.billing.paidUntil > 0;
+  t.billing.canceled = { at: Date.now(), days, refund: amount };
+  save(tenants);
+  return { days, amount, wasPaid };
+}
+/** הלקוח לחץ "שילמתי". מחזיר false אם כבר דיווח בשעה האחרונה. לא מפעיל את המנוי. */
+export function claimPaid(id, now = Date.now()) {
+  const t = getTenant(id);
+  if (!t?.billing || now - (t.billing.claimedAt || 0) < 3600 * 1000) return false;
+  t.billing.claimedAt = now;
+  save(tenants);
+  return true;
 }
 
 export function approveTenant(id) {

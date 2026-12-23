@@ -6,12 +6,12 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, PAYMENT_URL, reminderDue, reminderText } from "./billing.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, reminderDue, reminderText } from "./billing.js";
 import { landing, privacy } from "./landing.js";
 import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
@@ -266,7 +266,25 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
   res.json({ tenant: publicTenant(getTenant(t.id)) });
 });
 
-app.get("/api/billing/:id", requireTenantAccess, (req, res) => res.json({ billing: billingState(getTenant(req.params.id)), payUrl: PAYMENT_URL }));
+app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
+  const t = getTenant(req.params.id);
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+});
+app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
+  const r = cancelBilling(req.params.id);
+  if (!r) return res.status(400).json({ error: "אין מנוי פעיל לביטול" });
+  const t = getTenant(req.params.id);
+  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (r.wasPaid ? `לבטל את החיוב החוזר בחברת הסליקה, ולהחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו).` : "הביטול היה בלי תשלום, אין מה להחזיר."));
+  res.json({ ok: true, refund: r });
+});
+app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
+  if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
+  if (claimPaid(req.params.id)) {
+    const t = getTenant(req.params.id);
+    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם. לבדוק בחברת הסליקה, ואז ללחוץ "שילמה":\n${baseUrl(req)}/#/c/${t.id}`);
+  }
+  res.json({ ok: true });
+});
 app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });

@@ -441,7 +441,7 @@ async function renderHome() {
     '<div class="list" id="list">' +
       (tenants.length ? tenants.map(t =>
         '<button class="conn ' + tone(t) + '" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
-        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.billing ? " · " + (t.billing.paidUntil > Date.now() ? "משלם עד " + new Date(t.billing.paidUntil).toLocaleDateString("he-IL") : "ניסיון מ-" + new Date(t.billing.since).toLocaleDateString("he-IL")) : "") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
+        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.billing ? " · " + (t.billing.canceled ? "בוטל" + (t.billing.canceled.refund ? ", החזר " + t.billing.canceled.refund.toFixed(2) + " ₪" : "") : t.billing.paidUntil > Date.now() ? "משלם עד " + new Date(t.billing.paidUntil).toLocaleDateString("he-IL") : "ניסיון מ-" + new Date(t.billing.since).toLocaleDateString("he-IL")) : "") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
         (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
       : '<div class="card muted center">עוד אין חיבורים.</div>') +
     "</div>";
@@ -634,11 +634,26 @@ async function renderConn(id) {
     const b = r.billing;
     if (!b) { el.textContent = ""; return; }
     const date = new Date(b.until).toLocaleDateString("he-IL");
-    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע" }[b.state];
+    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
-      '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + " מתוך " + b.limit.toLocaleString("he-IL") + " תשובות</p>" +
-      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: 299 ₪ לחודש בתוספת מע״מ</a>' : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" +
+      (b.state === "canceled" && b.refund ? "<p>החזר יחסי לטיפול: <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ.</p>" : "") +
+      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</a> <button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (b.state === "canceled" ? "" : '<div style="margin-top:10px"><button class="btn btn-link" type="button" id="cancelBtn">ביטול המנוי</button></div>') +
       (isAdmin ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
+    const cb = document.getElementById("cancelBtn");
+    if (cb) cb.onclick = async () => {
+      if (!confirm("לבטל את המנוי? הבוט יפסיק לענות ללקוחות מיד." + (r.refund.amount ? " יוחזרו " + r.refund.amount.toFixed(2) + " ₪ על " + r.refund.days + " הימים שנותרו." : ""))) return;
+      cb.disabled = true;
+      try { await api("/api/billing/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
+      catch (e) { say(e.message); cb.disabled = false; }
+    };
+    const cl = document.getElementById("claimBtn");
+    if (cl) cl.onclick = async () => {
+      cl.disabled = true;
+      try { await api("/api/billing/" + encodeURIComponent(id) + "/claim", { method: "POST", body: {} }); cl.textContent = "דיווחתם ששילמתם ✓"; say("קיבלנו. הבוט יופעל אחרי בדיקת התשלום."); }
+      catch (e) { say(e.message); cl.disabled = false; }
+    };
     const pb = document.getElementById("paidBtn");
     if (pb) pb.onclick = async () => {
       if (!confirm("לאשר שהתשלום נכנס?")) return;
