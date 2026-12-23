@@ -239,7 +239,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .stepnav{display:flex;gap:10px;margin-top:8px}
 .stepnav .btn{flex:1}
 /* קיורטי */
-.curety{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.curety{display:flex;align-items:center;gap:14px;margin:16px 0 18px}
 .curety .face{flex:0 0 92px;height:92px;border-radius:50%;background:#E6F6FB center 20%/cover no-repeat;border:3px solid #D4A73C;box-shadow:0 0 0 6px #CDEBF5;animation:curety 5s ease-in-out infinite}
 .curety p{margin:0;background:#E6F6FB;border:1px solid #BFE3EF;border-radius:20px;border-start-start-radius:6px;padding:12px 16px;line-height:1.45}
 .curety b{display:block;color:#8A6512}
@@ -814,7 +814,7 @@ async function renderConn(id) {
         '<label class="opt"><input type="radio" name="kind" value="business"' + (p.kind !== "curemindset" ? " checked" : "") + '><span><b>לפי העסק שלי</b><span class="hint">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב — הוא לא ממציא, אלא מעביר אלייך.</span></span></label>' +
       "</fieldset>") +
       '<div class="field"><label for="b-botName">שם העוזרת / הסוכן<span class="hint">מוצג בלוח הבקרה שלך.</span></label><input id="b-botName" type="text" maxlength="30" value="' + esc(p.botName || "") + '"></div>' +
-      '<div class="field"><span>האווטאר שלך<span class="hint">ההצעה נבחרה לפי סוג העסק. אפשר להחליף או להעלות תמונה.</span></span><div class="avs" id="avs"></div>' +
+      '<div class="field"><span>האווטאר שלך<span class="hint">אפשר לבחור דמות אחרת או להעלות תמונה.</span></span><div class="avs" id="avs"></div>' +
         '<label class="btn btn-ghost" for="avfile">העלאת תמונה</label><input id="avfile" type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="muted" id="avmsg" role="status"></span></div>' +
       '<div id="bizFields">' +
         f("businessName", "שם העסק", "", "למשל: סטודיו נועה ליוגה") +
