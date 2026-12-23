@@ -6,12 +6,13 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, stripePaid, stripeFailed, stripeEnded, markRefunded, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, reminderDue, reminderText } from "./billing.js";
+import { stripeOn, verify, parseEvent, checkoutUrl, stopSubscription, refundInvoice } from "./stripe.js";
 import { landing, privacy } from "./landing.js";
 import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
@@ -66,6 +67,14 @@ const ID_RE = /^[a-f0-9]{10}$/;
 const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
+// לפני express.json: החתימה של Stripe מחושבת על הגוף המקורי.
+app.post("/hooks/stripe", express.raw({ type: () => true, limit: "512kb" }), (req, res) => {
+  if (!stripeOn() || !verify(req.body, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET)) return res.status(403).json({ error: "אסור" });
+  let ev; try { ev = JSON.parse(req.body); } catch { return res.status(400).json({ error: "בקשה לא תקינה" }); }
+  const e = parseEvent(ev);
+  if (e) onStripe(e);
+  res.json({ received: true });
+});
 app.use(express.json({ limit: "32kb" }));
 app.use(securityHeaders);
 app.use(identify);
@@ -244,7 +253,7 @@ async function sendTrialReminders() {
     const s = listTenants().filter(x => x.adminOwned).map(x => getSession(x.id)).find(x => x?.sock && x.state.status === "connected");
     if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
     try {
-      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t) });
+      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t, stripeOn() ? `לתשלום נכנסים לאזור הלקוח: ${process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || ""}/u/${t.id}` : undefined) });
       markReminded(t.id);
       tellKety(`תזכורת נשלחה: ${t.name}. הניסיון מסתיים מחר.`);
     } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
@@ -268,15 +277,59 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, stripe: stripeOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
 });
-app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
+// אירועים מ-Stripe. כסף שנכנס ולא הפעיל מנוי תמיד מגיע לקטי.
+function onStripe(e) {
+  const t = getTenant(e.tenant), who = t ? t.name : `לא מזוהה (${e.tenant || "בלי מזהה"})`;
+  if (e.kind === "paid") {
+    const r = e.ok ? stripePaid(e.tenant, e) : "wrong_sum";
+    if (r === "duplicate") return;
+    console.log(`[stripe] ${e.invoice} ${e.tenant}: ${r}`);
+    const why = { unknown: "הלקוח לא נמצא בבוט", after_cancel: "המנוי כבר בוטל", second_subscription: "ללקוח כבר יש מנוי אחר", wrong_sum: "הסכום לא תואם למחיר" }[r];
+    tellKety(why ? `תשלום ב-Stripe שדורש בדיקה: ${who}, ${e.sum}. ${why}. חשבונית ${e.invoice}.` : `תשלום נכנס ב-Stripe: ${who}, ${e.sum}. המנוי פעיל.`);
+  } else if (e.kind === "failed") { if (stripeFailed(e.tenant, e.sub, e.url)) tellKety(`החיוב החודשי של ${who} לא עבר. הבוט שלו הפסיק לענות עד לתשלום.`); }
+  else if (!canceling.has(e.tenant) && stripeEnded(e.tenant, e.sub)) tellKety(`המנוי של ${who} נסגר ב-Stripe. הבוט שלו הפסיק לענות.`);
+}
+const canceling = new Set(); // בזמן ביטול מהאזור האישי, אירוע הסגירה מ-Stripe לא מקדים את חישוב ההחזר
+app.post("/api/billing/:id/checkout", requireTenantAccess, requireApproved, async (req, res) => {
+  const t = getTenant(req.params.id);
+  if (!stripeOn() || !t?.billing) return res.status(400).json({ error: "התשלום המקוון עוד לא פעיל" });
+  if (canceling.has(t.id)) return res.status(409).json({ error: "הביטול בטיפול. נסו שוב בעוד רגע." });
+  const b = t.billing;
+  if (b.subscriptionId && !b.canceled) { // לא פותחים מנוי שני: משלימים את החיוב שנכשל
+    return b.pastDue?.url ? res.json({ url: b.pastDue.url }) : res.status(409).json({ error: "כבר יש לכם מנוי" });
+  }
+  try { res.json({ url: await checkoutUrl(t, baseUrl(req)) }); }
+  catch (e) { console.error("[stripe] checkout:", e.message); res.status(502).json({ error: "לא הצלחנו לפתוח את דף התשלום. נסו שוב." }); }
+});
+app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
+  const b = getTenant(req.params.id)?.billing;
+  if (b?.subscriptionId && !b.canceled) return cancelStripe(req.params.id, res);
   const r = cancelBilling(req.params.id);
   if (!r) return res.status(400).json({ error: "אין מנוי פעיל לביטול" });
   const t = getTenant(req.params.id);
   tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (r.wasPaid ? `לבטל את החיוב החוזר בחברת הסליקה, ולהחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו).` : "הביטול היה בלי תשלום, אין מה להחזיר."));
   res.json({ ok: true, refund: r });
 });
+async function cancelStripe(id, res) {
+  if (canceling.has(id)) return res.status(409).json({ error: "הביטול כבר בטיפול" });
+  canceling.add(id);
+  try {
+    const t = getTenant(id), invoice = t.billing.lastInvoice, pastDue = !!t.billing.pastDue;
+    try { await stopSubscription(t.billing.subscriptionId); }
+    catch (e) { console.error("[stripe] cancel:", e.message); return res.status(502).json({ error: "הביטול לא הושלם והמנוי עדיין פעיל. נסו שוב." }); }
+    if (pastDue) t.billing.paidUntil = Math.min(t.billing.paidUntil, Date.now());
+    const r = cancelBilling(id);
+    let refunded = !r.amount;
+    if (r.amount) {
+      try { await refundInvoice(invoice, r.amount); markRefunded(id); refunded = true; }
+      catch (e) { console.error("[stripe] refund:", e.message); }
+    }
+    tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}). ` + (!r.amount ? "אין מה להחזיר." : refunded ? `הוחזרו לכרטיס ${r.amount.toFixed(2)} ₪.` : `ההחזר האוטומטי נכשל. להחזיר ידנית ב-Stripe ${r.amount.toFixed(2)} ₪, חשבונית ${invoice}.`));
+    res.json({ ok: true, refund: { ...r, refunded } });
+  } finally { canceling.delete(id); }
+}
 app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
   if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   if (claimPaid(req.params.id)) {

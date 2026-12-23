@@ -634,13 +634,13 @@ async function renderConn(id) {
     const b = r.billing;
     if (!b) { el.textContent = ""; return; }
     const date = new Date(b.until).toLocaleDateString("he-IL");
-    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
+    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
       '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" +
-      (b.state === "canceled" && b.refund ? "<p>החזר יחסי לטיפול: <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ.</p>" : "") +
-      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</a> <button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (b.state === "canceled" && b.refund ? "<p>" + (b.refunded ? "הוחזר לכרטיס" : "החזר יחסי לטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ.</p>" : "") +
+      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.stripe ? '<button class="btn btn-primary" type="button" id="payBtn">' + (b.state === "past_due" ? "לתשלום החיוב שנכשל" : "לתשלום: " + r.gross.toFixed(2) + " ₪ לחודש כולל מע״מ") + "</button>" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</a> <button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
       (b.state === "canceled" ? "" : '<div style="margin-top:10px"><button class="btn btn-link" type="button" id="cancelBtn">ביטול המנוי</button></div>') +
-      (isAdmin ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
+      (isAdmin && !(b.auto && b.state !== "canceled") ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
     const cb = document.getElementById("cancelBtn");
     if (cb) cb.onclick = async () => {
       if (!confirm("לבטל את המנוי? הבוט יפסיק לענות ללקוחות מיד." + (r.refund.amount ? " יוחזרו " + r.refund.amount.toFixed(2) + " ₪ על " + r.refund.days + " הימים שנותרו." : ""))) return;
@@ -648,6 +648,21 @@ async function renderConn(id) {
       try { await api("/api/billing/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
       catch (e) { say(e.message); cb.disabled = false; }
     };
+    const py = document.getElementById("payBtn");
+    if (py) py.onclick = async () => {
+      py.disabled = true;
+      try { location.href = (await api("/api/billing/" + encodeURIComponent(id) + "/checkout", { method: "POST", body: {} })).url; }
+      catch (e) { say(e.message); py.disabled = false; }
+    };
+    // חזרה מדף התשלום: אישור התשלום מ-Stripe מגיע בדרך כלל תוך שניות
+    if (new URLSearchParams(location.search).has("paid")) {
+      if (b.state === "active") { history.replaceState(null, "", location.pathname + location.hash); say("התשלום התקבל, המנוי פעיל"); }
+      else if ((renderSubscription.tries = (renderSubscription.tries || 0) + 1) <= 15) {
+        el.insertAdjacentHTML("afterbegin", "<p><b>מאמתים את התשלום…</b></p>");
+        if (py) py.disabled = true;
+        setTimeout(() => { if (el.isConnected) renderSubscription(t); }, 2000);
+      } else el.insertAdjacentHTML("afterbegin", "<p><b>אישור התשלום עוד לא הגיע. אם שילמתם, אל תשלמו שוב. רעננו בעוד כמה דקות.</b></p>");
+    }
     const cl = document.getElementById("claimBtn");
     if (cl) cl.onclick = async () => {
       cl.disabled = true;

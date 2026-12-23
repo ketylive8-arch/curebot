@@ -192,10 +192,11 @@ export function addReply(id) {
 /** קטי אישרה שהתשלום נכנס: 30 יום נוספים והמונה מתאפס. */
 export function markPaid(id) {
   const t = getTenant(id);
-  if (!t?.billing) return null;
+  if (!t?.billing || (t.billing.subscriptionId && !t.billing.canceled)) return null; // מנוי Stripe מתחדש לבד
   const from = t.billing.canceled ? 0 : t.billing.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
   delete t.billing.canceled;
   delete t.billing.claimedAt;
+  delete t.billing.subscriptionId;
   t.billing.paidUntil = Math.max(from, Date.now()) + PAID_DAYS * 24 * 3600 * 1000;
   t.billing.used = 0;
   if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
@@ -209,9 +210,44 @@ export function cancelBilling(id) {
   if (!t?.billing || t.billing.canceled) return null;
   const { days, amount } = refundOf(t);
   const wasPaid = t.billing.paidUntil > 0;
-  t.billing.canceled = { at: Date.now(), days, refund: amount };
+  t.billing.canceled = { at: Date.now(), days, refund: amount, ...(t.billing.subscriptionId && { sub: t.billing.subscriptionId }) };
+  delete t.billing.pastDue;
   save(tenants);
   return { days, amount, wasPaid };
+}
+/** תשלום שנכנס ב-Stripe. מחזיר מה קרה, כדי שקטי תדע על כסף שנכנס ולא הפעיל מנוי. */
+export function stripePaid(id, { sub, invoice, start, end }) {
+  const b = getTenant(id)?.billing;
+  if (!b) return "unknown";
+  if (b.invoices?.includes(invoice)) return "duplicate";
+  if (sub && b.canceled?.sub === sub) return "after_cancel";
+  if (b.subscriptionId && b.subscriptionId !== sub && !b.canceled) return "second_subscription";
+  b.invoices = [...(b.invoices || []), invoice].slice(-24);
+  Object.assign(b, { subscriptionId: sub, lastInvoice: invoice, periodStart: start, paidUntil: end, used: 0 });
+  delete b.canceled; delete b.pastDue; delete b.claimedAt;
+  const t = getTenant(id);
+  if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
+  save(tenants);
+  return "active";
+}
+export function stripeFailed(id, sub, url) {
+  const b = getTenant(id)?.billing;
+  if (!b || b.canceled || b.subscriptionId !== sub) return false;
+  b.pastDue = { url: url || "" };
+  save(tenants);
+  return true;
+}
+/** המנוי נסגר ב-Stripe עצמו (ממסך הניהול שם, או אחרי כמה חיובים שנכשלו). */
+export function stripeEnded(id, sub) {
+  const b = getTenant(id)?.billing;
+  if (!b || b.canceled || b.subscriptionId !== sub) return false;
+  b.canceled = { at: Date.now(), days: 0, refund: 0, sub };
+  save(tenants);
+  return true;
+}
+export function markRefunded(id) {
+  const b = getTenant(id)?.billing;
+  if (b?.canceled) { b.canceled.refunded = true; save(tenants); }
 }
 /** הלקוח לחץ "שילמתי". מחזיר false אם כבר דיווח בשעה האחרונה. לא מפעיל את המנוי. */
 export function claimPaid(id, now = Date.now()) {

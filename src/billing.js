@@ -13,28 +13,37 @@ export const BOT_PLAN = {
   id: "bot", name: "SMI · בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
   features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_ILS} ₪ לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
+const GRACE_DAYS = 3; // החיוב החודשי ב-Stripe נסגר מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
 export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUntil: 0 });
 
 export function billingState(t, now = Date.now()) {
   const b = t?.billing;
   if (!b) return null; // לא במנוי — בלי הגבלה
-  if (b.canceled) return { state: "canceled", paid: false, until: b.canceled.at, used: b.used, limit: b.used, open: false, refund: b.canceled.refund };
+  if (b.canceled) return { state: "canceled", paid: false, until: b.canceled.at, used: b.used, limit: b.used, open: false, refund: b.canceled.refund, refunded: !!b.canceled.refunded };
   const paid = b.paidUntil > 0;
   const until = paid ? b.paidUntil : b.since + TRIAL_DAYS * DAY;
   const limit = paid ? MONTH_REPLIES : TRIAL_REPLIES;
-  const state = now >= until ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
-  return { state, paid, until, used: b.used, limit, open: state === "trial" || state === "active" };
+  const auto = !!b.subscriptionId;
+  if (paid && b.pastDue) return { state: "past_due", paid, until, used: b.used, limit, auto, open: false };
+  const state = now >= until + (auto ? GRACE_DAYS * DAY : 0) ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
+  return { state, paid, until, used: b.used, limit, auto, open: state === "trial" || state === "active" };
 }
 /** החזר יחסי בביטול: מחיר כולל מע״מ × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
 export function refundOf(t, now = Date.now()) {
+  const b = t?.billing;
+  if (b?.subscriptionId && b.periodStart && !b.canceled) { // Stripe: לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
+    const total = Math.round((b.paidUntil - b.periodStart) / DAY);
+    const used = Math.min(total, Math.max(1, Math.ceil((now - b.periodStart) / DAY)));
+    return { days: total - used, amount: Math.round(PRICE_GROSS * (total - used) / total * 100) / 100 };
+  }
   const left = Math.max(0, Math.floor(((t?.billing?.paidUntil || 0) - now) / DAY));
   return t?.billing?.canceled ? { days: 0, amount: 0 } : { days: left, amount: Math.round(PRICE_GROSS * left / PAID_DAYS * 100) / 100 };
 }
 export const blockReason = (t, now) => {
   const s = billingState(t, now);
   if (!s || s.open) return "";
-  return s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
+  return s.state === "past_due" ? "החיוב החודשי לא עבר" : s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
 };
 
 /** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
@@ -44,4 +53,4 @@ export function reminderDue(t, now = Date.now()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
 }
-export const reminderText = (t) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${PAYMENT_URL || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payUrl || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;

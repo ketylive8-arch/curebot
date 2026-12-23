@@ -19,5 +19,9 @@ services:
         sync: false        # קוד המנהלת
       - key: OPENAI_API_KEY
         sync: false        # אופציונלי: תשובות זורמות + תמלול קולי
+      - key: STRIPE_SECRET_KEY
+        sync: false        # להתחיל במפתח בדיקה (test)
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false        # webhook לכתובת /hooks/stripe
       - key: STT_MODEL
         value: whisper-1
