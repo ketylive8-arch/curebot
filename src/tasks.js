@@ -86,7 +86,7 @@ export function makeTasks(store, now = () => Date.now()) {
     const t = {
       id: ++db.seq, cat: normCat(input.cat || input.category), agent: clean(input.agent, 40) || "קטי",
       title, detail: clean(input.detail, 1500), link: clean(input.link, 400), status,
-      remindAt: Number(input.remindAt) || 0, createdAt: now(), updatedAt: now()
+      remindAt: Number(input.remindAt) || Date.parse(input.remindAt) || 0, createdAt: now(), updatedAt: now()
     };
     log(t, `נפתחה: ${STATUS[status]}`);
     db.tasks.push(t);
