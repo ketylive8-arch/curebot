@@ -1,0 +1,20 @@
+// כל לקוח מקבל בוט נקי של העסק שלו: בלי התוכן של קטי, ובלי שהודעות שלו עוברות למערכות שלה.
+import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "iso-")); process.env.OWNER_NUMBER = "972543032349";
+const T = await import("../src/tenants.js"), O = await import("../src/owner.js"), F = await import("../src/followup.js"), B = await import("../src/business.js");
+const { WhatsAppSession } = await import("../src/session.js").then(m => ({ WhatsAppSession: Object.values(m).find(x => typeof x === "function" && x.prototype?.hasBookingLink) }));
+const KETY = /קטי|cure\s?mindset|ketysegev/i;
+const c = T.createTenant({ name: "מספרה", ownerNumber: "0501234567", kind: "curemindset" }).tenant;
+assert.equal(T.getTenant(c.id).profile.kind, "business", "new customer never starts with the owner's content");
+T.updateTenant(c.id, { profile: { kind: "curemindset", businessName: "מספרה" } });
+const t = T.getTenant(c.id);
+assert.equal(t.profile.kind, "business", "customer cannot switch to it, even by a direct request");
+for (const s of [B.businessPrompt(t.profile), F.nudgeText(t.profile), F.followupText(t.profile), O.ownerSystemFor("מספרה")]) assert.doesNotMatch(s, KETY);
+const k = T.createTenant({ name: "קטי", ownerNumber: "0543032349", adminOwned: true, kind: "curemindset" }).tenant;
+T.updateTenant(k.id, { profile: { businessName: "x" } });
+assert.equal(T.getTenant(k.id).profile.kind, "curemindset", "the owner's own bot is unchanged");
+const sys = (id) => WhatsAppSession.prototype.ownerSystem.call({ tenant: T.getTenant(id) });
+assert.doesNotMatch(sys(c.id), KETY); assert.equal(sys(k.id), O.OWNER_SYSTEM);
+const src = fs.readFileSync(new URL("../src/session.js", import.meta.url), "utf8");
+assert.match(src, /phoneDigits === ketyDigits && supervisorEnabled\(\)/, "only the owner's messages reach the agents' supervisor");
+console.log("isolation.test: ok"); process.exit(0);

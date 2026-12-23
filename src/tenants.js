@@ -140,7 +140,7 @@ export function createTenant({ name, ownerNumber, adminOwned = false, kind, pend
     ownerNumber: normPhone(ownerNumber),
     codeHash: hashCode(code),
     adminOwned: !!adminOwned,
-    profile: defaultProfile(kind || "business", name),
+    profile: defaultProfile(adminOwned && kind ? kind : "business", name),
     settings: { active: true, onlyNonContacts: true },
     createdAt: new Date().toISOString()
   };
@@ -164,7 +164,11 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
   if (byAdmin && !t.adminOwned) delete patch.ownerNumber;
   if (typeof patch.name === "string" && patch.name.trim()) t.name = patch.name.trim().slice(0, 60);
   if (patch.ownerNumber !== undefined) t.ownerNumber = normPhone(patch.ownerNumber);
-  if (patch.profile && typeof patch.profile === "object") t.profile = sanitizeProfile(patch.profile, t.profile);
+  if (patch.profile && typeof patch.profile === "object") {
+    const was = t.profile?.kind;
+    t.profile = sanitizeProfile(patch.profile, t.profile);
+    if (!t.adminOwned && was !== "curemindset") t.profile.kind = "business"; // התוכן של קטי לא עובר לבוט של לקוח
+  }
   if (!t.adminOwned && t.profile?.avatar === "curety") t.profile.avatar = ""; // קיורטי שמורה לבוט של קטי
   if (patch.settings && typeof patch.settings === "object") {
     for (const k of ["active", "onlyNonContacts"]) {

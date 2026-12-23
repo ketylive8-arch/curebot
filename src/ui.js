@@ -805,11 +805,14 @@ async function renderConn(id) {
       (type === "area"
         ? '<textarea id="b-' + key + '" rows="3" placeholder="' + esc(ph) + '">' + esc(p[key] || "") + "</textarea>"
         : '<input id="b-' + key + '" type="' + type + '" placeholder="' + esc(ph) + '" value="' + esc(p[key] || "") + '">') + "</div>";
+    // "בשיטת CureMindset" היא התוכן של קטי, ומוצגת רק בחיבור שלה. לקוח מגדיר רק את העסק שלו.
+    const cure = !!t.adminOwned || p.kind === "curemindset";
+    const kindNow = () => box.querySelector("input[name=kind]:checked")?.value || "business";
     box.innerHTML =
-      '<fieldset class="kind"><legend class="sr">איך הבוט עונה</legend>' +
+      (!cure ? '<p class="hint" style="margin:0 0 14px">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב, הוא לא ממציא אלא מעביר אלייך.</p>' : '<fieldset class="kind"><legend class="sr">איך הבוט עונה</legend>' +
         '<label class="opt"><input type="radio" name="kind" value="curemindset"' + (p.kind === "curemindset" ? " checked" : "") + '><span><b>בשיטת CureMindset</b><span class="hint">התשובות הרגשיות של קטי, עם הזמנה לשיחה עם קטי.</span></span></label>' +
         '<label class="opt"><input type="radio" name="kind" value="business"' + (p.kind !== "curemindset" ? " checked" : "") + '><span><b>לפי העסק שלי</b><span class="hint">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב — הוא לא ממציא, אלא מעביר אלייך.</span></span></label>' +
-      "</fieldset>" +
+      "</fieldset>") +
       '<div class="field"><label for="b-botName">שם העוזרת / הסוכן<span class="hint">מוצג בלוח הבקרה שלך.</span></label><input id="b-botName" type="text" maxlength="30" value="' + esc(p.botName || "") + '"></div>' +
       '<div class="field"><span>האווטאר שלך<span class="hint">ההצעה נבחרה לפי סוג העסק. אפשר להחליף או להעלות תמונה.</span></span><div class="avs" id="avs"></div>' +
         '<label class="btn btn-ghost" for="avfile">העלאת תמונה</label><input id="avfile" type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="muted" id="avmsg" role="status"></span></div>' +
@@ -838,11 +841,11 @@ async function renderConn(id) {
         '<button class="btn btn-gold" type="submit">שליחה</button><button class="btn btn-ghost" type="button" id="tnew">שיחה חדשה</button></form></div>';
 
     const fields = ["botName", "businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
-    const showFields = () => { document.getElementById("bizFields").hidden = box.querySelector("input[name=kind]:checked").value === "curemindset"; };
+    const showFields = () => { document.getElementById("bizFields").hidden = kindNow() === "curemindset"; };
     box.querySelectorAll("input[name=kind]").forEach(r => r.onchange = showFields);
     showFields();
 
-    const current = () => ({ ...p, kind: box.querySelector("input[name=kind]:checked").value,
+    const current = () => ({ ...p, kind: kindNow(),
       botName: document.getElementById("b-botName").value.trim(),
       businessType: document.getElementById("b-businessType").value, businessName: document.getElementById("b-businessName").value,
       about: document.getElementById("b-about").value });
@@ -910,7 +913,7 @@ async function renderConn(id) {
     document.getElementById("faqAdd").onclick = () => { p.faq.push({ q: "", a: "" }); drawFaq(); document.getElementById("fq" + (p.faq.length - 1)).focus(); };
 
     const draft = () => {
-      const out = { ...p, kind: box.querySelector("input[name=kind]:checked").value };
+      const out = { ...p, kind: kindNow() };
       for (const k of fields) out[k] = document.getElementById("b-" + k).value;
       out.faq = p.faq.filter(x => x.q.trim() && x.a.trim());
       return out;
@@ -959,7 +962,7 @@ async function renderConn(id) {
       '<div class="setting" style="display:block"><label for="own">מספר לקבלת התראות<span class="hint">התראות מצוקה ובקשות לדבר עם אדם נשלחות לכאן.</span></label>' +
       '<div class="row"><input id="own" type="tel" inputmode="tel" style="flex:1;min-width:200px" value="' + esc(phone(t.ownerNumber)) + '"><button class="btn btn-ghost" id="saveOwn">שמירה</button></div></div>') +
       '<div class="setting"><div><div class="t">מצב התשובות</div><div class="muted" style="font-size:14px">' +
-      (ai?.mode === "claude" ? "Claude פעיל — תשובות טבעיות, כמו שיחה עם אדם." : ai?.mode === "openai" ? "OpenAI פעיל — תשובות זורמות." : "טקסטים בשיטת CureMindset — חינמי, בלי מפתח. יעבור לבד ל-OpenAI כשיהיה קרדיט.") + "</div></div></div>";
+      (ai?.mode === "claude" ? "Claude פעיל — תשובות טבעיות, כמו שיחה עם אדם." : ai?.mode === "openai" ? "OpenAI פעיל — תשובות זורמות." : t.profile?.kind === "curemindset" ? "טקסטים בשיטת CureMindset — חינמי, בלי מפתח. יעבור לבד ל-OpenAI כשיהיה קרדיט." : "תשובות לפי הטקסטים שכתבתם על העסק.") + "</div></div></div>";
     sets.querySelectorAll(".switch").forEach(b => b.onclick = async () => {
       const on = b.getAttribute("aria-checked") !== "true";
       b.setAttribute("aria-checked", String(on));
@@ -978,7 +981,7 @@ async function renderConn(id) {
     const hs = t.hubspot || {};
     const steps = '<ol style="margin:8px 0 12px;padding-inline-start:20px;line-height:1.7">' +
       '<li>פותחים חשבון חינמי ב-<a href="https://www.hubspot.com/products/crm" target="_blank" rel="noopener">HubSpot</a> (או נכנסים לחשבון קיים).</li>' +
-      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: CureBot.</li>' +
+      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: SMI.</li>' +
       '<li>בלשונית <b>Scopes</b> מסמנים: <code>crm.objects.contacts.read</code> ו-<code>crm.objects.contacts.write</code> ← <b>Create app</b>.</li>' +
       '<li>מעתיקים את ה-<b>Access token</b> ומדביקים כאן.</li></ol>';
     h.innerHTML = hs.connected

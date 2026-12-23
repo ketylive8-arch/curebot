@@ -15,7 +15,7 @@ import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
 import { taskCommand } from "./tasks.js";
 import { T as TASKS } from "./taskRuntime.js";
 import { speak } from "./notify.js";
-import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
+import { handleCommand, ownerContext, OWNER_SYSTEM, ownerSystemFor, localManageReply } from "./owner.js";
 import { clinicCommand, clinicOn, clinicOff, clinicState, clinicMarkTold, CLINIC_REPLY, CLINIC_CRISIS_LINE, CRISIS_RE } from "./clinic.js";
 import { classifyMessage } from "./classify.js";
 import { blockReason } from "./billing.js";
@@ -653,7 +653,8 @@ export class WaSession {
       const multi = clinic !== null ? clinic : await this.ownerSend(text.trim(), replyJid);
       const cmd = multi !== null ? multi : await handleCommand(this.brain, text.trim(), sock);
       // כל מה שאינו פקודה של הבוט עובר למפקח של צוות הסוכנים, והתשובה ממנו תחזור לכאן.
-      if (cmd === null && supervisorEnabled()) {
+      // רק הודעות של קטי: מה שלקוח כותב לבוט שלו נשאר אצלו.
+      if (cmd === null && phoneDigits === ketyDigits && supervisorEnabled()) {
         const ok = await forwardToSupervisor(text.trim(), { voice: fromVoice });
         if (ok) {
           await this.safeSend(replyJid, jid, { text: `קיבלתי ✓ העברתי למפקח, התשובה תגיע לכאן בעוד כמה דקות.${fromVoice ? `\n\nשמעתי: "${text.trim().slice(0, 300)}"` : ""}` });
@@ -661,7 +662,7 @@ export class WaSession {
         }
       }
       const reply = cmd !== null ? cmd
-        : (await this.brain.thinkAsOwner(jid, text.trim(), OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, text.trim());
+        : (await this.brain.thinkAsOwner(jid, text.trim(), this.ownerSystem(), ownerContext(this.brain))) || localManageReply(this.brain, text.trim());
       await this.safeSend(replyJid, jid, { text: reply });
       // קטי דיברה (למשל בנהיגה): עונים לה גם בקול.
       if (fromVoice && reply) {
@@ -951,7 +952,7 @@ export class WaSession {
     console.log(`[${this.id}] פקודה מבעל/ת המספר (הודעה לעצמי)`);
     const multi = await this.ownerSend(q, self);
     let reply = multi !== null ? multi : await handleCommand(this.brain, q, { sendMessage: (to, p) => this.send(to, p) });
-    if (reply === null) reply = (await this.brain.thinkAsOwner(self, q, OWNER_SYSTEM, ownerContext(this.brain))) || localManageReply(this.brain, q);
+    if (reply === null) reply = (await this.brain.thinkAsOwner(self, q, this.ownerSystem(), ownerContext(this.brain))) || localManageReply(this.brain, q);
     await this.send(self, { text: noEmoji(reply) });
   }
 
@@ -1043,6 +1044,10 @@ export class WaSession {
     return `מאושר. שולחת ${batch.length} פניות, אחת-אחת בהפרש של כמה דקות (כדי שוואטסאפ לא יחסום את המספר). אעדכן כאן בסוף.`;
   }
 
+  ownerSystem() {
+    const t = this.tenant, kety = String(process.env.OWNER_NUMBER || "972543032349").replace(/\D/g, "");
+    return t?.adminOwned || t?.ownerNumber === kety ? OWNER_SYSTEM : ownerSystemFor(t?.profile?.businessName || t?.name);
+  }
   hasBookingLink(text) {
     const link = this.tenant?.profile?.kind === "business" ? this.tenant?.profile?.bookingLink : "calendly.com";
     return !!link && String(text || "").includes(link);
