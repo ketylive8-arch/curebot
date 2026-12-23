@@ -13,7 +13,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#174A62">
-<title>CURE MINDSET · חיבורי וואטסאפ</title>
+<title>קיורטי · מבית SEGEV MARKETING</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -246,7 +246,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark" aria-label="CURE MINDSET — חיבורי וואטסאפ">CURE MINDSET<small>חיבורי וואטסאפ</small></div>
+  <div class="mark" aria-label="קיורטי, מבית SEGEV MARKETING">קיורטי<small>מבית <bdi>SEGEV MARKETING</bdi></small></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
