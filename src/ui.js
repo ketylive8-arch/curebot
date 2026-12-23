@@ -637,7 +637,7 @@ async function renderConn(id) {
     const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
       '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + " מתוך " + b.limit.toLocaleString("he-IL") + " תשובות</p>" +
-      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: 449 ₪ לחודש בתוספת מע״מ</a>' : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: 349 ₪ לחודש בתוספת מע״מ</a>' : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
       (isAdmin ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
     const pb = document.getElementById("paidBtn");
     if (pb) pb.onclick = async () => {
