@@ -404,7 +404,8 @@ app.post("/api/tasks/agent", async (req, res) => {
   try {
     if (b.action === "add") {
       const { task, created } = T.add(b.task || b);
-      if (task.status === "waiting") await notifyOwner({ text: waitingAlert(task), voice: false }).catch(() => {});
+      if (task.status === "waiting" && !b.quiet) await notifyOwner({ text: waitingAlert(task), voice: false }).catch(e => console.error("[tasks] התראה נכשלה:", e.message));
+      console.log(`[tasks] #${task.id} ${created ? "נפתחה" : "עודכנה"} · ${task.cat} · ${task.status} · ${task.agent}`);
       return res.json({ ok: true, created, task: pub(task) });
     }
     if (b.action === "update") {

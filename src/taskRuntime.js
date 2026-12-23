@@ -19,19 +19,19 @@ export async function tick(send, now = Date.now(), tasks = T) {
     if (t.status === "postponed") t.status = "waiting";
     tasks.update(t.id, {}, "תזכורת");
     const msg = `⏰ תזכורת · #${t.id} ${t.title}${t.status === "waiting" ? `\n\n"מאשרת ${t.id}" · "בוצע ${t.id}" · "תדחי ${t.id}"` : `\n\nכשסיימת: "בוצע ${t.id}"`}`;
-    await send(msg); sent.push(msg);
+    await send(msg); sent.push(msg); console.log(`[tasks] תזכורת #${t.id} נשלחה`);
   }
   const p = ilParts(now);
   const mins = p.hour * 60 + p.minute;
   if (p.wd <= 5 && mins >= 7 * 60 + 30 && mins < 10 * 60 && meta.lastMorning !== p.date) {
     meta.lastMorning = p.date; tasks.save();
     const d = tasks.digest("morning");
-    if (d) { const msg = `${d}\n\nהלוח המלא: ${boardLink()}`; await send(msg); sent.push(msg); }
+    if (d) { const msg = `${d}\n\nהלוח המלא: ${boardLink()}`; await send(msg); sent.push(msg); console.log("[tasks] נשלחה הודעת בוקר"); }
   }
   if (p.wd <= 4 && mins >= 19 * 60 && mins < 21 * 60 && meta.lastEvening !== p.date) {
     meta.lastEvening = p.date; tasks.save();
     const d = tasks.digest("evening");
-    if (d) { await send(d); sent.push(d); }
+    if (d) { await send(d); sent.push(d); console.log("[tasks] נשלח סיכום ערב"); }
   }
   return sent;
 }
