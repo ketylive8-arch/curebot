@@ -4,12 +4,12 @@ export const TRIAL_DAYS = 4;
 export const TRIAL_REPLIES = 100;
 export const MONTH_REPLIES = 1500;
 export const PAID_DAYS = 30;
-export const PRICE_USD = 80;
+export const PRICE_ILS = 449; // לפני מע״מ. נבחר כך שגם לקוח כבד משאיר לפחות 200 ₪
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
-  id: "bot", name: "SMI · בוט לוואטסאפ", price: 267, leads: 0,
-  features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_USD}$ (כ-267 ₪) לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
+  id: "bot", name: "SMI · בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
+  features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_ILS} ₪ לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
 const DAY = 24 * 3600 * 1000;
 export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUntil: 0 });
@@ -36,4 +36,4 @@ export function reminderDue(t, now = Date.now()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
 }
-export const reminderText = (t) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: 80$ (כ-267 ₪) לחודש בתוספת מע״מ, בלי התחייבות.\n${PAYMENT_URL || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;
+export const reminderText = (t) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${PAYMENT_URL || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;
