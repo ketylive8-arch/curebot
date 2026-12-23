@@ -3,6 +3,8 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
+import { CURETY } from "./curety.js";
+
 export function page({ nonce, tenantHint = "", mode = "" }) {
   return `<!doctype html>
 <html lang="he" dir="rtl">
@@ -10,7 +12,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#10342B">
+<meta name="theme-color" content="#174A62">
 <title>CURE MINDSET · חיבורי וואטסאפ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -161,20 +163,20 @@ textarea.todo{border-color:var(--gold);background:#FFFBF2}
 
 /* ══ עיצוב 2: "מרכזיה" — כל מספר הוא קו, ורואים מיד אם הוא דולק ══ */
 :root{
-  --bg:#EEF2F0; --card:#FFFFFF; --fill:#F3F6F4; --fill-2:#E2E9E6;
-  --ink:#12241F; --ink-2:#2F433D; --muted:#56685F; --hair:#DCE4E0;
-  --brand:#0E6B55; --brand-2:#0A5241; --brand-soft:#E1F1EB; --bar:#10342B;
-  --gold:#0E6B55; --gold-ink:#0A5241; --gold-soft:#E1F1EB;
+  --bg:#F3F9FC; --card:#FFFFFF; --fill:#F1F8FB; --fill-2:#DDEFF6;
+  --ink:#142B38; --ink-2:#2C4756; --muted:#516976; --hair:#D3E6EE;
+  --brand:#17708F; --brand-2:#105A74; --brand-soft:#E2F4FA; --bar:#174A62;
+  --gold:#17708F; --gold-ink:#105A74; --gold-soft:#E2F4FA;
   --amber:#8A5A00; --amber-soft:#FCF0D6;
   --r:14px; --r-sm:10px;
   --font:"Assistant","Heebo",system-ui,sans-serif;
   --font-d:"Rubik","Heebo",system-ui,sans-serif;
 }
 body{letter-spacing:0;font-size:17px}
-header{background:var(--bar);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+header{background:var(--bar);border:0;border-bottom:4px solid #D4A73C;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
 .bar{max-width:1080px;min-height:60px}
 .mark{letter-spacing:.04em;color:#fff;font:600 16px/1.2 var(--font-d)}
-.mark small{color:#B9D6CC;font:500 13px/1.3 var(--font)}
+.mark small{color:#F1D48A;font:500 13px/1.3 var(--font)}
 header .btn-ghost{background:rgba(255,255,255,.12);color:#fff}
 header .btn-ghost:hover{background:rgba(255,255,255,.2)}
 main{max-width:1080px;padding-top:28px}
@@ -187,8 +189,8 @@ p.lead{font-size:17px}
 .btn-primary:hover,.btn-gold:hover{background:var(--brand-2)}
 .btn-ghost{background:var(--card);border:1px solid var(--hair)}
 .btn-ghost:hover{background:var(--fill)}
-:focus-visible{outline:3px solid #2FA583}
-input:not([type=checkbox]):not([type=radio]),select,textarea{background:#fff;border:1px solid #C6D3CD}
+:focus-visible{outline:3px solid #C99A2E}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:#fff;border:1px solid #C2DCE7}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
 .pill.wait{background:var(--amber-soft);color:var(--amber)}
 .bub.me{background:var(--brand)}
@@ -202,7 +204,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .summary span{color:var(--muted);font-size:14px}
 .list{background:none;border-radius:0;gap:10px;overflow:visible}
 .list > .card{border-radius:var(--r)}
-.conn{border:1px solid var(--hair);border-radius:var(--r);border-inline-start:6px solid #B7C5BF;display:grid;grid-template-columns:1fr 210px 16px;padding:16px 20px}
+.conn{border:1px solid var(--hair);border-radius:var(--r);border-inline-start:6px solid #B3CFDB;display:grid;grid-template-columns:1fr 210px 16px;padding:16px 20px}
 .conn:first-child{border-top:1px solid var(--hair)}
 .conn:hover{background:var(--fill)}
 .conn .pill{justify-self:start}
@@ -232,6 +234,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .prog li.on{border-color:var(--brand);color:var(--ink)}
 .stepnav{display:flex;gap:10px;margin-top:8px}
 .stepnav .btn{flex:1}
+/* קיורטי */
+.curety{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.curety .face{flex:0 0 92px;height:92px;border-radius:50%;background:url(${CURETY}) center 20%/cover;border:3px solid #D4A73C;box-shadow:0 0 0 6px #CDEBF5;animation:curety 5s ease-in-out infinite}
+.curety p{margin:0;background:#E6F6FB;border:1px solid #BFE3EF;border-radius:20px;border-start-start-radius:6px;padding:12px 16px;line-height:1.45}
+.curety b{display:block;color:#8A6512}
+@keyframes curety{50%{transform:translateY(-4px) scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.curety .face{animation:none}}
 </style>
 </head>
 <body>
@@ -403,6 +412,7 @@ async function renderHome() {
   main.innerHTML =
     '<div class="top"><div><h1>החיבורים שלך</h1><p class="muted">כל שורה היא מספר וואטסאפ אחד שהבוט עונה בו.</p></div>' +
     '<div class="row"><button class="btn btn-gold" id="add">＋ חיבור חדש</button><button class="btn btn-ghost" data-copy="' + esc(location.origin + "/join") + '">העתקת קישור ההרשמה לעסקים</button></div></div>' +
+    curety(tenants.some(t => t.approved === false) ? "היי, יש עסק שמחכה לאישור שלך." : count("bad") ? "היי, יש חיבור שמנותק. כדאי לפתוח אותו." : "היי, הכול מחובר ואני עונה לפניות.") +
     '<div id="addBox"></div>' +
     '<div class="summary"><div><b>' + count("ok") + '</b><span>מחוברים ועונים</span></div><div><b>' + count("bad") + '</b><span>מנותקים</span></div><div><b>' + tenants.filter(t => t.approved === false).length + '</b><span>ממתינים לאישור שלך</span></div></div>' +
     '<div class="list" id="list">' +
@@ -416,6 +426,10 @@ async function renderHome() {
   document.getElementById("add").onclick = renderAdd;
   wireCopy(main);
   focusMain();
+}
+
+function curety(text) {
+  return '<div class="curety"><div class="face" role="img" aria-label="קיורטי"></div><p><b>קיורטי</b><span id="cur">' + text + "</span></p></div>";
 }
 
 function renderAdd() {
@@ -467,6 +481,7 @@ async function renderConn(id) {
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ כל החיבורים</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
+    curety("רגע, אני בודקת את החיבור.") +
     '<div class="shell">' +
       '<nav class="side" role="tablist" aria-label="חלקי החיבור">' +
         VIEWS.map(([k, label]) => '<button role="tab" id="v-' + k + '" aria-controls="view-' + k + '" data-view="' + k + '">' + label + "</button>").join("") +
@@ -598,6 +613,7 @@ async function renderConn(id) {
   function renderPending(t) {
     const hero = document.getElementById("hero");
     const c = t.contact || {};
+    document.getElementById("cur").textContent = isAdmin ? "העסק הזה מחכה לאישור שלך." : "עוד לא אישרו את החשבון. בינתיים אפשר ללמד אותי על העסק.";
     hero.innerHTML = isAdmin
       ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
         '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
@@ -622,6 +638,7 @@ async function renderConn(id) {
 
   function renderHero(s) {
     const hero = document.getElementById("hero");
+    document.getElementById("cur").textContent = s.status === "connected" ? "אני מחוברת ועונה לפניות." : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "אני מתחברת, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       hero.innerHTML =
         "<h2>חיבור הוואטסאפ</h2>" +
