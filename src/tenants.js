@@ -3,6 +3,7 @@
 //  נשמר בדיסק הקבוע (DATA_DIR/tenants.json). קודי הגישה נשמרים רק כ-hash
 //  (scrypt), כך שגם מי שרואה את הקובץ לא יכול לשחזר אותם.
 // ============================================================
+import { newBilling, PAID_DAYS } from "./billing.js";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -175,6 +176,29 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
 }
 
 export const isApproved = (t) => !!t && t.approved !== false;
+
+export function startBilling(id) {
+  const t = getTenant(id);
+  if (t && !t.billing) { t.billing = newBilling(); save(tenants); }
+}
+export function markReminded(id) {
+  const t = getTenant(id);
+  if (t?.billing) { t.billing.reminded = Date.now(); save(tenants); }
+}
+export function addReply(id) {
+  const t = getTenant(id);
+  if (t?.billing) { t.billing.used++; save(tenants); }
+}
+/** קטי אישרה שהתשלום נכנס: 30 יום נוספים והמונה מתאפס. */
+export function markPaid(id) {
+  const t = getTenant(id);
+  if (!t?.billing) return null;
+  t.billing.paidUntil = Math.max(t.billing.paidUntil, Date.now()) + PAID_DAYS * 24 * 3600 * 1000;
+  t.billing.used = 0;
+  if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
+  save(tenants);
+  return publicTenant(t);
+}
 
 export function approveTenant(id) {
   const t = getTenant(id);

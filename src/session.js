@@ -18,7 +18,8 @@ import { speak } from "./notify.js";
 import { handleCommand, ownerContext, OWNER_SYSTEM, localManageReply } from "./owner.js";
 import { clinicCommand, clinicOn, clinicOff, clinicState, clinicMarkTold, CLINIC_REPLY, CLINIC_CRISIS_LINE, CRISIS_RE } from "./clinic.js";
 import { classifyMessage } from "./classify.js";
-import { getTenant, listTenants, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
+import { blockReason } from "./billing.js";
+import { addReply, getTenant, listTenants, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
@@ -761,7 +762,7 @@ export class WaSession {
     const { jid, replyJid, phoneDigits, owner } = p;
     const text = p.texts.join("\n");
     const who = phoneDigits || jid.split("@")[0];
-    const gateReason = this.gateReason({ jid, replyJid, phoneDigits }) || this.rateReason(convKey);
+    const gateReason = blockReason(this.tenant) || this.gateReason({ jid, replyJid, phoneDigits }) || this.rateReason(convKey);
     if (gateReason) {
       console.log(`[${this.id}] לא עונה: ${gateReason}`);
       this.trackLead(replyJid, who, { status: "skipped", reason: gateReason });
@@ -796,6 +797,7 @@ export class WaSession {
     await sock.sendPresenceUpdate("paused", replyJid);
     await this.safeSend(replyJid, jid, { text: out.reply });
     this.state.handled++;
+    addReply(this.id);
     this.brain.countHandled();
     const nowT = Date.now();
     this.hourly.push(nowT);

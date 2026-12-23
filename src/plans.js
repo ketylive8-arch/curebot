@@ -2,6 +2,7 @@
 //  מסלולי המנוי (מחירים לפני מע"מ, לחודש). בתקופת הטסט — 0 ₪ (בלי סליקה).
 //  כשתהיה סליקה: מוסיפים לכל מסלול payLink, והוא יופיע ליד המסלול.
 // ============================================================
+import { BOT_PLAN } from "./billing.js";
 export const PLANS = [
   { id: "start", name: "התחלה", price: 290, leads: 150, features: ["150 לידים בחודש", "תחום אחד ואזור אחד", "לידים עם טלפון או מייל", "ייצוא לאקסל"] },
   { id: "growth", name: "צמיחה", price: 590, leads: 400, features: ["400 לידים בחודש", "עד 3 תחומים", "פנייה אוטומטית ללידים במייל", "דוח שבועי"] },
@@ -9,4 +10,4 @@ export const PLANS = [
   { id: "business", name: "ביזנס", price: 1690, leads: 1500, features: ["1,500 לידים בחודש", "כל מה שבמקצועי", "שני מספרי וואטסאפ", "חיבור ל-CRM", "ליווי אישי פעם בחודש"] }
 ];
 export const TRIAL = process.env.PLANS_TRIAL !== "0"; // טסט: בלי תשלום
-export const planOf = (id) => PLANS.find(p => p.id === id) || null;
+export const planOf = (id) => id === BOT_PLAN.id ? BOT_PLAN : PLANS.find(p => p.id === id) || null;

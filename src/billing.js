@@ -1,0 +1,39 @@
+// מנוי הבוט: 4 ימי ניסיון, ואז תשלום חודשי. חל רק על חיבורים עם billing (נרשמים במסלול "bot") —
+// חיבורים קיימים לא מושפעים.
+export const TRIAL_DAYS = 4;
+export const TRIAL_REPLIES = 100;
+export const MONTH_REPLIES = 1500;
+export const PAID_DAYS = 30;
+export const PRICE_USD = 80;
+export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
+export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
+export const BOT_PLAN = {
+  id: "bot", name: "בוט לוואטסאפ", price: 267, leads: 0,
+  features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_USD}$ (כ-267 ₪) לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
+};
+const DAY = 24 * 3600 * 1000;
+export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUntil: 0 });
+
+export function billingState(t, now = Date.now()) {
+  const b = t?.billing;
+  if (!b) return null; // לא במנוי — בלי הגבלה
+  const paid = b.paidUntil > 0;
+  const until = paid ? b.paidUntil : b.since + TRIAL_DAYS * DAY;
+  const limit = paid ? MONTH_REPLIES : TRIAL_REPLIES;
+  const state = now >= until ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
+  return { state, paid, until, used: b.used, limit, open: state === "trial" || state === "active" };
+}
+export const blockReason = (t, now) => {
+  const s = billingState(t, now);
+  if (!s || s.open) return "";
+  return s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
+};
+
+/** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
+export function reminderDue(t, now = Date.now()) {
+  const b = t?.billing;
+  if (!b || b.paidUntil || b.reminded || t.approved === false) return false;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
+  return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
+}
+export const reminderText = (t) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: 80$ (כ-267 ₪) לחודש בתוספת מע״מ, בלי התחייבות.\n${PAYMENT_URL || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;

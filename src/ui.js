@@ -346,7 +346,7 @@ function renderJoin() {
         '<div class="field"><label for="jr">באיזה אזור? (לא חובה)<span class="hint">למשל: חיפה והקריות, מרכז, כל הארץ.</span></label><input id="jr" type="text" maxlength="120"></div>' +
         '<div class="field"><label for="ja">במה העסק עוסק? (לא חובה, אפשר גם אחר כך)<span class="hint">משפט-שניים: מה אתם מציעים ולמי. מזה הבוט לומד לענות.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
         '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
-        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות.</span></label>' +
+        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות. ואני מאשר/ת לקבל הודעות בוואטסאפ על החשבון ועל סיום תקופת הניסיון.</span></label>' +
         "</div>" +
         '<div class="stepnav"><button class="btn btn-ghost" type="button" id="jback">חזרה</button><button class="btn btn-primary" type="button" id="jnext">המשך</button><button class="btn btn-primary" type="submit" id="jsend">הרשמה</button></div>' +
         '<div class="err" id="jerr" role="alert"></div>' +
@@ -356,6 +356,14 @@ function renderJoin() {
   const f = document.getElementById("jf");
   let step = 0;
   const NEED = [["jb", "jn", "jp", "je"], [], ["jy", "js"]];
+  const botOnly = () => (f.querySelector("input[name=plan]:checked") || {}).value === "bot";
+  const leadUi = () => {
+    const bot = botOnly();
+    document.querySelectorAll("#prog li")[2].textContent = bot ? "על העסק" : "לקוחות ותשובות";
+    ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
+    f.querySelector('[data-step="2"] h2').textContent = bot ? "על העסק שלכם" : "אילו לידים אתם רוצים?";
+    NEED[2] = bot ? ["jy"] : ["jy", "js"];
+  };
   const showStep = (n) => {
     step = n;
     f.querySelectorAll("[data-step]").forEach(d => d.hidden = +d.dataset.step !== n);
@@ -373,7 +381,7 @@ function renderJoin() {
     showStep(step + 1);
     const first = f.querySelector('[data-step="' + step + '"] input'); if (first) first.focus();
   };
-  f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; });
+  f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; leadUi(); });
   document.getElementById("jnext").onclick = next;
   document.getElementById("jback").onclick = () => showStep(step - 1);
   showStep(0);
@@ -382,9 +390,15 @@ function renderJoin() {
   api("/api/plans").then(r => {
     document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
       (r.trial ? '<div class="trial">תקופת ניסיון: כרגע ההצטרפות ללא תשלום.</div>' : "") +
-      r.plans.map(p => '<label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre ? " checked" : "") + '>' +
+      r.plans.map(p => '<label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre || r.plans.length === 1 ? " checked" : "") + '>' +
         "<b>" + esc(p.name) + '</b><span class="price">' + p.price.toLocaleString("he-IL") + ' ₪ <small>לחודש, לפני מע״מ</small></span>' +
         "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>").join("");
+    leadUi();
+    if (botOnly()) {
+      document.querySelector("#jf").closest(".login").querySelector("h1").textContent = "בוט שעונה ללקוחות שלכם בוואטסאפ";
+      document.querySelector("#jf").closest(".login").querySelector(".lead").textContent = "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ.";
+      document.getElementById("je").closest(".field").querySelector(".hint").textContent = "לשם נחזור אליכם.";
+    }
   }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -397,7 +411,7 @@ function renderJoin() {
       const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), website: v("jw"), terms: document.getElementById("jt").checked } });
       main.innerHTML = '<div class="login" style="max-width:560px;margin-inline:auto"><div class="card">' +
         "<h1>נרשמת בהצלחה</h1>" +
-        '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
+        '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ' + (r.tenant.plan?.id === "bot" ? "ברגע שיאושר מתחילים 4 ימי הניסיון ואפשר לחבר את הוואטסאפ." : 'ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.') + '</p>' +
         secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.") +
         '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">המשך למילוי פרטי העסק</button></div>' +
         "</div></div>";
@@ -426,7 +440,7 @@ async function renderHome() {
     '<div class="list" id="list">' +
       (tenants.length ? tenants.map(t =>
         '<button class="conn ' + tone(t) + '" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
-        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
+        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.billing ? " · " + (t.billing.paidUntil > Date.now() ? "משלם עד " + new Date(t.billing.paidUntil).toLocaleDateString("he-IL") : "ניסיון מ-" + new Date(t.billing.since).toLocaleDateString("he-IL")) : "") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
         (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
       : '<div class="card muted center">עוד אין חיבורים.</div>') +
     "</div>";
@@ -610,10 +624,33 @@ async function renderConn(id) {
     }
   }
 
+  async function renderSubscription(t) {
+    const el = document.getElementById("planInfo");
+    document.querySelector("#planBox h2").textContent = "המנוי שלך";
+    if (t.approved === false) { el.innerHTML = '<p class="muted" style="margin:0">תקופת הניסיון מתחילה אחרי אישור החשבון.</p>'; return; }
+    let r; try { r = await api("/api/billing/" + encodeURIComponent(id)); } catch (e) { el.textContent = e.message; return; }
+    const b = r.billing;
+    if (!b) { el.textContent = ""; return; }
+    const date = new Date(b.until).toLocaleDateString("he-IL");
+    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע" }[b.state];
+    el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
+      '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + " מתוך " + b.limit.toLocaleString("he-IL") + " תשובות</p>" +
+      (b.state === "active" ? "" : r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום: 80$ לחודש בתוספת מע״מ</a>' : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (isAdmin ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
+    const pb = document.getElementById("paidBtn");
+    if (pb) pb.onclick = async () => {
+      if (!confirm("לאשר שהתשלום נכנס?")) return;
+      pb.disabled = true;
+      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/paid", { method: "POST", body: {} }); say("המנוי הופעל"); renderSubscription(x.tenant); }
+      catch (e) { say(e.message); pb.disabled = false; }
+    };
+  }
+
   function renderPlan(t, leads) {
     const box = document.getElementById("planBox");
     if (!t.plan) { box.hidden = true; return; }
     box.hidden = false;
+    if (t.plan.id === "bot") { document.getElementById("view-home").prepend(box); return renderSubscription(t); }
     const tg = t.target || {};
     let h = '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · עד " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" + (t.plan.trial ? ' · <span class="pill ok"><i aria-hidden="true"></i>תקופת ניסיון, ללא תשלום</span>' : "") + "</p>" +
       (tg.sectors?.length ? '<p style="margin:0 0 12px">לידים מתחומים: ' + esc(tg.sectors.join(", ")) + (tg.regions ? " · אזור: " + esc(tg.regions) : "") + "</p>" : "");

@@ -6,11 +6,13 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, PAYMENT_URL, reminderDue, reminderText } from "./billing.js";
+import { landing, privacy } from "./landing.js";
 import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude } from "./claude.js";
@@ -56,7 +58,9 @@ console.log = (...a) => {
 };
 
 const PORT = process.env.PORT || 3000;
-const MAX_TENANTS = Number(process.env.MAX_TENANTS || 6); // כל חיבור צורך זיכרון; 512MB ≈ עד 6
+// כל חיבור צורך זיכרון, לכן התקרה נגזרת מזיכרון השרת: 512MB ≈ עד 6, ‏2GB ≈ עד 60. שדרוג השרת מעלה אותה לבד.
+const memLimit = (() => { try { return Number(fs.readFileSync("/sys/fs/cgroup/memory.max", "utf8")) || 0; } catch { return 0; } })();
+const MAX_TENANTS = Number(process.env.MAX_TENANTS || (memLimit >= 1.9e9 ? 60 : 6));
 const ID_RE = /^[a-f0-9]{10}$/;
 
 const app = express();
@@ -109,6 +113,11 @@ app.get("/", (req, res) => {
 // קישור הרשמה אחד לכל עסק: נרשמים, ממלאים את פרטי העסק, וקטי מאשרת.
 app.get("/join", (req, res) => sendPage(req, res, "", "join"));
 
+// דף נחיתה ציבורי ומדיניות פרטיות.
+const sendHtml = (res, html) => { res.set("Cache-Control", "no-store"); res.type("html").send(html); };
+app.get("/start", (_req, res) => sendHtml(res, landing({ nonce: res.locals.nonce })));
+app.get("/privacy", (_req, res) => sendHtml(res, privacy({ nonce: res.locals.nonce })));
+
 app.get("/u/:id", (req, res) => {
   const id = String(req.params.id);
   // קישור כניסה ישיר: /u/<id>?c=<קוד> — נכנסים ומנקים את הקוד מהכתובת.
@@ -141,7 +150,7 @@ async function tellKety(text) {
 
 // הרשמה עצמית: מגבלה של 3 הרשמות לשעה לכל כתובת IP, ועד 20 חשבונות שממתינים לאישור בבת אחת.
 const signups = new Map();
-const MAX_PENDING = Number(process.env.MAX_PENDING || 20);
+const MAX_PENDING = Number(process.env.MAX_PENDING || 100);
 app.post("/api/signup", async (req, res) => {
   const ip = ipOf(req), now = Date.now();
   const rec = signups.get(ip);
@@ -158,7 +167,7 @@ app.post("/api/signup", async (req, res) => {
   const plan = planOf(String(b.plan || ""));
   if (!plan) return res.status(400).json({ error: "בחרו מסלול" });
   const sectors = String(b.sectors || "").split(/[,،\n]+/).map(x => x.trim()).filter(Boolean);
-  if (!sectors.length) return res.status(400).json({ error: "כתבו מאיזה תחום אתם רוצים לקוחות" });
+  if (!sectors.length && plan.id !== BOT_PLAN.id) return res.status(400).json({ error: "כתבו מאיזה תחום אתם רוצים לקוחות" });
   const regions = String(b.regions || "").trim();
   const businessType = String(b.businessType || "").trim();
   if (businessType.length < 2) return res.status(400).json({ error: "כתבו מה התחום של העסק שלכם" });
@@ -166,7 +175,8 @@ app.post("/api/signup", async (req, res) => {
   if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום. אפשר להיכנס עם הקוד שקיבלתם." });
   if (listTenants().filter(t => t.approved === false).length >= MAX_PENDING) return res.status(503).json({ error: "ההרשמה סגורה זמנית. נסו שוב מחר." });
   signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
-  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || ""), plan, target: { sectors, regions, businessType } });
+  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || ""), plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
+  if (plan.id === BOT_PLAN.id) updateTenant(tenant.id, { profile: { businessType } });
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
   tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name} (מסלול ${plan.name}).\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
@@ -174,7 +184,7 @@ app.post("/api/signup", async (req, res) => {
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });
 
-app.get("/api/plans", (_req, res) => res.json({ plans: PLANS, trial: TRIAL }));
+app.get("/api/plans", (_req, res) => res.json(SINGLE_PLAN ? { plans: [BOT_PLAN], trial: false } : { plans: PLANS, trial: TRIAL }));
 
 app.post("/api/logout", (_req, res) => { clearSession(res); res.json({ ok: true }); });
 
@@ -209,6 +219,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   if (isApproved(t)) return res.json({ tenant: publicTenant(t) });
   if (approvedCount() >= MAX_TENANTS) return res.status(400).json({ error: `אפשר עד ${MAX_TENANTS} חיבורים פעילים בשרת הנוכחי.` });
   approveTenant(t.id);
+  if (t.plan?.id === BOT_PLAN.id) startBilling(t.id);
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   await openLeadsAccount(t);
@@ -217,7 +228,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
 
 // פתיחת חשבון במערכת הלידים לעסק שאושר (פעם אחת; אפשר לנסות שוב אם נכשל).
 async function openLeadsAccount(t) {
-  if (!t.plan || !t.contact?.email || (t.b2b && !t.b2b.error)) return;
+  if (!t.plan || t.plan.id === BOT_PLAN.id || !t.contact?.email || (t.b2b && !t.b2b.error)) return;
   try {
     const info = await provisionB2B({ name: t.contact.name || t.name, email: t.contact.email, businessName: t.name, businessType: t.target?.businessType || t.name, sectors: t.target?.sectors || [], regions: t.target?.regions || "", planName: t.plan.name, leads: t.plan.leads });
     setB2B(t.id, { ...info, error: "" });
@@ -227,6 +238,26 @@ async function openLeadsAccount(t) {
     console.error(`[b2b] פתיחת חשבון לחיבור ${t.id} נכשלה:`, e.message);
   }
 }
+// תזכורת ביום השלישי לניסיון, מהמספר של קטי.
+async function sendTrialReminders() {
+  for (const t of listTenants().filter(x => reminderDue(x))) {
+    const s = listTenants().filter(x => x.adminOwned).map(x => getSession(x.id)).find(x => x?.sock && x.state.status === "connected");
+    if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
+    try {
+      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t) });
+      markReminded(t.id);
+      tellKety(`תזכורת נשלחה: ${t.name}. הניסיון מסתיים מחר.`);
+    } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
+  }
+}
+setInterval(() => sendTrialReminders().catch(e => console.error("[billing]", e.message)), 30 * 60 * 1000).unref();
+
+// קטי מסמנת שהתשלום של העסק נכנס.
+app.post("/api/tenants/:id/paid", requireAdmin, (req, res) => {
+  const tenant = markPaid(req.params.id);
+  if (!tenant) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
+  res.json({ tenant });
+});
 app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
@@ -235,6 +266,7 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
   res.json({ tenant: publicTenant(getTenant(t.id)) });
 });
 
+app.get("/api/billing/:id", requireTenantAccess, (req, res) => res.json({ billing: billingState(getTenant(req.params.id)), payUrl: PAYMENT_URL }));
 app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
