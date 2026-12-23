@@ -1,5 +1,6 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש — בלי AI ובלי עלות.
 import { AVATARS } from "./avatars.js";
+import { SMI_SVG, SMI_CSS } from "./smi.js";
 // הדמות של כל עסק לדוגמה, ושם ברירת מחדל שהמבקר יכול להחליף.
 const LOOK = { clinic: ["wellness", "נועה"], hair: ["beauty", "מאיה"], nails: ["shop", "ליה"] };
 const DEMOS = {
@@ -60,15 +61,17 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
 details{border-bottom:1px solid #CFE5EE;padding:14px 0}summary{cursor:pointer;font-weight:500}
 footer{margin-top:56px;padding:28px 0;background:var(--mist);font-size:15px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding-block:32px}.steps{grid-template-columns:1fr}}
+${SMI_CSS}
 </style></head><body>
-<header><div class="w"><bdi>SEGEV MARKETING</bdi></div></header>
+<header><div class="w"><bdi>SMI · SEGEV MARKETING</bdi></div></header>
 ${body}
 <footer><div class="w"><bdi>SEGEV MARKETING</bdi> · <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a> · <a href="/privacy">פרטיות</a> · <a href="/">כניסה ללקוחות</a></div></footer>
 </body></html>`;
 
 export function landing({ nonce }) {
-  return shell("SEGEV MARKETING · עוזרת דיגיטלית לוואטסאפ", nonce, `<main class="w">
+  return shell("SMI מבית SEGEV MARKETING · מענה בוואטסאפ", nonce, `<main class="w">
 <section class="hero"><div>
+<div class="meet"><button type="button" class="smi" id="smi" aria-label="סמי, לחצו כדי שיגיד שלום">${SMI_SVG}</button><p id="smisay" aria-live="polite">היי, אני <bdi>SMI</bdi>, קוראים לי סמי. לחצו עליי.</p></div>
 <h1>הידיים תפוסות. הלקוחה כבר קיבלה תשובה.</h1>
 <p>העוזרת הדיגיטלית של העסק עונה בוואטסאפ, גם בערב ובסוף השבוע, שולחת קישור לקביעת תור ומעבירה אליכם את מי שצריכה אתכם.</p>
 <p><a class="cta" href="/join?plan=bot">לנסות 4 ימים על העסק שלי</a></p>
@@ -104,6 +107,12 @@ d.chats.slice(1).forEach(([q,a])=>{const b=document.createElement("button");b.ty
 Object.keys(D).forEach(k=>{const b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=D[k].label;b.onclick=()=>show(k);$("tabs").appendChild(b);});
 Object.keys(AV).forEach(k=>{const b=document.createElement("button");b.type="button";b.dataset.k=k;b.title=AV[k][0];b.setAttribute("aria-label",AV[k][0]);const i=document.createElement("img");i.src=AV[k][1];i.alt="";b.appendChild(i);b.onclick=()=>pick(k);$("faces").appendChild(b);});
 $("nm").addEventListener("input",hello);
+const SAY=["אני עונה בוואטסאפ גם כשאתם עסוקים.","אני שולח ללקוחה את הקישור לקביעת תור.","מי שצריכה אתכם, אני מעביר אליכם.","רוצים לנסות אותי 4 ימים?"];
+let n=0;const smi=$("smi");
+function act(){smi.classList.remove("wave","talk");void smi.offsetWidth;smi.classList.add("wave","talk");}
+smi.onclick=()=>{$("smisay").textContent=SAY[n++%SAY.length];act();};
+addEventListener("pointermove",e=>{const r=smi.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(7,l/40);smi.querySelectorAll(".pupil").forEach(p=>p.style.transform="translate("+(dx/l*m)+"px,"+(dy/l*m)+"px)");});
+setTimeout(act,900);
 show("clinic");
 </script>`);
 }
@@ -115,6 +124,7 @@ export function privacy({ nonce }) {
 <li>הבוט משתמש בהודעות של הלקוחות כדי לענות. שיחות לא נשמרות בשרת מעבר ל-48 שעות.</li>
 <li>כדי לנסח תשובה, ההודעה נשלחת לספק בינה מלאכותית (Anthropic, ולעיתים OpenAI).</li>
 <li>קוד הכניסה נשמר מוצפן. חיבור ל-CRM, אם תחברו, נשמר בשרת לצורך העבודה מולו.</li>
+<li>כדי לא לענות לאנשי הקשר שלכם, נשמרת בשרת רשימת המספרים השמורים בטלפון. נשמרות גם טביעות של הודעות אוטומטיות, כדי לזהות אותן.</li>
 <li>לא מוכרים ולא מעבירים מידע לשיווק.</li>
 <li>אפשר לנתק את הבוט בכל רגע מ"מכשירים מקושרים" בוואטסאפ, ולבקש מחיקה במייל <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a>.</li>
 <li>אף מערכת אינה חסינה מפריצות. אם נדע על אירוע שנוגע למידע שלכם, נעדכן.</li>

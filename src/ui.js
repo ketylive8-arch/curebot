@@ -3,6 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
+import { SMI_URI } from "./smi.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
 
@@ -451,10 +452,11 @@ async function renderHome() {
 }
 
 function curety(text) {
-  return '<div class="curety"><div class="face" role="img" aria-label="הסוכן" style="background-image:url(&quot;' + AVATARS.agent.src + '&quot;)"></div><p><b class="bname">הסוכן של <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
+  return '<div class="curety"><div class="face" role="img" aria-label="הסוכן" style="background-image:url(&quot;' + SMI_SRC + '&quot;)"></div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
+const SMI_SRC = ${JSON.stringify(SMI_URI)};
 ${SUGGEST_SRC}
 // קיורטי היא רק הבוט של קטי: חיבור שלה, בשיטת CureMindset. עסק אחר מקבל אווטאר משלו.
 const isCurety = (t, p) => !!t.adminOwned && p.kind === "curemindset";

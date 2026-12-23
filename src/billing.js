@@ -8,7 +8,7 @@ export const PRICE_USD = 80;
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
-  id: "bot", name: "בוט לוואטסאפ", price: 267, leads: 0,
+  id: "bot", name: "SMI · בוט לוואטסאפ", price: 267, leads: 0,
   features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_USD}$ (כ-267 ₪) לחודש בתוספת מע״מ`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
 const DAY = 24 * 3600 * 1000;
