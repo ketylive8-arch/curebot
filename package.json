@@ -16,7 +16,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@hapi/boom": "10.0.1",
     "@whiskeysockets/baileys": "7.0.1",
-    "express": "4.19.2",
+    "express": "^4.22.3",
     "pino": "9.3.2",
     "qrcode": "1.5.3"
   }
