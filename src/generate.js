@@ -101,7 +101,7 @@ export function templateDraft(p) {
   const common = [
     ["מה אתם עושים?", p.about ? p.about.trim() : TODO("משפט-שניים על העסק")],
     ["מה שעות הפעילות?", p.hours ? `שעות הפעילות: ${p.hours}` : TODO("שעות פעילות")],
-    ["כמה זה עולה?", TODO("מחיר / טווח מחירים — או 'המחיר תלוי ב…, נשמח לתת הצעה'")]
+    ["כמה זה עולה?", p.services && /\d/.test(p.services) ? p.services : TODO("מחיר / טווח מחירים — או 'המחיר תלוי ב…, נשמח לתת הצעה'")]
   ];
   if (p.address) common.push(["איפה אתם נמצאים?", `אנחנו ב${p.address}`]);
   if (p.bookingLink) common.push(["איך קובעים?", `אפשר לקבוע כאן, בכמה לחיצות: ${p.bookingLink}`]);
@@ -129,7 +129,7 @@ const AI_SYSTEM = `את/ה כותב/ת תשובות מוכנות לבוט ווא
 export async function generateDraft(p) {
   if (aiState().mode !== "texts") {
     const info = [
-      `שם העסק: ${p.businessName || "-"}`, `סוג העסק: ${p.businessType || "-"}`, `על העסק: ${p.about || "-"}`,
+      `שם העסק: ${p.businessName || "-"}`, `סוג העסק: ${p.businessType || "-"}`, `על העסק: ${p.about || "-"}`, `מוצרים, שירותים ומחירים: ${p.services || "-"}`, `קהל יעד: ${p.audience || "-"}`, `אסור לומר: ${p.avoid || "-"}`,
       `שעות: ${p.hours || "-"}`, `כתובת: ${p.address || "-"}`, `קישור לקביעה: ${p.bookingLink || "-"}`, `אתר: ${p.website || "-"}`
     ].join("\n");
     try {

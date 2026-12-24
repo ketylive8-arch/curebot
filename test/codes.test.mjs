@@ -1,0 +1,17 @@
+import { mayIssue, issue, redeem, revoke } from "../src/codes.js";
+import { sanitizeProfile, businessPrompt, businessReply } from "../src/business.js";
+let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
+const now = 1e12, who = { role: "tenant", t: "a" };
+const c = issue("1", "x", who, now), wrong = c === "123456" ? "654321" : "123456";
+ok(/^\d{6}$/.test(c) && !redeem("2", c, now) && !redeem("1", wrong, now), "wrong phone or code is refused");
+ok(redeem("1", c, now) === who && !redeem("1", c, now), "works once");
+const d = issue("1", "x", who, now); ok(!redeem("1", d, now + 11 * 60000), "expires after 10 minutes");
+const e = issue("3", "y", who, now); for (let i = 0; i < 5; i++) redeem("3", e === "123456" ? "654321" : "123456", now); ok(!redeem("3", e, now), "locked after 5 wrong tries");
+const f = issue("4", "z", who, now); revoke("4"); ok(!redeem("4", f, now), "a code that was not delivered is void");
+ok(!mayIssue("4", "z", now + 1000) && mayIssue("4", "z", now + 61000), "one code a minute");
+for (let i = 0; i < 5; i++) issue("5", "w", who, now); ok(!mayIssue("5", "other", now + 120000) && mayIssue("5", "other", now + 3700000), "five codes an hour per number");
+for (let i = 0; i < 10; i++) issue("n" + i, "q", who, now); ok(!mayIssue("new", "q", now + 120000), "ten codes an hour per network");
+const p = sanitizeProfile({ businessName: "ליה", services: "לק ג׳ל, 140 ₪\nפדיקור, 160 ₪", audience: "נשים", goal: "לקבוע תור", tone: "חם ואישי", avoid: "לא לתת הנחות" });
+const s = businessPrompt(p); ok(["לק ג׳ל, 140 ₪", "קהל יעד: נשים", "המטרה בשיחה: לקבוע תור", "סגנון הכתיבה: חם ואישי", "לא לתת הנחות"].every(x => s.includes(x)), "everything the business wrote reaches the bot");
+ok(businessReply(p, "כמה עולה?", null).reply.includes("140") && businessReply(p, "איזה שירותים יש", null).reply.includes("פדיקור"), "services and prices answered without AI too");
+console.log(fail + " FAIL"); process.exit(fail ? 1 : 0);

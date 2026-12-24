@@ -18,6 +18,7 @@ import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude } from "./claude.js";
 import { sanitizeProfile } from "./business.js";
+import { mayIssue, issue, revoke, redeem } from "./codes.js";
 import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
 import { notifyOwner, ownerJid } from "./notify.js";
@@ -135,11 +136,33 @@ app.post("/api/login", (req, res) => {
   const ip = ipOf(req);
   if (!loginAllowed(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות. נסי שוב בעוד 15 דקות." });
   const tenantId = ID_RE.test(String(req.body?.tenantId || "")) ? req.body.tenantId : undefined;
-  const who = login(req.body?.code, tenantId);
-  if (!who) { loginFailed(ip); return res.status(401).json({ error: "הקוד לא נכון. נסי שוב." }); }
+  const phone = String(req.body?.phone || "");
+  const who = phone ? redeem(intl(phone), req.body?.code) : login(req.body?.code, tenantId);
+  if (!who) { loginFailed(ip); return res.status(401).json({ error: "הקוד לא נכון. בדקו ונסו שוב, או בקשו קוד חדש." }); }
   loginOk(ip);
   setSession(res, who);
   res.json({ ok: true, role: who.role });
+});
+const intl = (phone) => String(phone || "").replace(/\D/g, "").replace(/^0/, "972");
+/** המספרים של המערכת בלבד. אף פעם לא שולחים מהוואטסאפ של לקוח. */
+function systemSession(to) {
+  const on = listTenants().filter(t => t.adminOwned || t.id === process.env.NOTIFY_TENANT || t.ownerNumber === "972542306016")
+    .map(t => getSession(t.id)).filter(s => s?.sock && s.state.status === "connected");
+  return on.find(s => s.state.me !== to) || on[0] || null;
+}
+// קוד כניסה לוואטסאפ: ללקוח שנרשם, ולקטי עצמה (כניסת ניהול).
+app.post("/api/code", async (req, res) => {
+  const ip = ipOf(req), to = intl(req.body?.phone);
+  if (!/^972\d{8,9}$/.test(to)) return res.status(400).json({ error: "המספר לא נראה תקין" });
+  const admin = ownerJid() === `${to}@s.whatsapp.net`, t = findByPhone(to);
+  if (!mayIssue(to, ip)) return res.status(429).json({ error: "כבר שלחנו קוד. אפשר לבקש שוב בעוד דקה, ועד 5 פעמים בשעה." });
+  if (!admin && !t) return res.status(404).json({ error: "המספר הזה עוד לא רשום אצלנו." });
+  const s = systemSession(to);
+  if (!s) return res.status(503).json({ error: "אי אפשר לשלוח קוד כרגע. נסו שוב בעוד כמה דקות, או כתבו אלינו: segevmkg@gmail.com" });
+  const code = issue(to, ip, admin ? { role: "admin" } : { role: "tenant", t: t.id });
+  try { await s.send(`${to}@s.whatsapp.net`, { text: `קוד הכניסה ${admin ? "לאזור הניהול של סמי" : "לאזור הלקוח של סמי"}: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.` }); }
+  catch (e) { revoke(to); console.error("[code] שליחה נכשלה:", e.message); return res.status(502).json({ error: "השליחה לא הצליחה. נסו שוב בעוד דקה." }); }
+  res.json({ ok: true });
 });
 /** הודעה לקטי: ממספר אחר שמחובר, ואם רק המספר שלה מחובר — לצ'אט "אני" שלה. */
 async function tellKety(text) {
@@ -173,11 +196,15 @@ app.post("/api/signup", async (req, res) => {
   const businessType = String(b.businessType || "").trim();
   if (businessType.length < 2) return res.status(400).json({ error: "כתבו מה התחום של העסק שלכם" });
   if (b.terms !== true) return res.status(400).json({ error: "צריך לאשר את תנאי השימוש" });
-  if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום. אפשר להיכנס עם הקוד שקיבלתם." });
+  if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום.", registered: true });
   if (listTenants().filter(t => t.approved === false).length >= MAX_PENDING) return res.status(503).json({ error: "ההרשמה סגורה זמנית. נסו שוב מחר." });
   signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
   const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || ""), plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
-  if (plan.id === BOT_PLAN.id) updateTenant(tenant.id, { profile: { businessType } });
+  if (plan.id === BOT_PLAN.id) {
+    const x = b.profile && typeof b.profile === "object" ? b.profile : {}, profile = { businessType };
+    for (const k of ["services", "audience", "hours", "bookingLink", "goal", "tone", "avoid"]) if (typeof x[k] === "string") profile[k] = x[k];
+    updateTenant(tenant.id, { profile });
+  }
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
   tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name} (מסלול ${plan.name}).\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
@@ -223,6 +250,10 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   if (t.plan?.id === BOT_PLAN.id) startBilling(t.id);
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
+  if (t.plan?.id === BOT_PLAN.id && t.contact) {
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` })
+      .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
+  }
   await openLeadsAccount(t);
   res.json({ tenant: publicTenant(getTenant(t.id)) });
 });

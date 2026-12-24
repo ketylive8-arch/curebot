@@ -33,6 +33,9 @@ export function defaultProfile(kind, name = "") {
     process: "",    // איך נראה התהליך / הפגישה הראשונה
     format: "",     // קליניקה / זום / הגעה ללקוח / משלוחים
     area: "",       // אזור שירות
+    goal: "",       // לאן להוביל את השיחה
+    tone: "",       // סגנון הכתיבה
+    avoid: "",      // מה אסור לומר
     botName: "",    // שם העוזרת/הסוכן שמוצג בלוח הבקרה
     avatar: "",     // מזהה אווטאר מוכן, או תמונה שהעסק העלה; ריק = לפי ההצעה
     faq: []
@@ -45,8 +48,9 @@ export function sanitizeProfile(input, prev) {
   if (!input || typeof input !== "object") return p;
   if (input.kind === "curemindset" || input.kind === "business") p.kind = input.kind;
   for (const k of ["businessName", "businessType", "hours", "address"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.short);
-  for (const k of ["greeting", "handoffText", "audience", "unique", "priceRange", "format", "area"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.mid);
-  for (const k of ["problems", "services", "process"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.long);
+  for (const k of ["greeting", "handoffText", "audience", "unique", "priceRange", "format", "area", "goal", "tone"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.mid);
+  if (input.services !== undefined) p.services = clip(input.services, 4000);
+  for (const k of ["problems", "avoid", "process"]) if (input[k] !== undefined) p[k] = clip(input[k], LIM.long);
   if (input.about !== undefined) p.about = clip(input.about, LIM.long);
   if (input.salesNotes !== undefined) p.salesNotes = clip(input.salesNotes, 2500);
   for (const k of ["bookingLink", "website"]) {
@@ -123,6 +127,7 @@ export function businessReply(p, userText, chat) {
   const f = bestFaq(p.faq, t);
   if (f) return R(join(f.a));
 
+  if ((p.services || p.priceRange) && /כמה|עולה|עולים|מחיר|עלות|שירות|מוצר|מציעים|מוכרים/.test(t)) return R(join([p.services, p.priceRange].filter(Boolean).join("\n")));
   if (p.hours && /שעות|פתוח|פתוחים|סוגרים|סגורים|עד מתי|באיזה ימים|ימי פעילות/.test(t)) return R(join(`שעות הפעילות: ${p.hours}`));
   if (p.address && /איפה|כתובת|מיקום|להגיע|נמצאים/.test(t)) return R(join(`אנחנו נמצאים ב: ${p.address}`));
   if (p.bookingLink && /לקבוע|תור|פגישה|להזמין|הזמנה|פנוי|זמינות/.test(t)) return R(join(`אפשר לקבוע כאן, בכמה לחיצות:\n${p.bookingLink}`));
@@ -145,7 +150,7 @@ export function businessPrompt(p) {
     p.about && `על העסק: ${p.about}`,
     p.audience && `קהל יעד: ${p.audience}`,
     p.problems && `עם מה לקוחות מגיעים: ${p.problems}`,
-    p.services && `שירותים: ${p.services}`,
+    p.services && `מוצרים, שירותים ומחירים:\n${p.services}`,
     p.unique && `מה מייחד את העסק: ${p.unique}`,
     p.process && `איך נראה התהליך: ${p.process}`,
     p.format && `אופן העבודה: ${p.format}`,
@@ -156,8 +161,11 @@ export function businessPrompt(p) {
     p.bookingLink && `קישור לקביעה/הזמנה: ${p.bookingLink} — שולחים אותו רק כשהפונה רוצה לקבוע פגישה / שיחה / ייעוץ / להזמין, או שואל איך קובעים. לא בכל הודעה.`,
     p.website && `אתר: ${p.website}`,
     p.greeting && `הודעת פתיחה מועדפת: ${p.greeting}`,
-    p.faq?.length && "שאלות ותשובות (המידע היחיד שמותר להסתמך עליו):\n" + p.faq.filter(f => !draftLeft(f.a)).map(f => `ש: ${f.q}\nת: ${f.a}`).join("\n"),
+    p.faq?.length && "שאלות ותשובות:\n" + p.faq.filter(f => !draftLeft(f.a)).map(f => `ש: ${f.q}\nת: ${f.a}`).join("\n"),
     p.salesNotes && "\nהנחיות מבעל העסק להובלת השיחה (חשובות, וגוברות על מידע אחר למעלה):\n" + p.salesNotes,
+    p.goal && `המטרה בשיחה: ${p.goal}. להתקדם אליה כשזה מתאים, בלי ללחוץ.`,
+    p.tone && `סגנון הכתיבה: ${p.tone}`,
+    p.avoid && `אסור לומר או להציע (קו אדום של העסק): ${p.avoid}`,
     "",
     "נהל/י שיחה אמיתית וזורמת בשם העסק, כמו אדם חכם, חם ומקצועי בוואטסאפ: להבין מה הפונה צריך, לענות לו, ואם מתאים — להתקדם לפגישה או להזמנה. אין תסריט; כל הודעה נכתבת מחדש לפי מה שנכתב ולפי כל השיחה.",
     "",

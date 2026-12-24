@@ -234,7 +234,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .tester{background:var(--fill);border:0;border-radius:var(--r);padding:16px}
 .tlog:empty{display:none}
 /* הרשמה בשלבים */
-.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
+select{appearance:none;-webkit-appearance:none;background:#fff linear-gradient(45deg,transparent 50%,#1B6F8E 50%) 16px 50%/7px 7px no-repeat;background-image:linear-gradient(45deg,transparent 50%,#1B6F8E 50%),linear-gradient(-45deg,transparent 50%,#1B6F8E 50%)!important;background-position:16px 50%,23px 50%!important;background-size:7px 7px!important;background-repeat:no-repeat!important;padding-left:40px}
+#where{font-size:15px;font-weight:600}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
 .prog li{border-top:4px solid var(--fill-2);padding-top:6px;font-size:14px;font-weight:600;color:var(--muted)}
 .prog li.on{border-color:var(--brand);color:var(--ink)}
 .stepnav{display:flex;gap:10px;margin-top:8px}
@@ -277,7 +279,7 @@ ${SMI_CSS}${PAY_CSS}
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark" aria-label="SEGEV MARKETING, בוטים לוואטסאפ לעסקים"><bdi>SEGEV MARKETING</bdi><small>בוטים לוואטסאפ לעסקים</small></div>
+  <div class="mark" aria-label="SEGEV MARKETING, בוטים לוואטסאפ לעסקים"><bdi>SEGEV MARKETING</bdi><small id="where">בוטים לוואטסאפ לעסקים</small></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
@@ -303,7 +305,7 @@ async function api(path, opts = {}) {
   // כל פעולה שמשנה משהו נשלחת כ-JSON (הגנת CSRF בצד השרת).
   const r = await fetch(path, { method, headers: write ? { "Content-Type": "application/json" } : {}, body: write ? JSON.stringify(opts.body || {}) : undefined, credentials: "same-origin" });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || "משהו השתבש"), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(data.error || "משהו השתבש"), { status: r.status, data });
   return data;
 }
 
@@ -314,37 +316,54 @@ const STATUS = {
   disconnected: ["bad",  "מנותק — מתחבר מחדש"],
   stopped:      ["bad",  "כבוי"]
 };
+const where = (t) => { document.getElementById("where").textContent = t; };
 const pill = (s) => { const [c, t] = STATUS[s] || ["", s || "—"]; return '<span class="pill ' + c + '"><i aria-hidden="true"></i>' + t + "</span>"; };
 
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
 function focusMain() { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 
 // ── כניסה ──
-function renderLogin(msg = "") {
-  stop(); logoutBtn.hidden = true;
+function renderLogin(msg = "", tel = "") {
+  stop(); logoutBtn.hidden = true; where("בוטים לוואטסאפ לעסקים");
   main.innerHTML =
     '<div class="login center">' +
       "<h1>כניסה</h1>" +
-      '<p class="lead" style="margin-inline:auto">' + (TENANT_HINT ? "הזיני את קוד הגישה בן 6 הספרות שקיבלת." : "הזיני את קוד הגישה שלך.") + "</p>" +
+      '<p class="lead" id="lead" style="margin-inline:auto"></p>' +
       '<form id="lf" class="card" novalidate>' +
-        '<div class="field"><label for="code">קוד גישה</label>' +
-        '<input id="code" class="code-input" type="password" autocomplete="one-time-code" ' + (TENANT_HINT ? 'inputmode="numeric" maxlength="6"' : "") + ' required></div>' +
-        '<button class="btn btn-primary" style="width:100%" type="submit">כניסה</button>' +
+        '<div class="field" id="telBox"><label for="tel">מספר הוואטסאפ שלכם</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="' + esc(tel) + '"></div>' +
+        '<div class="field" id="codeBox"><label for="code">הקוד</label><input id="code" class="code-input" autocomplete="one-time-code"></div>' +
+        '<button class="btn btn-primary" style="width:100%" type="submit"></button>' +
         '<div class="err" id="err" role="alert">' + esc(msg) + "</div>" +
+        '<button class="btn btn-link" type="button" id="swap"></button>' +
       "</form>" +
-      '<p class="muted" style="margin-top:20px">עסק חדש? <a href="/join">להרשמה</a></p>' +
+      '<p class="muted" style="margin-top:20px">עוד לא נרשמתם? <a href="/join?plan=bot">להרשמה</a></p>' +
     "</div>";
-  const f = document.getElementById("lf"), code = document.getElementById("code");
-  code.focus();
-  f.onsubmit = async (e) => {
+  const el = (i) => document.getElementById(i), btn = el("lf").querySelector("[type=submit]"), code = el("code"), telIn = el("tel");
+  let mode = ""; // tel: מבקשים קוד · sent: הקוד נשלח לוואטסאפ · own: קוד קבוע
+  const go = (m) => {
+    mode = m; el("telBox").hidden = m !== "tel"; el("codeBox").hidden = m === "tel";
+    el("lead").textContent = { tel: "כותבים את המספר שאיתו נרשמתם, ונשלח אליו קוד כניסה בוואטסאפ.", sent: "שלחנו קוד בן 6 ספרות לוואטסאפ של " + telIn.value + ". הוא תקף ל-10 דקות.", own: "כותבים את קוד הגישה שקיבלתם בהרשמה." }[m];
+    btn.textContent = m === "tel" ? "שלחו לי קוד בוואטסאפ" : "כניסה";
+    el("swap").textContent = m === "tel" ? "כבר יש לי קוד" : m === "sent" ? "לא הגיע? לשלוח שוב" : "אין לי קוד, שלחו לי בוואטסאפ";
+    code.type = m === "own" ? "password" : "text"; code.inputMode = m === "sent" ? "numeric" : ""; code.value = "";
+    (m === "tel" ? telIn : code).focus();
+  };
+  go(TENANT_HINT && !tel ? "own" : "tel");
+  el("swap").onclick = () => { el("err").textContent = ""; go(mode === "tel" ? "own" : "tel"); };
+  el("lf").onsubmit = async (e) => {
     e.preventDefault();
-    const btn = f.querySelector("button"); btn.disabled = true;
-    try { await api("/api/login", { method: "POST", body: { code: code.value, tenantId: TENANT_HINT } }); await boot(); }
-    catch (er) { document.getElementById("err").textContent = er.message; code.select(); }
+    btn.disabled = true; el("err").textContent = "";
+    try {
+      if (mode === "tel") { await api("/api/code", { method: "POST", body: { phone: telIn.value } }); go("sent"); say("הקוד נשלח לוואטסאפ"); }
+      else { await api("/api/login", { method: "POST", body: mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); if (MODE === "join") history.replaceState(null, "", "/"); await boot(); }
+    } catch (er) { el("err").textContent = er.message; (mode === "tel" ? telIn : code).select(); }
     finally { btn.disabled = false; }
   };
 }
 
+const GOALS = ["לקבוע תור או פגישה", "למכור או לקבל הזמנה", "לקבל פרטים של הלקוח ולהעביר אליי", "לענות על שאלות בלבד"];
+const TONES = ["חם ואישי", "קצר וענייני", "רשמי ומקצועי"];
+const pick = (i, list, cur) => '<select id="' + i + '">' + [...new Set([...list, ...(cur ? [cur] : [])])].map(x => '<option' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select>";
 // ── הרשמה: קישור אחד לכל עסק ──
 function renderJoin() {
   stop(); logoutBtn.hidden = true;
@@ -353,7 +372,7 @@ function renderJoin() {
       '<h1 class="center">לקוחות חדשים לעסק שלך, כל יום</h1>' +
       '<p class="lead center" style="margin-inline:auto">בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.</p>' +
       '<form id="jf" class="card" novalidate>' +
-        '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>לקוחות ותשובות</li></ol>' +
+        '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>מה אתם מציעים</li><li>איך לענות</li></ol>' +
         '<div data-step="0">' +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
         '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
@@ -364,13 +383,22 @@ function renderJoin() {
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
         "</div>" +
         '<div data-step="2">' +
-        '<h2 style="margin:8px 0 12px">אילו לידים אתם רוצים?</h2>' +
-        '<div class="field"><label for="jy">התחום של העסק שלכם<span class="hint">למשל: משרד פרסום, רואה חשבון, סטודיו לעיצוב.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
+        '<p class="hint" style="margin:0 0 14px">סמי עונה רק לפי מה שתכתבו. אפשר לשנות ולהוסיף הכול אחר כך באזור הלקוח.</p>' +
+        '<div class="field"><label for="jy">התחום של העסק<span class="hint">למשל: משרד פרסום, קוסמטיקה, מספרה.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
+        '<div class="field"><label for="jv">המוצרים והשירותים שלכם<span class="hint">כל אחד בשורה, ועם מחיר אם יש.</span></label><textarea id="jv" rows="5" maxlength="4000" placeholder="טיפול פנים, שעה, 280 ₪&#10;ייעוץ ראשוני, חינם"></textarea></div>' +
+        '<div class="field"><label for="ju">מי הלקוחות שלכם? (לא חובה)<span class="hint">למשל: בעלי עסקים קטנים, נשים בגיל 30 עד 50, הורים לילדים קטנים.</span></label><input id="ju" type="text" maxlength="300"></div>' +
+        '<div class="field"><label for="ja">מה מיוחד בעסק? (לא חובה)<span class="hint">משפט או שניים, כמו שהייתם מספרים ללקוח חדש.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
         '<div class="field"><label for="js">מאיזה תחומים אתם רוצים לקוחות?<span class="hint">אפשר כמה, מופרדים בפסיק. למשל: אופנה, מסעדות, קוסמטיקה.</span></label><input id="js" type="text" maxlength="300" required></div>' +
         '<div class="field"><label for="jr">באיזה אזור? (לא חובה)<span class="hint">למשל: חיפה והקריות, מרכז, כל הארץ.</span></label><input id="jr" type="text" maxlength="120"></div>' +
-        '<div class="field"><label for="ja">במה העסק עוסק? (לא חובה, אפשר גם אחר כך)<span class="hint">משפט-שניים: מה אתם מציעים ולמי. מזה הבוט לומד לענות.</span></label><textarea id="ja" rows="3" maxlength="1500"></textarea></div>' +
+        "</div>" +
+        '<div data-step="3">' +
+        '<div class="field"><label for="jg">מה המטרה של השיחה?</label>' + pick("jg", GOALS, GOALS[0]) + "</div>" +
+        '<div class="field"><label for="jl">קישור לקביעת תור או להזמנה (לא חובה)<span class="hint">סמי ישלח אותו כשלקוח רוצה לקבוע או להזמין.</span></label><input id="jl" type="url" maxlength="300" dir="ltr"></div>' +
+        '<div class="field"><label for="jo">באיזה סגנון לענות?</label>' + pick("jo", TONES, TONES[0]) + "</div>" +
+        '<div class="field"><label for="jx">מה אסור לסמי להגיד? (לא חובה)<span class="hint">למשל: לא להבטיח הנחות, לא לתת מחיר לפני שיחה.</span></label><textarea id="jx" rows="2" maxlength="1200"></textarea></div>' +
+        '<div class="field"><label for="jh">שעות פעילות (לא חובה)</label><input id="jh" type="text" maxlength="80" placeholder="א׳-ה׳ 9:00-18:00"></div>' +
         '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
-        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שהבוט יענה בשם העסק ללקוחות שפונים בוואטסאפ, ושהשיחות לא נשמרות בשרת מעבר ל-48 שעות. ואני מאשר/ת לקבל הודעות בוואטסאפ על החשבון ועל סיום תקופת הניסיון.</span></label>' +
+        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שסמי יענה בשם העסק ללקוחות שכותבים לי בוואטסאפ, ושתשלחו לי בוואטסאפ את קוד הכניסה והודעות על המנוי שלי. <a href="/privacy" target="_blank" rel="noopener">תנאים ופרטיות</a></span></label>' +
         "</div>" +
         '<div class="stepnav"><button class="btn btn-ghost" type="button" id="jback">חזרה</button><button class="btn btn-primary" type="button" id="jnext">המשך</button><button class="btn btn-primary" type="submit" id="jsend">הרשמה</button></div>' +
         '<div class="err" id="jerr" role="alert"></div>' +
@@ -379,22 +407,20 @@ function renderJoin() {
     "</div>";
   const f = document.getElementById("jf");
   let step = 0;
-  const NEED = [["jb", "jn", "jp", "je"], [], ["jy", "js"]];
+  const NEED = [["jb", "jn", "jp", "je"], [], ["jy", "jv", "js"], []];
   const botOnly = () => (f.querySelector("input[name=plan]:checked") || {}).value === "bot";
   const leadUi = () => {
     const bot = botOnly();
-    document.querySelectorAll("#prog li")[2].textContent = bot ? "על העסק" : "לקוחות ותשובות";
     ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
-    f.querySelector('[data-step="2"] h2').textContent = bot ? "על העסק שלכם" : "אילו לידים אתם רוצים?";
-    NEED[2] = bot ? ["jy"] : ["jy", "js"];
+    NEED[2] = bot ? ["jy", "jv"] : ["jy", "jv", "js"];
   };
   const showStep = (n) => {
     step = n;
     f.querySelectorAll("[data-step]").forEach(d => d.hidden = +d.dataset.step !== n);
     document.querySelectorAll("#prog li").forEach((li, i) => { li.className = i <= n ? "on" : ""; if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
     document.getElementById("jback").hidden = n === 0;
-    document.getElementById("jnext").hidden = n === 2;
-    document.getElementById("jsend").hidden = n !== 2;
+    document.getElementById("jnext").hidden = n === 3;
+    document.getElementById("jsend").hidden = n !== 3;
     document.getElementById("jerr").textContent = "";
   };
   const next = () => {
@@ -403,7 +429,7 @@ function renderJoin() {
     if (empty) { err.textContent = "חסר: " + empty.labels[0].firstChild.textContent; empty.focus(); return; }
     if (step === 1 && !f.querySelector("input[name=plan]:checked")) { err.textContent = "בחרו מסלול"; return; }
     showStep(step + 1);
-    const first = f.querySelector('[data-step="' + step + '"] input'); if (first) first.focus();
+    const first = f.querySelector('[data-step="' + step + '"] :is(input,select)'); if (first) first.focus();
   };
   f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; leadUi(); });
   document.getElementById("jnext").onclick = next;
@@ -426,31 +452,40 @@ function renderJoin() {
   }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
   f.onsubmit = async (e) => {
     e.preventDefault();
-    if (step < 2) return next();
+    if (step < 3) return next();
     const btn = f.querySelector("button[type=submit]"), err = document.getElementById("jerr");
     btn.disabled = true; err.textContent = "";
     try {
       const v = (id) => document.getElementById(id).value;
       const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
-      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), website: v("jw"), terms: document.getElementById("jt").checked } });
+      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), terms: document.getElementById("jt").checked } });
       main.innerHTML = '<div class="login" style="max-width:560px;margin-inline:auto"><div class="card">' +
         "<h1>נרשמת בהצלחה</h1>" +
-        '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ' + (r.tenant.plan?.id === "bot" ? "ברגע שיאושר מתחילים 4 ימי הניסיון ואפשר לחבר את הוואטסאפ." : 'ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.') + '</p>' +
-        secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.") +
-        '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">המשך למילוי פרטי העסק</button></div>' +
+        (r.tenant.plan?.id === "bot"
+          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו מאשרים את החשבון ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור הלקוח ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
+          : '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
+            secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.")) +
+        '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור הלקוח שלי</button></div>' +
         "</div></div>";
       wireCopy(main);
       document.getElementById("go").onclick = () => { history.replaceState(null, "", "/"); boot(); };
       say("נרשמת בהצלחה. החשבון ממתין לאישור");
       focusMain();
-    } catch (er) { err.textContent = er.message; }
+    } catch (er) {
+      err.textContent = er.message;
+      if (er.data?.registered) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ghost"; b.style.marginTop = "10px"; b.textContent = "לכניסה עם המספר הזה";
+        b.onclick = () => renderLogin("", document.getElementById("jp").value);
+        err.append(document.createElement("br"), b);
+      }
+    }
     finally { btn.disabled = false; }
   };
 }
 
 // ── מנהלת: כל החיבורים ──
 async function renderHome() {
-  stop(); logoutBtn.hidden = false;
+  where("אזור הניהול"); stop(); logoutBtn.hidden = false;
   const { tenants: all } = await api("/api/tenants");
   const tenants = [...all.filter(t => t.approved === false), ...all.filter(t => t.approved !== false)];
   const tone = (t) => t.approved === false ? "wait" : (STATUS[t.status?.status] || [""])[0];
@@ -549,7 +584,8 @@ function wireCopy(root) {
 async function renderConn(id) {
   stop(); logoutBtn.hidden = false;
   const isAdmin = me.role === "admin";
-  const VIEWS = [["home", "מצב ופניות"], ["bot", "מה הבוט יודע"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
+  where(isAdmin ? "אזור הניהול" : "אזור הלקוח");
+  const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ כל החיבורים</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
@@ -752,12 +788,12 @@ async function renderConn(id) {
     hero.innerHTML = isAdmin
       ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
         '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
-        (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
+        (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b>" + (t.plan.leads ? " · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" : "") + " · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
         (t.target ? '<p style="margin:0 0 6px">רוצים לקוחות מ: ' + esc((t.target.sectors || []).join(", ")) + (t.target.regions ? " · אזור: " + esc(t.target.regions) : "") + "</p>" : "") +
-        '<p class="muted" style="margin:0 0 16px">באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.</p>' +
+        '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור מתחילים 4 ימי הניסיון, והלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
-        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה הבוט יודע״ את פרטי העסק, כדי שהבוט ידע מה לענות.</p></div>';
+        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה סמי יודע על העסק״ את המוצרים, המחירים וההנחיות.</p></div>';
     if (!isAdmin) return;
     document.getElementById("approve").onclick = async (e) => {
       e.target.disabled = true;
@@ -842,6 +878,7 @@ async function renderConn(id) {
       (type === "area"
         ? '<textarea id="b-' + key + '" rows="3" placeholder="' + esc(ph) + '">' + esc(p[key] || "") + "</textarea>"
         : '<input id="b-' + key + '" type="' + type + '" placeholder="' + esc(ph) + '" value="' + esc(p[key] || "") + '">') + "</div>";
+    const H = (x) => '<h3 style="font-size:20px;margin:28px 0 12px">' + x + "</h3>";
     // "בשיטת CureMindset" היא התוכן של קטי, ומוצגת רק בחיבור שלה. לקוח מגדיר רק את העסק שלו.
     const cure = !!t.adminOwned || p.kind === "curemindset";
     const kindNow = () => box.querySelector("input[name=kind]:checked")?.value || "business";
@@ -854,30 +891,38 @@ async function renderConn(id) {
       '<div class="field"><span>האווטאר שלך<span class="hint">אפשר לבחור דמות אחרת או להעלות תמונה.</span></span><div class="avs" id="avs"></div>' +
         '<label class="btn btn-ghost" for="avfile">העלאת תמונה</label><input id="avfile" type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="muted" id="avmsg" role="status"></span></div>' +
       '<div id="bizFields">' +
+        H("מה אתם מציעים") +
         f("businessName", "שם העסק", "", "למשל: סטודיו נועה ליוגה") +
-        f("businessType", "סוג העסק", "", "למשל: סטודיו ליוגה, קוסמטיקאית, עורך דין") +
-        f("about", "במשפט-שניים: מה העסק עושה", "המשפט הראשון מופיע בהודעת הפתיחה.", "שיעורי יוגה לנשים בחיפה, בקבוצות קטנות.", "area") +
+        f("businessType", "התחום", "", "למשל: סטודיו ליוגה, קוסמטיקה, עריכת דין") +
+        f("services", "מוצרים, שירותים ומחירים", "כל אחד בשורה. מכאן סמי עונה על ״מה יש לכם״ ו״כמה עולה״.", "טיפול פנים, שעה, 280 ₪", "area") +
+        f("about", "על העסק במשפט או שניים", "המשפט הראשון מופיע בהודעת הפתיחה.", "שיעורי יוגה לנשים בחיפה, בקבוצות קטנות.", "area") +
+        f("audience", "מי הלקוחות שלכם", "", "למשל: בעלי עסקים קטנים") +
+        H("איך סמי עונה") +
+        '<div class="field"><label for="b-goal">מה המטרה של השיחה</label>' + pick("b-goal", ["", ...GOALS], p.goal || "") + "</div>" +
+        '<div class="field"><label for="b-tone">סגנון הכתיבה</label>' + pick("b-tone", ["", ...TONES], p.tone || "") + "</div>" +
+        f("avoid", "מה אסור לסמי להגיד", "", "למשל: לא להבטיח הנחות", "area") +
+        f("salesNotes", "הנחיות נוספות לשיחה", "מה להדגיש, מה לשאול ולאן להוביל. סמי כותב כל הודעה בעצמו.", "למשל: לשאול קודם מה הלקוח צריך, ואז להציע שיחת התאמה.", "area") +
+        f("greeting", "הודעת פתיחה", "נשלחת בפנייה הראשונה. אפשר להשאיר ריק.", "היי! כאן נועה") +
+        f("handoffText", "מה לענות כשמבקשים לדבר עם אדם", "", "בשמחה, העברתי לנועה והיא תחזור אלייך היום.") +
+        H("פרטים שימושיים") +
         f("hours", "שעות פעילות", "", "א׳-ה׳ 8:00-21:00") +
         f("address", "כתובת", "", "הנביאים 12, חיפה") +
-        f("bookingLink", "קישור לקביעת תור / הזמנה", "", "calendly.com/…", "url") +
+        f("bookingLink", "קישור לקביעת תור או להזמנה", "", "calendly.com/…", "url") +
         f("website", "אתר", "", "www…", "url") +
-        f("greeting", "הודעת פתיחה", "נשלחת בפנייה הראשונה. אפשר להשאיר ריק.", "היי! כאן נועה 👋") +
-        f("handoffText", "מה לענות כשמבקשים לדבר עם אדם", "", "בשמחה, אני מעבירה לנועה והיא תחזור אלייך היום.") +
-        f("salesNotes", "איך להוביל את השיחה (לא חובה)", "מה חשוב להדגיש, מה לא לומר (למשל מחירים), ולאן להוביל. הבוט כותב כל הודעה בעצמו — זו לא תבנית.", "למשל: לא לתת מחירים בצ׳אט, להדגיש שזה עובד 24 שעות, להוביל לשיחת התאמה.", "area") +
         '<h3 style="font-size:17px;margin:24px 0 6px">שאלות שחוזרות על עצמן</h3>' +
-        '<p class="muted" style="margin:0 0 12px;font-size:15px">כתבי שאלה כמו שלקוחות שואלים, ואת התשובה. הבוט מזהה גם ניסוחים דומים.</p>' +
-        '<div class="genbox"><button class="btn btn-gold" type="button" id="genBtn">✨ צרי לי שאלות ותשובות מהתיאור</button>' +
-        '<p class="muted" id="genMsg" role="status" style="margin:8px 0 0;font-size:14px">לפי "מה העסק עושה" וסוג העסק. אחר כך רק עוברים, מתקנים ושומרים.</p></div>' +
+        '<p class="muted" style="margin:0 0 12px;font-size:15px">כותבים שאלה כמו שלקוחות שואלים, ואת התשובה. סמי מזהה גם ניסוחים דומים.</p>' +
+        '<div class="genbox"><button class="btn btn-gold" type="button" id="genBtn">ליצור שאלות ותשובות מהפרטים שכתבתי</button>' +
+        '<p class="muted" id="genMsg" role="status" style="margin:8px 0 0;font-size:14px">לפי מה שכתבתם למעלה. אחר כך רק עוברים, מתקנים ושומרים.</p></div>' +
         '<div id="faqList"></div><button class="btn btn-ghost" type="button" id="faqAdd">＋ שאלה ותשובה</button>' +
       "</div>" +
       '<div class="row" style="margin-top:22px"><button class="btn btn-primary" id="bizSave">שמירה</button><span class="muted" id="bizMsg" role="status"></span></div>' +
-      '<div class="tester"><h3 style="font-size:17px;margin:0 0 6px">בדיקה: מה הבוט יענה?</h3>' +
-        '<p class="muted" style="margin:0 0 12px;font-size:15px">כתבי הודעה כמו לקוח/ה. זה לא נשלח בוואטסאפ, ובודק את מה שכתוב כרגע (גם לפני שמירה).</p>' +
+      '<div class="tester"><h3 style="font-size:17px;margin:0 0 6px">לבדוק מה סמי יענה</h3>' +
+        '<p class="muted" style="margin:0 0 12px;font-size:15px">כותבים הודעה כמו לקוח. זה לא נשלח בוואטסאפ, ובודק את מה שכתוב כרגע, גם לפני שמירה.</p>' +
         '<div id="tlog" class="tlog" aria-live="polite"></div>' +
         '<form id="tf" class="row" novalidate><label class="sr" for="tin">הודעת בדיקה</label><input id="tin" type="text" placeholder="למשל: כמה עולה שיעור ניסיון?" style="flex:1;min-width:200px">' +
         '<button class="btn btn-gold" type="submit">שליחה</button><button class="btn btn-ghost" type="button" id="tnew">שיחה חדשה</button></form></div>';
 
-    const fields = ["botName", "businessName", "businessType", "about", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
+    const fields = ["botName", "businessName", "businessType", "services", "about", "audience", "goal", "tone", "avoid", "hours", "address", "bookingLink", "website", "greeting", "handoffText", "salesNotes"];
     const showFields = () => { document.getElementById("bizFields").hidden = kindNow() === "curemindset"; };
     box.querySelectorAll("input[name=kind]").forEach(r => r.onchange = showFields);
     showFields();
