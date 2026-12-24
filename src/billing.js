@@ -55,4 +55,9 @@ export function reminderDue(t, now = Date.now()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
 }
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payUrl || (BIT_PHONE ? `לתשלום בביט: ${PRICE_GROSS.toFixed(2)} ₪ למספר ${BIT_PHONE}, ובהערה שם העסק. אחרי התשלום לוחצים "שילמתי" באזור הלקוח.` : "לתשלום כתבו אלינו: segevmkg@gmail.com")}`;
+const payLines = (payUrl) => [
+  payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),
+  BIT_PHONE && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_GROSS.toFixed(2)} ₪ למספר ${BIT_PHONE}`,
+  (payUrl === PAYMENT_URL && (payUrl || BIT_PHONE)) && 'בהערה כותבים את שם העסק, ואחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
+].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payLines(payUrl)}`;
