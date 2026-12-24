@@ -18,13 +18,13 @@ export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bi
 const WITH = { card: "באשראי, בהוראת קבע חודשית,", bit: "בביט", paypal: "ב-PayPal" };
 
 export const PAY_CSS = `
-.pays{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 18px}
-.pays .pay{appearance:none;display:flex;align-items:center;justify-content:center;width:128px;height:76px;padding:0;border:0;border-radius:20px;cursor:pointer;text-decoration:none;font:700 30px/1 "Google Sans",Heebo,Arial,sans-serif;letter-spacing:-.02em;transition:transform .12s,box-shadow .12s}
+.pays{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 18px}
+.pays .pay{appearance:none;display:flex;align-items:center;justify-content:center;flex:1 1 88px;max-width:128px;height:76px;padding:0;border:0;border-radius:20px;cursor:pointer;text-decoration:none;font:700 30px/1 "Google Sans",Heebo,Arial,sans-serif;letter-spacing:-.02em;transition:transform .12s,box-shadow .12s}
 .pays .pay.card{flex-direction:column;gap:7px;font-size:18px;font-weight:500;letter-spacing:0;color:#fff;background:linear-gradient(#4A9CBE,#2B7595);box-shadow:0 7px 0 #1B5169,0 14px 20px rgba(27,81,105,.3)}
 .pays .pay.card:active,.pays .pay.card[aria-expanded=true]{transform:translateY(5px);box-shadow:0 2px 0 #1B5169}
 .pays .pay i{font-style:normal}
 .pays .pay.bit{color:#3DF0FA;background:linear-gradient(#0B5560,#00343A);box-shadow:0 7px 0 #001B1F,0 14px 20px rgba(0,40,46,.35)}
-.pays .pay.paypal{color:#003087;font-size:25px;background:linear-gradient(#fff,#DCEBFA);box-shadow:0 7px 0 #8FB4DA,0 14px 20px rgba(0,48,135,.22)}
+.pays .pay.paypal{color:#003087;font-size:23px;background:linear-gradient(#fff,#DCEBFA);box-shadow:0 7px 0 #8FB4DA,0 14px 20px rgba(0,48,135,.22)}
 .pays .pay.paypal i{color:#0070BA}
 .pays .pay:hover{transform:translateY(-3px)}
 .pays .pay.bit:active,.pays .pay.bit[aria-expanded=true]{transform:translateY(5px);box-shadow:0 2px 0 #001B1F}
