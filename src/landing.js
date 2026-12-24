@@ -1,6 +1,7 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש — בלי AI ובלי עלות.
 import { AVATARS } from "./avatars.js";
 import { SMI_SVG, SMI_CSS } from "./smi.js";
+import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
 // הדמות של כל עסק לדוגמה, ושם ברירת מחדל שהמבקר יכול להחליף.
 const LOOK = { clinic: ["wellness", "נועה"], hair: ["beauty", "מאיה"], nails: ["shop", "ליה"] };
 const DEMOS = {
@@ -63,7 +64,17 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
 details{border-bottom:1px solid #CFE5EE;padding:14px 0}summary{cursor:pointer;font-weight:500}
 footer{margin-top:56px;padding:28px 0;background:var(--mist);font-size:15px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding-block:32px}.pains{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
-${SMI_CSS}
+/* כפתורים בתלת מימד: שפה תחתונה כהה, ובלחיצה הכפתור שוקע */
+.cta{background:linear-gradient(#2590B4,#17708F);box-shadow:0 6px 0 #0D4A61,0 12px 20px rgba(15,42,58,.25);transition:transform .1s,box-shadow .1s}
+.cta:hover{background:linear-gradient(#1F82A3,#146480)}
+.cta:active{transform:translateY(5px);box-shadow:0 1px 0 #0D4A61}
+.price .cta{background:linear-gradient(#F0CB6B,#D4A73C);box-shadow:0 6px 0 #8E6A18,0 12px 20px rgba(0,0,0,.3)}.price .cta:active{box-shadow:0 1px 0 #8E6A18}
+.cta.alt{background:linear-gradient(#fff,#E8F3F8);box-shadow:0 6px 0 #9CC3D3,0 12px 20px rgba(15,42,58,.15)}.cta.alt:active{box-shadow:0 1px 0 #9CC3D3}
+button:not(.smi){background:linear-gradient(#fff,#E8F3F8);box-shadow:0 4px 0 #9CC3D3;transition:transform .1s,box-shadow .1s}
+button:not(.smi):active{transform:translateY(3px);box-shadow:0 1px 0 #9CC3D3}
+button[aria-pressed=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
+.faces button[aria-pressed=true]{background:var(--gold);box-shadow:0 4px 0 #8E6A18}
+${SMI_CSS}${EXPLAIN_CSS}
 </style></head><body>
 <header><div class="w"><bdi>SMI · SEGEV MARKETING</bdi></div></header>
 ${body}
@@ -86,7 +97,8 @@ export function landing({ nonce }) {
 <div class="who" id="who"></div>
 <div class="log" id="log" aria-live="polite"></div><div class="asks" id="asks"></div>
 <small>הדגמה עם תשובות ושמות לדוגמה.</small>
-</div></section>
+</div>
+${EXPLAIN_HTML}</section>
 <h2>כמה פניות מחכות לכם עכשיו?</h2>
 <div class="pains">
 <p><b>באמצע טיפול</b>הטלפון מצפצף, ואתם לא יכולים לענות. סמי עונה.</p>
@@ -125,6 +137,7 @@ smi.onclick=()=>{$("smisay").textContent=SAY[n++%SAY.length];act();};
 addEventListener("pointermove",e=>{const r=smi.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(7,l/40);smi.querySelectorAll(".pupil").forEach(p=>p.style.transform="translate("+(dx/l*m)+"px,"+(dy/l*m)+"px)");});
 setTimeout(act,900);
 show("clinic");
+${EXPLAIN_JS}
 </script>`);
 }
 

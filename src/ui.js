@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI } from "./smi.js";
+import { SMI_URI, SMI_SVG, SMI_CSS } from "./smi.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
 
@@ -249,6 +249,28 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .av{border:2px solid transparent;background:none;border-radius:14px;padding:6px;cursor:pointer;text-align:center;font:inherit;font-size:13px;color:inherit;width:92px}
 .av span{display:block;width:64px;height:64px;margin:0 auto 4px;border-radius:50%;background:center 20%/cover no-repeat}
 .av[aria-pressed="true"]{border-color:#D4A73C;background:#E6F6FB}
+/* כפתורים בתלת מימד: שפה תחתונה כהה, ובלחיצה הכפתור שוקע */
+.btn:not(.btn-link){--edge:#9CC3D3;border:0;border-radius:14px;min-height:48px;margin-bottom:5px;box-shadow:0 5px 0 var(--edge),0 9px 14px rgba(15,42,58,.14);transition:transform .1s,box-shadow .1s}
+.btn:not(.btn-link):active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+.btn-primary:not(.btn-link),.btn-gold:not(.btn-link){--edge:#0D4A61;background:linear-gradient(#2283A5,#17708F)}
+.btn-primary:not(.btn-link):hover,.btn-gold:not(.btn-link):hover{background:linear-gradient(#1C7695,#125F7B)}
+.btn-ghost:not(.btn-link){background:linear-gradient(#fff,#EAF4F9)}
+.btn-ghost:not(.btn-link):hover{background:linear-gradient(#fff,#DCEDF5)}
+.btn-danger:not(.btn-link){--edge:#DDA3A3}
+header .btn-ghost:not(.btn-link){--edge:#0C2E40;background:linear-gradient(#3B738D,#2A5F78);color:#fff}
+header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#447F9B,#2F6883)}
+.side button{background:linear-gradient(#fff,#EAF4F9);border:0;box-shadow:0 4px 0 #B5D3DF;margin-bottom:5px;transition:transform .1s,box-shadow .1s}
+.side button:active{transform:translateY(3px);box-shadow:0 1px 0 #B5D3DF}
+.side button[aria-selected=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
+${SMI_CSS}
+/* סמי חי: זז, ממצמץ ומנופף, ובולט יותר מתמונה רגילה */
+.curety .face.live{flex-basis:132px;height:132px;background:#E6F6FB;animation:none;box-shadow:0 0 0 6px #CDEBF5,0 12px 20px rgba(15,42,58,.22)}
+.face.live svg{width:100%;height:100%;display:block;border-radius:50%}
+.face.live .bob{animation:smibob 3.6s ease-in-out infinite}.face.live .eye{animation:smiblink 4.2s infinite}.face.live .head{animation:smitilt 7s ease-in-out infinite}.face.live .dot{animation:smiglow 2s ease-in-out infinite}
+.face.live .arm{animation:smiwave .45s ease-in-out .6s 3}.face.live .mouth{animation:smitalk .28s ease-in-out .6s 8}
+.curety:has(.live) p{font-size:19px}
+@media(max-width:520px){.curety .face.live{flex-basis:112px;height:112px}}
+@media(prefers-reduced-motion:reduce){.face.live *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -452,11 +474,12 @@ async function renderHome() {
 }
 
 function curety(text) {
-  return '<div class="curety"><div class="face" role="img" aria-label="הסוכן" style="background-image:url(&quot;' + SMI_SRC + '&quot;)"></div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
+  return '<div class="curety"><div class="face live" role="img" aria-label="הסוכן">' + SMI_LIVE + '</div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
 const SMI_SRC = ${JSON.stringify(SMI_URI)};
+const SMI_LIVE = ${JSON.stringify(SMI_SVG)};
 ${SUGGEST_SRC}
 // קיורטי היא רק הבוט של קטי: חיבור שלה, בשיטת CureMindset. עסק אחר מקבל אווטאר משלו.
 const isCurety = (t, p) => !!t.adminOwned && p.kind === "curemindset";
@@ -469,7 +492,10 @@ function lookOf(t, p) {
 function dress(look) {
   const face = document.querySelector(".curety .face");
   if (!face) return;
-  face.style.backgroundImage = 'url("' + look.src + '")';
+  const live = look.src === SMI_SRC;
+  face.classList.toggle("live", live);
+  if (live) { if (!face.firstChild) face.innerHTML = SMI_LIVE; face.style.backgroundImage = "none"; }
+  else { face.textContent = ""; face.style.backgroundImage = 'url("' + look.src + '")'; }
   face.setAttribute("aria-label", look.name);
   document.querySelector(".curety .bname").textContent = look.name;
 }
