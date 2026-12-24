@@ -7,6 +7,8 @@ export const PAID_DAYS = 30;
 export const PRICE_ILS = 299; // לפני מע״מ. נבחר כך שגם לקוח כבד משאיר לפחות 200 ₪ (עם תקרת 1,200 תשובות)
 export const VAT = 0.18;
 export const PRICE_GROSS = Math.round(PRICE_ILS * (1 + VAT) * 100) / 100; // 352.82 ₪ כולל מע״מ
+// תשלום בביט עד שהסליקה פעילה: המספר שאליו מעבירים. ריק = לא מוצג.
+export const BIT_PHONE = /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
@@ -53,4 +55,4 @@ export function reminderDue(t, now = Date.now()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
 }
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payUrl || "לתשלום כתבו אלינו: segevmkg@gmail.com"}`;
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payUrl || (BIT_PHONE ? `לתשלום בביט: ${PRICE_GROSS.toFixed(2)} ₪ למספר ${BIT_PHONE}, ובהערה שם העסק. אחרי התשלום לוחצים "שילמתי" באזור הלקוח.` : "לתשלום כתבו אלינו: segevmkg@gmail.com")}`;

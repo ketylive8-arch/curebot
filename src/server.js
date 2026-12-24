@@ -11,7 +11,7 @@ import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, reminderDue, reminderText } from "./billing.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, BIT_PHONE, reminderDue, reminderText } from "./billing.js";
 import { sumitOn } from "./sumit.js";
 import * as subs from "./subscriptions.js";
 import { landing, privacy } from "./landing.js";
@@ -270,7 +270,7 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, online: sumitOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, online: sumitOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
 });
 // תשלום מקוון: הלקוח משלם ומבטל לבד, וקטי מקבלת הודעה על כל תנועה.
 subs.onNotify((text) => tellKety(text));
@@ -303,7 +303,7 @@ app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
   if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   if (claimPaid(req.params.id)) {
     const t = getTenant(req.params.id);
-    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם. לבדוק בחברת הסליקה, ואז ללחוץ "שילמה":\n${baseUrl(req)}/#/c/${t.id}`);
+    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם. לבדוק שהכסף נכנס, ואז ללחוץ "שילמה":\n${baseUrl(req)}/#/c/${t.id}`);
   }
   res.json({ ok: true });
 });
