@@ -1,44 +1,60 @@
-// האנימציה שמסבירה איך סמי עובד (בדף הנחיתה): לקוחה שואלת, סמי עונה, ומה שצריך אדם עובר לבעל העסק.
+// האנימציה שמסבירה איך סמי עובד: שיחה שמתנגנת בטלפון, ובסופה הודעה שיוצאת מהטלפון אל בעל העסק.
 import { SMI_SVG } from "./smi.js";
 
-const STEPS = ["לקוחה שואלת", "סמי עונה מיד", "מה שצריך אתכם, עובר אליכם"];
+export const DEMOS = {
+  clinic: { label: "קליניקה", biz: "הקליניקה של דנה", chat: [
+    ["היי, כמה עולה טיפול פנים?", "היי, טיפול פנים עולה 280 ₪ ונמשך כשעה."],
+    ["אפשר לקבוע לחמישי?", "כן. אפשר לבחור שעה בקישור לקביעת תור."],
+    ["אפשר לדבר עם דנה?", "בטח. העברתי לדנה, והיא תחזור אלייך."]], note: "מיכל מבקשת לדבר איתך" },
+  hair: { label: "מספרה", biz: "הסטודיו של מיכל", chat: [
+    ["אתם פתוחים בשישי?", "כן, בשישי בין 8:00 ל-14:00."],
+    ["יש לכם צבע ופן?", "יש. אפשר לבחור שעה בקישור לקביעת תור."],
+    ["אפשר לדבר עם מיכל?", "בטח. העברתי למיכל, והיא תחזור אלייך."]], note: "רוני מבקשת לדבר איתך" },
+  nails: { label: "ציפורניים", biz: "הציפורניים של שיר", chat: [
+    ["איפה אתם נמצאים?", "ברחוב הדוגמה 12. יש חניה ליד."],
+    ["כמה עולה לק ג׳ל?", "לק ג׳ל עולה 140 ₪."],
+    ["אפשר לשנות את התור?", "העברתי לשיר, והיא תאשר לך שעה חדשה."]], note: "נועה רוצה לשנות תור" }
+};
 
 export const EXPLAIN_CSS = `
-.ex{background:linear-gradient(160deg,#1C5874,#0F2A3A);color:#fff;border-radius:32px;padding:32px 28px 28px;grid-column:1/-1;order:1;margin:0 0 10px;box-shadow:0 10px 0 #0A1D29,0 26px 44px rgba(15,42,58,.3)}
-.ex h2{margin:0 0 20px;text-align:center;font-size:clamp(26px,4vw,38px);line-height:1.2}
-.ex-stage{display:grid;grid-template-columns:1fr 230px 1fr;gap:22px;align-items:center;min-height:270px}
-.ex-face{border-radius:50%;border:6px solid var(--gold);box-shadow:0 9px 0 #8E6A18,0 20px 34px rgba(0,0,0,.4);background:#fff;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
-.ex-face svg{display:block;width:100%;height:auto;border-radius:50%}
-.ex[data-s="1"] .ex-face{transform:scale(1.07)}
-.ex-face .bob{animation:smibob 3.6s ease-in-out infinite}.ex-face .eye{animation:smiblink 4.2s infinite}.ex-face .head{animation:smitilt 7s ease-in-out infinite}
-.ex[data-s="0"] .ex-face .arm{animation:smiwave .45s ease-in-out 3}.ex[data-s="1"] .ex-face .mouth{animation:smitalk .28s ease-in-out 8}
-.ex-col{display:flex;flex-direction:column;gap:14px}
-.ex-b{color:var(--ink);border-radius:20px;padding:14px 18px;font-weight:500;font-size:19px;line-height:1.4;box-shadow:0 6px 0 rgba(0,0,0,.28);opacity:0;transform:translateY(24px) scale(.85);transition:opacity .35s,transform .5s cubic-bezier(.3,1.5,.5,1)}
-.ex-b small{display:block;font-size:14px;font-weight:800;color:var(--sea)}
-.ex-q{background:#D9F7C9;border-start-start-radius:5px}.ex-a{background:#fff;transition-delay:.7s}.ex-n{background:#FBE7B0;transition-delay:.3s}
-.ex-n small{color:#6E5110}
-.ex .in{opacity:1;transform:none}
-.ex-steps{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.ex-steps button{width:100%;height:100%;min-height:52px;font-size:17px;font-weight:800;border-radius:16px;color:#fff;background:linear-gradient(#2A6C89,#1D5470);border:0;box-shadow:0 5px 0 #0A1D29}
-.ex-steps button[aria-current=step]{background:linear-gradient(#F0CB6B,#D4A73C);color:var(--ink);box-shadow:0 5px 0 #8E6A18}
-.ex-stop{display:block;margin:20px auto 0}
-@media(max-width:760px){.ex{padding:26px 16px 22px;border-radius:26px}.ex-stage{grid-template-columns:1fr;gap:16px}.ex-face{width:170px;margin:0 auto;order:-1}.hero .phone{order:2}.ex-col{display:contents}.ex-a{order:1}.ex-q[data-from="2"]{order:2}.ex-n{order:3}.ex-steps{gap:8px}.ex-steps button{font-size:15px;padding:7px 6px}}
-@media(prefers-reduced-motion:reduce){.ex-face *{animation:none!important}.ex-face,.ex-b{transition:none!important}}`;
+.show{position:relative;width:min(100%,420px);margin:0 auto}
+.kinds{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+.phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1px #D5DEE4,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
+.screen{border-radius:35px;background:#EEF3F6;overflow:hidden;display:flex;flex-direction:column;height:510px}
+.top{display:flex;align-items:center;gap:12px;background:#fff;padding:14px 18px;border-bottom:1px solid #E1E8EC}
+.top .mini{width:54px;height:54px;flex:0 0 54px}.top .mini svg{display:block;width:100%;border-radius:50%}
+.top b{display:block;font-weight:500;font-size:18px;line-height:1.3}.top span{color:var(--soft);font-size:15px}
+.chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;padding:18px 16px 34px;overflow:hidden}
+.msg{max-width:82%;padding:10px 15px;border-radius:20px;font-size:17px;line-height:1.4}
+.msg.q{align-self:flex-start;background:#fff;border-end-start-radius:6px}
+.msg.a{align-self:flex-end;background:var(--sky);border-end-end-radius:6px}
+.msg.pop{animation:pop .38s cubic-bezier(.2,1.3,.5,1)}
+.msg.type{display:flex;gap:5px;padding:16px 17px}.msg.type i{width:8px;height:8px;border-radius:50%;background:#4F8CA6;animation:dot 1s infinite}.msg.type i:nth-child(2){animation-delay:.15s}.msg.type i:nth-child(3){animation-delay:.3s}
+.note{position:absolute;inset-inline:-14px;bottom:-62px;display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 18px;box-shadow:0 0 0 1px #D5DEE4,0 7px 0 #C9D6DE,0 26px 40px -8px rgba(38,66,84,.38);opacity:0;transform:translateY(-70px) scale(.8);transition:opacity .3s,transform .6s cubic-bezier(.2,1.3,.4,1);visibility:hidden}
+.note.on{opacity:1;transform:none;visibility:visible}
+.note .mini{width:50px;flex:0 0 50px}.note svg{display:block;width:100%;border-radius:50%}
+.note b{display:block;font-weight:500;font-size:18px;line-height:1.3}.note span{color:var(--soft);font-size:15px}
+.say{min-height:3.2em;margin:84px 0 4px;text-align:center;font-size:20px;font-weight:500}
+.stop{display:block;margin:0 auto;background:none;border:0;padding:10px 14px;font:inherit;font-size:16px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mini .eye{animation:smiblink 4.2s infinite}.mini .bob{animation:smibob 3.6s ease-in-out infinite}.mini.talk .mouth{animation:smitalk .28s ease-in-out infinite}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}}@keyframes dot{40%{transform:translateY(-5px);opacity:.5}}
+@media(max-width:480px){.screen{height:540px}.note{inset-inline:-4px}}
+@media(prefers-reduced-motion:reduce){.show *{animation:none!important;transition:none!important}}`;
 
-export const EXPLAIN_HTML = `<section class="ex" id="ex" data-s="0" aria-label="איך סמי עובד">
-<h2>ככה סמי עובד בשבילכם</h2>
-<div class="ex-stage">
-<div class="ex-col"><div class="ex-b ex-q" data-from="0"><small>הלקוחה, 21:04</small>היי, כמה עולה טיפול פנים?</div><div class="ex-b ex-q" data-from="2"><small>הלקוחה, 21:05</small>אפשר לדבר עם דנה?</div></div>
-<div class="ex-face" aria-hidden="true">${SMI_SVG}</div>
-<div class="ex-col"><div class="ex-b ex-a" data-from="1"><small>סמי</small>טיפול פנים עולה 280 ₪. לשלוח קישור לקביעת תור?</div><div class="ex-b ex-n" data-from="2"><small>הודעה אליכם</small>לקוחה מבקשת לדבר איתכם</div></div>
-</div>
-<ol class="ex-steps">${STEPS.map((s, i) => `<li><button type="button" data-i="${i}">${i + 1}. ${s}</button></li>`).join("")}</ol>
-<button type="button" class="ex-stop" id="exstop">עצירת האנימציה</button>
-</section>`;
+export const EXPLAIN_HTML = `<div class="show" id="show" role="group" aria-label="הדגמה: כך סמי עונה ללקוחות">
+<div class="kinds" role="group" aria-label="סוג העסק">${Object.entries(DEMOS).map(([k, d]) => `<button type="button" class="chip" data-kind="${k}">${d.label}</button>`).join("")}</div>
+<div class="phone"><div class="screen"><div class="top"><div class="mini" id="mini" aria-hidden="true">${SMI_SVG}</div><div><b id="biz"></b><span>סמי עונה עכשיו</span></div></div><div class="chat" id="chat"></div></div>
+<div class="note" id="note"><div class="mini" aria-hidden="true">${SMI_SVG}</div><div><b id="noteText"></b><span>הודעה אליכם, עכשיו</span></div></div></div>
+<p class="say" id="say"></p><button type="button" class="stop" id="stop"></button></div>`;
 
-export const EXPLAIN_JS = `(()=>{const ex=document.getElementById("ex"),stop=document.getElementById("exstop"),bs=[...ex.querySelectorAll(".ex-steps button")];
-let s=0,timer=null;
-function go(i){s=i;ex.dataset.s=i;ex.querySelectorAll(".ex-b").forEach(b=>b.classList.toggle("in",+b.dataset.from<=i));bs.forEach((b,j)=>j===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current"));}
-function play(on){clearInterval(timer);timer=on?setInterval(()=>go((s+1)%3),3200):null;stop.textContent=on?"עצירת האנימציה":"להפעיל את האנימציה";}
-bs.forEach((b,i)=>b.onclick=()=>{play(false);go(i);});stop.onclick=()=>play(!timer);
-if(matchMedia("(prefers-reduced-motion:reduce)").matches){play(false);go(2);}else{go(0);play(true);}})();`;
+export const EXPLAIN_JS = `(()=>{const D=${JSON.stringify(DEMOS)},$=i=>document.getElementById(i),chat=$("chat"),note=$("note"),mini=$("mini"),kinds=[...document.querySelectorAll("[data-kind]")];
+let k="clinic",run=0,on=true;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const SAY=["לקוחה שואלת בוואטסאפ.","סמי עונה לפי מה שכתבתם על העסק.","כשצריך אתכם, אתם מקבלים הודעה."];
+function put(c,t){const m=document.createElement("div");m.className="msg "+c+(on?" pop":"");if(t)m.textContent=t;else m.innerHTML="<i></i><i></i><i></i>";chat.appendChild(m);return m;}
+function reset(){chat.textContent="";note.classList.remove("on");mini.classList.remove("talk");$("biz").textContent=D[k].biz;$("noteText").textContent=D[k].note;kinds.forEach(b=>b.setAttribute("aria-pressed",b.dataset.kind===k));$("stop").textContent=on?"לעצור את ההדגמה":"להפעיל את ההדגמה";}
+function still(){run++;on=false;reset();D[k].chat.forEach(([q,a])=>{put("q",q);put("a",a);});note.classList.add("on");$("say").textContent=SAY[2];}
+async function play(){const me=++run;on=true;while(me===run){reset();
+for(const [i,[q,a]] of D[k].chat.entries()){await wait(i?1500:500);if(me!==run)return;$("say").textContent=SAY[0];put("q",q);await wait(900);if(me!==run)return;const t=put("a type");mini.classList.add("talk");$("say").textContent=SAY[1];await wait(1100);if(me!==run)return;t.remove();mini.classList.remove("talk");put("a",a);}
+await wait(900);if(me!==run)return;$("say").textContent=SAY[2];note.classList.add("on");await wait(4600);}}
+kinds.forEach(b=>b.onclick=()=>{k=b.dataset.kind;on?play():still();});$("stop").onclick=()=>on?still():play();
+matchMedia("(prefers-reduced-motion:reduce)").matches?still():play();})();`;
