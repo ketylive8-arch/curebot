@@ -9,6 +9,8 @@ export const VAT = 0.18;
 export const PRICE_GROSS = Math.round(PRICE_ILS * (1 + VAT) * 100) / 100; // 352.82 ₪ כולל מע״מ
 // תשלום בביט עד שהסליקה פעילה: המספר שאליו מעבירים. ריק = לא מוצג.
 export const BIT_PHONE = /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
+// הקישור האישי מתוך קוד ה-QR של ביט. כשהוא קיים מציגים קוד וקישור, ולא את מספר הטלפון.
+export const BIT_URL = /^https:\/\/www\.bitpay\.co\.il\/app\/me\/[\w-]+$/.test(process.env.BIT_URL || "") ? process.env.BIT_URL : "";
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
@@ -57,7 +59,7 @@ export function reminderDue(t, now = Date.now()) {
 }
 const payLines = (payUrl) => [
   payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),
-  BIT_PHONE && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_GROSS.toFixed(2)} ₪ למספר ${BIT_PHONE}`,
-  (payUrl === PAYMENT_URL && (payUrl || BIT_PHONE)) && 'בהערה כותבים את שם העסק, ואחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
+  (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_GROSS.toFixed(2)} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
+  (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE)) && 'בהערה כותבים את שם העסק, ואחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
 export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש בתוספת מע״מ, בלי התחייבות.\n${payLines(payUrl)}`;

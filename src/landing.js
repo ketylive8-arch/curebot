@@ -1,6 +1,7 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש — בלי AI ובלי עלות.
 import { AVATARS } from "./avatars.js";
 import { SMI_SVG, SMI_CSS } from "./smi.js";
+import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
 // הדמות של כל עסק לדוגמה, ושם ברירת מחדל שהמבקר יכול להחליף.
 const LOOK = { clinic: ["wellness", "נועה"], hair: ["beauty", "מאיה"], nails: ["shop", "ליה"] };
@@ -56,6 +57,7 @@ button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:
 .me{background:#D9F7C9;align-self:flex-start}.bot{background:#fff;align-self:flex-end}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.b,.persona img{animation:none!important}}
 .pains{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.pains p{margin:0}.pains b{display:block;font-size:22px;color:var(--sea)}
+.free{background:#FFF6E0;border:2px solid #E9C766;border-radius:24px;padding:8px 28px 28px;margin-top:28px}.free h2{margin-top:20px}
 .last{text-align:center;background:var(--mist);border-radius:24px;padding:8px 24px 24px;margin-top:56px}.cta.alt{background:#fff;color:var(--deep);border:2px solid var(--sea);margin:6px}
 .top{margin-top:40px}ul{padding-inline-start:20px}.steps{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .steps li{counter-increment:s;border-top:3px solid var(--gold);padding-top:12px}.steps li::before{content:counter(s);display:block;font-weight:800;font-size:30px;color:var(--sea)}
@@ -74,7 +76,7 @@ button:not(.smi){background:linear-gradient(#fff,#E8F3F8);box-shadow:0 4px 0 #9C
 button:not(.smi):active{transform:translateY(3px);box-shadow:0 1px 0 #9CC3D3}
 button[aria-pressed=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
 .faces button[aria-pressed=true]{background:var(--gold);box-shadow:0 4px 0 #8E6A18}
-${SMI_CSS}${EXPLAIN_CSS}
+${SMI_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
 <header><div class="w"><bdi>SMI · SEGEV MARKETING</bdi></div></header>
 ${body}
@@ -108,7 +110,8 @@ ${EXPLAIN_HTML}</section>
 <p><a class="cta" href="/join?plan=bot">לנסות 4 ימים על העסק שלי</a></p>
 <h2>איך מתחילים</h2>
 <ol class="steps"><li>נרשמים ומספרים על העסק.</li><li>אחרי אישור מחברים את הוואטסאפ עם קוד.</li><li>בודקים איך היא עונה, ומתקנים מה שרוצים.</li></ol>
-<section class="price"><div><b>299 ₪</b> לחודש<br>בתוספת מע״מ, עד 1,200 תשובות בחודש.<br>קודם 4 ימי ניסיון.</div><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a></section>
+<section class="price"><div><b>299 ₪</b> לחודש<br>בתוספת מע״מ, עד 1,200 תשובות בחודש.<br>קודם 4 ימי ניסיון.${planPays()}</div><a class="cta" href="/join?plan=bot">להתחיל ניסיון</a></section>
+<section class="free"><h2>מבטלים לבד, בכל רגע</h2><div class="pains"><p><b>לוחצים "ביטול"</b>באזור הלקוח, בלי שיחות ובלי להסביר.</p><p><b>הבוט עוצר מיד</b>ולא מחייבים אתכם יותר.</p><p><b>מקבלים החזר</b>על הימים המלאים שנותרו, באותה דרך ששילמתם.</p></div></section>
 <h2>שאלות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
 <section class="last"><h2>ארבעה ימים, על העסק שלכם</h2><p>רואים איך סמי עונה ללקוחות, ואז מחליטים.</p>
@@ -138,6 +141,7 @@ addEventListener("pointermove",e=>{const r=smi.getBoundingClientRect(),dx=e.clie
 setTimeout(act,900);
 show("clinic");
 ${EXPLAIN_JS}
+${PAY_JS}
 </script>`);
 }
 

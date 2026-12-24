@@ -4,6 +4,7 @@
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
 import { SMI_URI, SMI_SVG, SMI_CSS } from "./smi.js";
+import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
 
@@ -262,7 +263,7 @@ header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#447F9B,#2F688
 .side button{background:linear-gradient(#fff,#EAF4F9);border:0;box-shadow:0 4px 0 #B5D3DF;margin-bottom:5px;transition:transform .1s,box-shadow .1s}
 .side button:active{transform:translateY(3px);box-shadow:0 1px 0 #B5D3DF}
 .side button[aria-selected=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
-${SMI_CSS}
+${SMI_CSS}${PAY_CSS}
 /* סמי חי: זז, ממצמץ ומנופף, ובולט יותר מתמונה רגילה */
 .curety .face.live{flex-basis:132px;height:132px;background:#E6F6FB;animation:none;box-shadow:0 0 0 6px #CDEBF5,0 12px 20px rgba(15,42,58,.22)}
 .face.live svg{width:100%;height:100%;display:block;border-radius:50%}
@@ -413,9 +414,9 @@ function renderJoin() {
   api("/api/plans").then(r => {
     document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
       (r.trial ? '<div class="trial">תקופת ניסיון: כרגע ההצטרפות ללא תשלום.</div>' : "") +
-      r.plans.map(p => '<label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre || r.plans.length === 1 ? " checked" : "") + '>' +
+      r.plans.map(p => '<div><label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre || r.plans.length === 1 ? " checked" : "") + '>' +
         "<b>" + esc(p.name) + '</b><span class="price">' + p.price.toLocaleString("he-IL") + ' ₪ <small>לחודש, לפני מע״מ</small></span>' +
-        "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>").join("");
+        "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>" + PLAN_PAYS + "</div>").join("");
     leadUi();
     if (botOnly()) {
       document.querySelector("#jf").closest(".login").querySelector("h1").textContent = "בוט שעונה ללקוחות שלכם בוואטסאפ";
@@ -479,6 +480,9 @@ function curety(text) {
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
 const SMI_SRC = ${JSON.stringify(SMI_URI)};
+const PAY_LOGO = ${JSON.stringify(LOGO)};
+const PLAN_PAYS = ${JSON.stringify(planPays())};
+${PAY_JS}
 const SMI_LIVE = ${JSON.stringify(SMI_SVG)};
 ${SUGGEST_SRC}
 // קיורטי היא רק הבוט של קטי: חיבור שלה, בשיטת CureMindset. עסק אחר מקבל אווטאר משלו.
@@ -663,19 +667,32 @@ async function renderConn(id) {
     const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
       '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" +
-      (b.state === "canceled" && b.refund ? "<p>" + (b.refunded ? "הוחזר לכרטיס" : "החזר יחסי לטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ.</p>" : "") +
-      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.online ? '<button class="btn btn-primary" type="button" id="payBtn">' + (b.state === "past_due" ? "לתשלום החיוב שנכשל" : "לתשלום: " + r.gross.toFixed(2) + " ₪ לחודש כולל מע״מ") + "</button>" : r.payUrl || r.bit ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</b>' + (r.payUrl && r.bit ? "<br>בוחרים דרך אחת:" : "") + "</p>" +
-        (r.payUrl ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">' + (/paypal/i.test(r.payUrl) ? "לתשלום ב-PayPal" : "לתשלום") + "</a>" : "") +
-        (r.bit ? '<p style="margin:0;flex-basis:100%"><b>בביט:</b> מעבירים למספר <b><bdi>' + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></p>" : "") +
-        '<p style="margin:0;flex-basis:100%">בהערה לתשלום כותבים את שם העסק. אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn ' + (r.payUrl ? "btn-ghost" : "btn-primary") + '" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
-      (b.state === "canceled" ? "" : '<div style="margin-top:10px"><button class="btn btn-link" type="button" id="cancelBtn">ביטול המנוי</button></div>') +
+      (b.state === "canceled" && b.refund ? "<p>" + (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ, באותה דרך שבה שילמתם.</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">ההחזר בוצע</button></p>' : "") : "") +
+      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.online ? '<button class="btn btn-primary" type="button" id="payBtn">' + (b.state === "past_due" ? "לתשלום החיוב שנכשל" : "לתשלום: " + r.gross.toFixed(2) + " ₪ לחודש כולל מע״מ") + "</button>" : r.payUrl || r.bit || r.bitUrl ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</b><br>לוחצים על דרך התשלום:</p><div class="pays" style="flex-basis:100%">' +
+        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="תשלום בביט">' + PAY_LOGO.bit + "</button>" : "") +
+        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="תשלום ב-PayPal">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
+        (r.bitUrl || r.bit ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross.toFixed(2) + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
+        '<p style="margin:0;flex-basis:100%">בהערה לתשלום כותבים את שם העסק. אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + " ₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : "לא שילמתם, אז אין חיוב.") + (b.auto ? "" : " אין חיוב אוטומטי.") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
       (isAdmin && !(b.auto && b.state !== "canceled") ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
     const cb = document.getElementById("cancelBtn");
-    if (cb) cb.onclick = async () => {
-      if (!confirm("לבטל את המנוי? הבוט יפסיק לענות ללקוחות מיד." + (r.refund.amount ? " יוחזרו " + r.refund.amount.toFixed(2) + " ₪ על " + r.refund.days + " הימים שנותרו." : ""))) return;
-      cb.disabled = true;
-      try { await api("/api/billing/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
-      catch (e) { say(e.message); cb.disabled = false; }
+    if (cb) {
+      const ask = document.getElementById("cancelAsk"), yes = document.getElementById("cancelYes");
+      const flip = (on) => { ask.hidden = !on; cb.hidden = on; (on ? document.getElementById("cancelNo") : cb).focus(); };
+      cb.onclick = () => flip(true);
+      document.getElementById("cancelNo").onclick = () => flip(false);
+      yes.onclick = async () => {
+        yes.disabled = true;
+        try { await api("/api/billing/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
+        catch (e) { say(e.message); yes.disabled = false; }
+      };
+    }
+    const rb = document.getElementById("refBtn");
+    if (rb) rb.onclick = async () => {
+      if (!confirm("לאשר שהכסף הוחזר ללקוח?")) return;
+      rb.disabled = true;
+      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/refunded", { method: "POST", body: {} }); say("ההחזר סומן"); renderSubscription(x.tenant); }
+      catch (e) { say(e.message); rb.disabled = false; }
     };
     const py = document.getElementById("payBtn");
     if (py) py.onclick = async () => {
@@ -694,6 +711,8 @@ async function renderConn(id) {
           .then(async () => { const x = await api("/api/billing/" + encodeURIComponent(id)).catch(() => null); setTimeout(() => { if (el.isConnected) renderSubscription(t); }, x?.billing?.state === "active" ? 0 : 3000); });
       } else el.insertAdjacentHTML("afterbegin", "<p><b>אישור התשלום עוד לא הגיע. אם שילמתם, אל תשלמו שוב. רעננו בעוד כמה דקות.</b></p>");
     }
+    const bb = document.getElementById("bitBtn");
+    if (bb) bb.onclick = () => { const x = document.getElementById("bitBox"); x.hidden = !x.hidden; bb.setAttribute("aria-expanded", !x.hidden); };
     const cl = document.getElementById("claimBtn");
     if (cl) cl.onclick = async () => {
       cl.disabled = true;

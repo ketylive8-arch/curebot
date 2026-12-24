@@ -6,12 +6,13 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, BIT_PHONE, reminderDue, reminderText } from "./billing.js";
+import { BIT_QR } from "./pay.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText } from "./billing.js";
 import { sumitOn } from "./sumit.js";
 import * as subs from "./subscriptions.js";
 import { landing, privacy } from "./landing.js";
@@ -260,6 +261,11 @@ app.post("/api/tenants/:id/paid", requireAdmin, (req, res) => {
   if (!tenant) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   res.json({ tenant });
 });
+// קטי מסמנת שההחזר הועבר, והלקוח רואה את זה באזור שלו.
+app.post("/api/tenants/:id/refunded", requireAdmin, (req, res) => {
+  if (!getTenant(req.params.id)?.billing?.canceled?.refund || !markRefunded(req.params.id)) return res.status(400).json({ error: "אין כאן החזר לסימון" });
+  res.json({ tenant: publicTenant(getTenant(req.params.id)) });
+});
 app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
@@ -270,7 +276,7 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, online: sumitOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, online: sumitOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
 });
 // תשלום מקוון: הלקוח משלם ומבטל לבד, וקטי מקבלת הודעה על כל תנועה.
 subs.onNotify((text) => tellKety(text));
@@ -295,7 +301,7 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
   const r = cancelBilling(req.params.id);
   if (!r) return res.status(400).json({ error: "אין מנוי פעיל לביטול" });
   const t = getTenant(req.params.id);
-  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (r.wasPaid ? `לבטל את החיוב החוזר בחברת הסליקה, ולהחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו).` : "הביטול היה בלי תשלום, אין מה להחזיר."));
+  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (r.claimed ? "הלקוח דיווח על תשלום שעוד לא אושר. לבדוק בביט או ב-PayPal, ואם הכסף נכנס להחזיר אותו." : r.amount ? `להחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו, ואז ללחוץ "ההחזר בוצע":\n${baseUrl(req)}/#/c/${t.id}` : "אין מה להחזיר."));
   res.json({ ok: true, refund: r });
 });
 setInterval(() => { if (sumitOn() && subs.syncDue()) subs.sync().catch(e => console.error("[sumit] sync:", e.message)); }, Number(process.env.SUMIT_SYNC_MS) || 5 * 60 * 1000).unref();

@@ -221,7 +221,7 @@ export function cancelBilling(id) {
   delete t.billing.pastDue;
   t.billing.orders?.forEach(o => { delete o.url; });
   save(tenants);
-  return { days, amount, wasPaid };
+  return { days, amount, wasPaid, claimed: !!t.billing.claimedAt };
 }
 const billingEdit = (id, fn) => { const b = getTenant(id)?.billing; if (b) { fn(b); save(tenants); } };
 const see = (b, payment) => { b.payments = [...(b.payments || []), String(payment)].slice(-40); };
@@ -262,7 +262,9 @@ export function autoEnded(id) {
 }
 export function markRefunded(id) {
   const b = getTenant(id)?.billing;
-  if (b?.canceled) { b.canceled.refunded = true; save(tenants); }
+  if (!b?.canceled) return false;
+  b.canceled.refunded = true; save(tenants);
+  return true;
 }
 /** הלקוח לחץ "שילמתי". מחזיר false אם כבר דיווח בשעה האחרונה. לא מפעיל את המנוי. */
 export function claimPaid(id, now = Date.now()) {
