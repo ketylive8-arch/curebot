@@ -1,4 +1,4 @@
-import { refundOf, PRICE_GROSS, billingState, blockReason, reminderDue, newBilling, TRIAL_REPLIES, MONTH_REPLIES } from "../src/billing.js";
+import { refundOf, PRICE_ILS, billingState, blockReason, reminderDue, newBilling, TRIAL_REPLIES, MONTH_REPLIES } from "../src/billing.js";
 let fail = 0;
 const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
 const t0 = Date.UTC(2026, 11, 23), D = 86400000;
@@ -15,8 +15,8 @@ const at = (d, h) => t0 + d * D + (h - 2) * 3600000; // שעון ישראל בד
 ok(!reminderDue(t, at(2, 12)) && reminderDue(t, at(3, 12)), "reminder on day 3 only");
 ok(!reminderDue(t, at(3, 23)), "no reminder at night");
 ok(!reminderDue({ billing: { ...t.billing, reminded: 1 } }, at(3, 12)), "reminder sent once");
-ok(PRICE_GROSS === 352.82, "gross price");
-ok(refundOf(paid, t0 + 10 * D).amount === 235.21, "pro-rata refund after 10 days");
+ok(PRICE_ILS === 349, "price");
+ok(refundOf(paid, t0 + 10 * D).amount === 232.67, "pro-rata refund after 10 days");
 ok(refundOf(t, t0).amount === 0 && refundOf(paid, t0 + 31 * D).amount === 0, "no refund in trial or after expiry");
 const gone = { billing: { ...paid.billing, canceled: { at: t0, days: 20, refund: 235.21 } } };
 ok(!billingState(gone, t0 + D).open && blockReason(gone, t0 + D) === "המנוי בוטל", "cancel stops the bot at once");

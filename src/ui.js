@@ -415,7 +415,7 @@ function renderJoin() {
     document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
       (r.trial ? '<div class="trial">תקופת ניסיון: כרגע ההצטרפות ללא תשלום.</div>' : "") +
       r.plans.map(p => '<div><label class="plan"><input type="radio" name="plan" value="' + esc(p.id) + '"' + (p.id === pre || r.plans.length === 1 ? " checked" : "") + '>' +
-        "<b>" + esc(p.name) + '</b><span class="price">' + p.price.toLocaleString("he-IL") + ' ₪ <small>לחודש, לפני מע״מ</small></span>' +
+        "<b>" + esc(p.name) + '</b><span class="price">' + p.price.toLocaleString("he-IL") + ' ₪ <small>לחודש, מחיר סופי</small></span>' +
         "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>" + PLAN_PAYS + "</div>").join("");
     leadUi();
     if (botOnly()) {
@@ -667,14 +667,16 @@ async function renderConn(id) {
     const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
       '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" +
-      (b.state === "canceled" && b.refund ? "<p>" + (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b> כולל מע״מ, באותה דרך שבה שילמתם.</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">ההחזר בוצע</button></p>' : "") : "") +
-      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.online ? '<button class="btn btn-primary" type="button" id="payBtn">' + (b.state === "past_due" ? "לתשלום החיוב שנכשל" : "לתשלום: " + r.gross.toFixed(2) + " ₪ לחודש כולל מע״מ") + "</button>" : r.payUrl || r.bit || r.bitUrl ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross.toFixed(2) + ' ₪ לחודש כולל מע״מ</b><br>לוחצים על דרך התשלום:</p><div class="pays" style="flex-basis:100%">' +
-        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="תשלום בביט">' + PAY_LOGO.bit + "</button>" : "") +
-        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="תשלום ב-PayPal">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
-        (r.bitUrl || r.bit ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross.toFixed(2) + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
-        '<p style="margin:0;flex-basis:100%">בהערה לתשלום כותבים את שם העסק. אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
-      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + " ₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : "לא שילמתם, אז אין חיוב.") + (b.auto ? "" : " אין חיוב אוטומטי.") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
-      (isAdmin && !(b.auto && b.state !== "canceled") ? '<div style="margin-top:10px"><button class="btn btn-gold" type="button" id="paidBtn">שילמה: הפעלה ל-30 יום</button></div>' : "");
+      (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
+      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.cardUrl || r.payUrl || r.bit || r.bitUrl ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross + ' ₪ לחודש</b><br>לוחצים על דרך התשלום:</p><div class="pays" style="flex-basis:100%">' +
+        (r.cardUrl ? '<a class="pay card" data-via="card" href="' + esc(r.cardUrl) + '" target="_blank" rel="noopener" aria-label="תשלום באשראי, הוראת קבע חודשית">' + PAY_LOGO.card + "</a>" : "") +
+        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="תשלום בביט">' + PAY_LOGO.bit + "</button>" : "") +
+        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" data-via="paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="תשלום ב-PayPal">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
+        (r.bitUrl || r.bit ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
+        '<p style="margin:0;flex-basis:100%">' + (r.cardUrl ? "באשראי זו הוראת קבע שמתחדשת כל חודש. בביט וב-PayPal משלמים כל חודש מחדש, וכותבים בהערה את שם העסק.<br>" : "בהערה לתשלום כותבים את שם העסק. ") + 'אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
+      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + " ₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : "לא שילמתם, אז אין חיוב.") + (b.auto ? " הוראת הקבע באשראי תיעצר." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
+      (!isAdmin ? "" : b.auto && b.state !== "past_due" && b.state !== "canceled" ? '<div style="margin-top:10px"><button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button></div>' :
+        '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px"><button class="btn btn-gold" type="button" data-paid="card">שילמה באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="">שילמה בביט או ב-PayPal: 30 יום</button></div>');
     const cb = document.getElementById("cancelBtn");
     if (cb) {
       const ask = document.getElementById("cancelAsk"), yes = document.getElementById("cancelYes");
@@ -689,43 +691,30 @@ async function renderConn(id) {
     }
     const rb = document.getElementById("refBtn");
     if (rb) rb.onclick = async () => {
-      if (!confirm("לאשר שהכסף הוחזר ללקוח?")) return;
+      if (!confirm(b.card ? "לאשר שהוראת הקבע נעצרה ב-Grow" + (b.refund ? " ושהכסף הוחזר" : "") + "?" : "לאשר שהכסף הוחזר ללקוח?")) return;
       rb.disabled = true;
-      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/refunded", { method: "POST", body: {} }); say("ההחזר סומן"); renderSubscription(x.tenant); }
+      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/refunded", { method: "POST", body: {} }); say("סומן שטופל"); renderSubscription(x.tenant); }
       catch (e) { say(e.message); rb.disabled = false; }
     };
-    const py = document.getElementById("payBtn");
-    if (py) py.onclick = async () => {
-      py.disabled = true;
-      try { location.href = (await api("/api/billing/" + encodeURIComponent(id) + "/checkout", { method: "POST", body: {} })).url; }
-      catch (e) { say(e.message); py.disabled = false; }
-    };
-    // חזרה מדף התשלום: השרת בודק את מספר התשלום ישירות מול חברת הסליקה
-    const back = new URLSearchParams(location.search);
-    if (back.has("paid")) {
-      if (b.state === "active") { history.replaceState(null, "", location.pathname + location.hash); say("התשלום התקבל, המנוי פעיל"); }
-      else if ((renderSubscription.tries = (renderSubscription.tries || 0) + 1) <= 6) {
-        el.insertAdjacentHTML("afterbegin", "<p><b>מאמתים את התשלום…</b></p>");
-        if (py) py.disabled = true;
-        api("/api/billing/" + encodeURIComponent(id) + "/confirm", { method: "POST", body: { payment: back.get("OG-PaymentID") || "" } }).catch(() => {})
-          .then(async () => { const x = await api("/api/billing/" + encodeURIComponent(id)).catch(() => null); setTimeout(() => { if (el.isConnected) renderSubscription(t); }, x?.billing?.state === "active" ? 0 : 3000); });
-      } else el.insertAdjacentHTML("afterbegin", "<p><b>אישור התשלום עוד לא הגיע. אם שילמתם, אל תשלמו שוב. רעננו בעוד כמה דקות.</b></p>");
-    }
     const bb = document.getElementById("bitBtn");
     if (bb) bb.onclick = () => { const x = document.getElementById("bitBox"); x.hidden = !x.hidden; bb.setAttribute("aria-expanded", !x.hidden); };
+    let via = "";
+    el.querySelectorAll("[data-via]").forEach(x => x.addEventListener("click", () => { via = x.dataset.via; }));
     const cl = document.getElementById("claimBtn");
     if (cl) cl.onclick = async () => {
       cl.disabled = true;
-      try { await api("/api/billing/" + encodeURIComponent(id) + "/claim", { method: "POST", body: {} }); cl.textContent = "דיווחתם ששילמתם ✓"; say("קיבלנו. הבוט יופעל אחרי בדיקת התשלום."); }
+      try { await api("/api/billing/" + encodeURIComponent(id) + "/claim", { method: "POST", body: { via } }); cl.textContent = "דיווחתם ששילמתם ✓"; say("קיבלנו. הבוט יופעל אחרי בדיקת התשלום."); }
       catch (e) { say(e.message); cl.disabled = false; }
     };
-    const pb = document.getElementById("paidBtn");
-    if (pb) pb.onclick = async () => {
-      if (!confirm("לאשר שהתשלום נכנס?")) return;
-      pb.disabled = true;
-      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/paid", { method: "POST", body: {} }); say("המנוי הופעל"); renderSubscription(x.tenant); }
-      catch (e) { say(e.message); pb.disabled = false; }
-    };
+    const admin = (btn, ask, path, body, done) => { btn.onclick = async () => {
+      if (!confirm(ask)) return;
+      btn.disabled = true;
+      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + path, { method: "POST", body }); say(done); renderSubscription(x.tenant); }
+      catch (e) { say(e.message); btn.disabled = false; }
+    }; };
+    el.querySelectorAll("[data-paid]").forEach(x => admin(x, "לאשר שהתשלום נכנס?", "/paid", { via: x.dataset.paid }, "המנוי הופעל"));
+    const fb = document.getElementById("failBtn");
+    if (fb) admin(fb, "החיוב לא עבר? הבוט יפסיק לענות עד שהלקוח ישלם.", "/card-failed", {}, "סומן שהחיוב נכשל");
   }
 
   function renderPlan(t, leads) {

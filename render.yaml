@@ -19,9 +19,7 @@ services:
         sync: false        # קוד המנהלת
       - key: OPENAI_API_KEY
         sync: false        # אופציונלי: תשובות זורמות + תמלול קולי
-      - key: SUMIT_COMPANY_ID
-        sync: false        # סליקה: מספר הארגון ב-SUMIT
-      - key: SUMIT_API_KEY
-        sync: false        # סליקה: המפתח הפרטי ב-SUMIT
+      - key: CARD_URL
+        sync: false        # קישור הוראת הקבע באשראי (Grow). הסכום בקישור חייב להיות זהה ל-PRICE_ILS
       - key: STT_MODEL
         value: whisper-1

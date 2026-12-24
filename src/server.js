@@ -6,15 +6,13 @@
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_GROSS, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText } from "./billing.js";
-import { sumitOn } from "./sumit.js";
-import * as subs from "./subscriptions.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText } from "./billing.js";
 import { landing, privacy } from "./landing.js";
 import { startSession, getSession, dropSession } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
@@ -247,7 +245,7 @@ async function sendTrialReminders() {
     const s = listTenants().filter(x => x.adminOwned).map(x => getSession(x.id)).find(x => x?.sock && x.state.status === "connected");
     if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
     try {
-      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t, sumitOn() ? `לתשלום נכנסים לאזור הלקוח: ${process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || ""}/u/${t.id}` : undefined) });
+      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t) });
       markReminded(t.id);
       tellKety(`תזכורת נשלחה: ${t.name}. הניסיון מסתיים מחר.`);
     } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
@@ -257,13 +255,25 @@ setInterval(() => sendTrialReminders().catch(e => console.error("[billing]", e.m
 
 // קטי מסמנת שהתשלום של העסק נכנס.
 app.post("/api/tenants/:id/paid", requireAdmin, (req, res) => {
-  const tenant = markPaid(req.params.id);
+  const tenant = markPaid(req.params.id, req.body?.via === "card" ? "card" : "");
   if (!tenant) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   res.json({ tenant });
 });
+app.post("/api/tenants/:id/card-failed", requireAdmin, (req, res) => {
+  if (!cardFailed(req.params.id)) return res.status(400).json({ error: "אין כאן הוראת קבע פעילה" });
+  res.json({ tenant: publicTenant(getTenant(req.params.id)) });
+});
+// הוראות קבע ב-Grow: חידוש חודשי, ותזכורת יומית לעצור הוראה של מי שביטל.
+function cardRound() {
+  const at = (t) => `${process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || ""}/#/c/${t.id}`;
+  for (const t of renewCards()) tellKety(`חודש חדש התחיל ל-${t.name}. לבדוק ב-Grow שהחיוב של ${PRICE_ILS} ₪ עבר. אם לא עבר, ללחוץ "החיוב נכשל":\n${at(t)}`);
+  for (const t of cardsToStop()) tellKety(`${t.name} ביטל, והטיפול עוד לא סומן. לעצור את הוראת הקבע ב-Grow${t.billing.canceled.refund ? ` ולהחזיר ${t.billing.canceled.refund.toFixed(2)} ₪` : ""}, ואז ללחוץ "טופל":\n${at(t)}`);
+}
+setInterval(cardRound, 30 * 60 * 1000).unref();
 // קטי מסמנת שההחזר הועבר, והלקוח רואה את זה באזור שלו.
 app.post("/api/tenants/:id/refunded", requireAdmin, (req, res) => {
-  if (!getTenant(req.params.id)?.billing?.canceled?.refund || !markRefunded(req.params.id)) return res.status(400).json({ error: "אין כאן החזר לסימון" });
+  const c = getTenant(req.params.id)?.billing?.canceled;
+  if (!(c?.refund || c?.card) || !markRefunded(req.params.id)) return res.status(400).json({ error: "אין כאן החזר לסימון" });
   res.json({ tenant: publicTenant(getTenant(req.params.id)) });
 });
 app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
@@ -276,40 +286,25 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, online: sumitOn(), gross: PRICE_GROSS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, cardUrl: CARD_URL, gross: PRICE_ILS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
 });
-// תשלום מקוון: הלקוח משלם ומבטל לבד, וקטי מקבלת הודעה על כל תנועה.
-subs.onNotify((text) => tellKety(text));
-const moneyError = (res, e, text) => { if (!e.status) console.error("[sumit]", e.message); res.status(e.status || 502).json({ error: e.status ? e.message : text }); };
-app.post("/api/billing/:id/checkout", requireTenantAccess, requireApproved, async (req, res) => {
-  if (!sumitOn() || !getTenant(req.params.id)?.billing) return res.status(400).json({ error: "התשלום המקוון עוד לא פעיל" });
-  try { res.json({ url: await subs.checkout(req.params.id, baseUrl(req)) }); }
-  catch (e) { moneyError(res, e, "לא הצלחנו לפתוח את דף התשלום. נסו שוב."); }
-});
-app.post("/api/billing/:id/confirm", requireTenantAccess, async (req, res) => {
-  if (!sumitOn()) return res.status(400).json({ error: "התשלום המקוון עוד לא פעיל" });
-  try { await subs.confirm(req.params.id, String(req.body?.payment || "")); res.json({ ok: true }); }
-  catch (e) { moneyError(res, e, "התשלום עוד לא אומת"); }
-});
-app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
-  const b = getTenant(req.params.id)?.billing;
-  if (sumitOn()) {
-    try { return res.json({ ok: true, refund: await subs.cancel(req.params.id) }); }
-    catch (e) { return moneyError(res, e, "הביטול לא הושלם והמנוי עדיין פעיל. נסו שוב."); }
-  }
-  if (b?.subscriptionId && !b.canceled) return res.status(503).json({ error: "הביטול לא זמין כרגע. כתבו אלינו: segevmkg@gmail.com" });
+app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
   const r = cancelBilling(req.params.id);
   if (!r) return res.status(400).json({ error: "אין מנוי פעיל לביטול" });
   const t = getTenant(req.params.id);
-  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (r.claimed ? "הלקוח דיווח על תשלום שעוד לא אושר. לבדוק בביט או ב-PayPal, ואם הכסף נכנס להחזיר אותו." : r.amount ? `להחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו, ואז ללחוץ "ההחזר בוצע":\n${baseUrl(req)}/#/c/${t.id}` : "אין מה להחזיר."));
+  const todo = [
+    r.claimed && "הלקוח דיווח על תשלום שעוד לא אושר. לבדוק באשראי, בביט וב-PayPal, ואם הכסף נכנס להחזיר אותו.",
+    r.card && "לעצור את הוראת הקבע ב-Grow, אחרת הלקוח ימשיך להיות מחויב.",
+    r.amount && `להחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו.`
+  ].filter(Boolean);
+  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (todo.length ? todo.join("\n") + (r.card || r.amount ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : "אין מה להחזיר."));
   res.json({ ok: true, refund: r });
 });
-setInterval(() => { if (sumitOn() && subs.syncDue()) subs.sync().catch(e => console.error("[sumit] sync:", e.message)); }, Number(process.env.SUMIT_SYNC_MS) || 5 * 60 * 1000).unref();
 app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
   if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
-  if (claimPaid(req.params.id)) {
+  if (claimPaid(req.params.id, req.body?.via)) {
     const t = getTenant(req.params.id);
-    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם. לבדוק שהכסף נכנס, ואז ללחוץ "שילמה":\n${baseUrl(req)}/#/c/${t.id}`);
+    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם${{ card: " באשראי (Grow)", bit: " בביט", paypal: " ב-PayPal" }[t.billing.claimedVia] || ""}. לבדוק שהכסף נכנס, ואז ללחוץ על כפתור האישור:\n${baseUrl(req)}/#/c/${t.id}`);
   }
   res.json({ ok: true });
 });
@@ -437,7 +432,7 @@ app.post("/api/tenants/:id/reset-code", requireAdmin, (req, res) => {
 app.delete("/api/tenants/:id", requireAdmin, async (req, res) => {
   const b = getTenant(req.params.id)?.billing;
   if (!getTenant(req.params.id)) return res.status(404).json({ error: "החיבור לא נמצא" });
-  if (b?.subscriptionId && !b.canceled) return res.status(409).json({ error: "ללקוח יש הוראת קבע פעילה. קודם מבטלים את המנוי, אחרת הוא ימשיך להיות מחויב." });
+  if ((b?.via === "card" && !b.canceled) || (b?.canceled?.card && !b.canceled.refunded)) return res.status(409).json({ error: "ללקוח יש הוראת קבע פעילה. קודם מבטלים את המנוי, אחרת הוא ימשיך להיות מחויב." });
   await dropSession(req.params.id);
   removeTenant(req.params.id);
   res.json({ ok: true });

@@ -3,7 +3,7 @@
 import { SMI_SVG, SMI_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
-import { PRICE_ILS, PRICE_GROSS, MONTH_REPLIES } from "./billing.js";
+import { PRICE_ILS, MONTH_REPLIES } from "./billing.js";
 const FAQ = [
   ["צריך להבין בטכנולוגיה?", "לא. ממלאים פרטים על העסק ומחברים את הוואטסאפ עם קוד."],
   ["מה סמי יודע לענות?", "מה שכתבתם לו: שירותים, מחירים, שעות וכתובת. מה שהוא לא יודע, הוא מעביר אליכם."],
@@ -70,7 +70,7 @@ ${CTA}<span class="after">בלי כרטיס אשראי.</span>
 </div>${EXPLAIN_HTML}</section>
 <section class="start"><div class="w"><h2>מתחילים בשלושה צעדים</h2>
 <ol><li><b>מספרים על העסק</b>שירותים, מחירים ושעות פתיחה.</li><li><b>מחברים את הוואטסאפ</b>אחרי שנאשר את ההרשמה, מזינים קוד בטלפון.</li><li><b>סמי מתחיל לענות</b>רואים את התשובות ומתקנים מה שרוצים.</li></ol></div></section>
-<section class="w price"><div><h2 class="sum">${PRICE_ILS} ₪ <small>לחודש</small></h2><p class="tax">בתוספת מע״מ. סך הכול ${PRICE_GROSS.toFixed(2)} ₪.</p></div>
+<section class="w price"><div><h2 class="sum">${PRICE_ILS} ₪ <small>לחודש</small></h2><p class="tax">מחיר סופי, בלי תוספות.</p></div>
 <div><ul><li>4 ימי ניסיון בחינם</li><li>עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש</li><li>ביטול בכל רגע</li></ul>${CTA}${planPays()}</div></section>
 <section class="leave"><div class="w"><h2>רוצים להפסיק? מבטלים לבד.</h2><p>לוחצים על ביטול באזור הלקוח, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.</p></div></section>
 <section class="w faq"><h2>שאלות נפוצות</h2>

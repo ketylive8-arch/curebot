@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs && node test/pairing.test.mjs && node test/catchup.test.mjs && node test/outreach.test.mjs && node test/offer.test.mjs && node test/supervisor.test.mjs && node test/janitor.test.mjs && node test/clinic.test.mjs && node test/tasks.test.mjs && node test/billing.test.mjs && node test/sumit.test.mjs && node test/isolation.test.mjs && node test/avatar.test.mjs",
+    "test": "node test/messages.test.mjs && node test/generate.test.mjs && node test/hubspot.test.mjs && node test/crm.test.mjs && node test/pairing.test.mjs && node test/catchup.test.mjs && node test/outreach.test.mjs && node test/offer.test.mjs && node test/supervisor.test.mjs && node test/janitor.test.mjs && node test/clinic.test.mjs && node test/tasks.test.mjs && node test/billing.test.mjs && node test/card.test.mjs && node test/isolation.test.mjs && node test/avatar.test.mjs",
     "postinstall": "node scripts/patch-baileys.mjs"
   },
   "dependencies": {
