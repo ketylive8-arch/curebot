@@ -235,6 +235,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0
 .tlog:empty{display:none}
 /* הרשמה בשלבים */
 select{appearance:none;-webkit-appearance:none;background:#fff linear-gradient(45deg,transparent 50%,#1B6F8E 50%) 16px 50%/7px 7px no-repeat;background-image:linear-gradient(45deg,transparent 50%,#1B6F8E 50%),linear-gradient(-45deg,transparent 50%,#1B6F8E 50%)!important;background-position:16px 50%,23px 50%!important;background-size:7px 7px!important;background-repeat:no-repeat!important;padding-left:40px}
+.summary.four b{font-size:26px}
+.board,.biz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.board{margin-top:24px}
+.biz{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:18px;display:grid;gap:12px}
+.biz-top{display:flex;gap:14px;align-items:center}.biz-top b{display:block;font-size:18px}.biz-top span.muted{font-size:14px}
+.pic{flex:0 0 72px;height:72px;border-radius:50%;background:#E6F6FB center 20%/cover no-repeat}
+.biz .nums{margin:0}.biz .btn{flex:1}
+.todo{margin-bottom:20px}.todo ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}.todo li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media(max-width:620px){.summary.four{flex-wrap:wrap}.summary.four div{flex:1 0 50%;box-sizing:border-box;border-inline-start:0}}
 #where{font-size:15px;font-weight:600}
 .prog{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
 .prog li{border-top:4px solid var(--fill-2);padding-top:6px;font-size:14px;font-weight:600;color:var(--muted)}
@@ -486,26 +495,79 @@ function renderJoin() {
 // ── מנהלת: כל החיבורים ──
 async function renderHome() {
   where("אזור הניהול"); stop(); logoutBtn.hidden = false;
-  const { tenants: all } = await api("/api/tenants");
-  const tenants = [...all.filter(t => t.approved === false), ...all.filter(t => t.approved !== false)];
-  const tone = (t) => t.approved === false ? "wait" : (STATUS[t.status?.status] || [""])[0];
-  const count = (k) => tenants.filter(t => tone(t) === k).length;
+  // פרטי כל חיבור. בחיבור של לקוח השרת מחזיר רק מצב ומספרים, בלי תוכן שיחות.
+  const load = async () => {
+    const { tenants } = await api("/api/tenants");
+    return Promise.all(tenants.map(async (t) => { try { return { ...(await api("/api/tenants/" + encodeURIComponent(t.id))) }; } catch { return { tenant: t, status: t.status || {}, private: true }; } }));
+  };
+  let all = await load();
+  const live1 = (d) => d.tenant.approved !== false;
+  const mine = all.filter(d => live1(d) && !d.private);
   main.innerHTML =
-    '<div class="top"><div><h1>החיבורים שלך</h1><p class="muted">כל שורה היא מספר וואטסאפ אחד שהבוט עונה בו.</p></div>' +
-    '<div class="row"><button class="btn btn-gold" id="add">＋ חיבור חדש</button><button class="btn btn-ghost" data-copy="' + esc(location.origin + "/join") + '">העתקת קישור ההרשמה לעסקים</button></div></div>' +
-    curety(tenants.some(t => t.approved === false) ? "היי, יש עסק שמחכה לאישור שלך." : count("bad") ? "היי, יש חיבור שמנותק. כדאי לפתוח אותו." : "היי, הכול מחובר ואני עונה לפניות.") +
-    '<div id="addBox"></div>' +
-    '<div class="summary"><div><b>' + count("ok") + '</b><span>מחוברים ועונים</span></div><div><b>' + count("bad") + '</b><span>מנותקים</span></div><div><b>' + tenants.filter(t => t.approved === false).length + '</b><span>ממתינים לאישור שלך</span></div></div>' +
-    '<div class="list" id="list">' +
-      (tenants.length ? tenants.map(t =>
-        '<button class="conn ' + tone(t) + '" data-id="' + esc(t.id) + '"><div><b>' + esc(t.name) + '</b><span class="sub">' +
-        esc(t.approved === false ? "נרשם/ה לבד · " + phone(t.ownerNumber) : t.status?.me ? phone(t.status.me) : "עוד לא מחובר") + (t.billing ? " · " + (t.billing.canceled ? "בוטל" + (t.billing.canceled.refund ? ", החזר " + t.billing.canceled.refund.toFixed(2) + " ₪" : "") : t.billing.paidUntil > Date.now() ? "משלם עד " + new Date(t.billing.paidUntil).toLocaleDateString("he-IL") : "ניסיון מ-" + new Date(t.billing.since).toLocaleDateString("he-IL")) : "") + (t.plan ? " · מסלול " + esc(t.plan.name) : "") + "</span></div>" +
-        (t.approved === false ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור שלך</span>' : pill(t.status?.status)) + "</button>").join("")
-      : '<div class="card muted center">עוד אין חיבורים.</div>') +
-    "</div>";
-  main.querySelectorAll(".conn").forEach(b => b.onclick = () => { location.hash = "#/c/" + b.dataset.id; });
-  document.getElementById("add").onclick = renderAdd;
+    curety("") +
+    '<div class="summary four" id="bNums"></div>' +
+    '<div id="bTodo"></div>' +
+    '<h2>העסקים</h2><div class="biz-grid" id="list"></div>' +
+    '<div class="board">' +
+      '<section class="card"><h2>פניות אחרונות</h2><div id="bLeads"></div></section>' +
+      (mine.length ? '<section class="card"><h2>לדבר עם סמי</h2><p class="muted" style="margin:0 0 12px;font-size:15px">כותבים כמו לקוח ורואים מה הוא עונה. לא נשלח בוואטסאפ.</p>' +
+        (mine.length > 1 ? '<div class="field"><label for="bWho">בשם איזה עסק</label><select id="bWho">' + mine.map(d => '<option value="' + esc(d.tenant.id) + '">' + esc(d.tenant.name) + "</option>").join("") + "</select></div>" : "") +
+        '<div id="bLog" class="tlog" aria-live="polite"></div><form id="bForm" class="row" novalidate><label class="sr" for="bIn">הודעה</label><input id="bIn" type="text" placeholder="למשל: כמה זה עולה?" style="flex:1;min-width:160px"><button class="btn btn-primary" type="submit">שליחה</button></form></section>' : "") +
+      '<section class="card"><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/join?plan=bot") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div></section>' +
+    "</div>" + '<div id="addBox" style="margin-top:20px"></div>';
+  const el = (i) => document.getElementById(i);
+  const date = (n) => new Date(n).toLocaleDateString("he-IL");
+  const money = (t) => { const b = t.billing;
+    if (t.adminOwned) return "העסק שלך";
+    if (!b) return "בלי מנוי";
+    if (b.canceled) return "המנוי בוטל";
+    if (b.pastDue) return "החיוב באשראי נכשל";
+    if (b.paidUntil) return (b.paidUntil > Date.now() ? "שולם עד " : "התשלום הסתיים ב-") + date(b.paidUntil);
+    return "ניסיון מ-" + date(b.since); };
+  const pays = (d) => { const b = d.tenant.billing; return !!b && !b.canceled && !b.pastDue && b.paidUntil > Date.now(); };
+  function draw() {
+    const on = all.filter(live1), wait = all.filter(d => !live1(d));
+    const ok = on.filter(d => d.status.status === "connected").length, paying = all.filter(pays);
+    el("cur").textContent = wait.length ? "יש עסק שמחכה לאישור שלך." : ok < on.length ? "יש עסק שהוואטסאפ שלו לא מחובר." : "הכול מחובר ואני עונה לפניות.";
+    el("bNums").innerHTML = [[ok + " מתוך " + on.length, "מחוברים"], [on.reduce((n, d) => n + (d.status.handled || 0), 0), "הודעות נענו מאז ההפעלה"], [paying.length, "מנויים משלמים"], [paying.reduce((n, d) => n + (d.tenant.plan?.price || 0), 0).toLocaleString("he-IL") + " ₪", "הכנסה חודשית"]]
+      .map(([n, l]) => "<div><b>" + n + "</b><span>" + l + "</span></div>").join("");
+    const todo = [];
+    const push = (d, text, label) => todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> " + text + '</span><button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '/set">' + label + "</button></li>");
+    wait.forEach(d => todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> נרשם ומחכה לאישור שלך</span>" + '<button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '">לאישור</button></li>'));
+    on.forEach(d => { const b = d.tenant.billing;
+      if (b?.claimedAt && !b.canceled) push(d, "דיווח ששילם. צריך לבדוק ולאשר", "לתשלום");
+      if (b?.canceled && ((b.canceled.refund && !b.canceled.refunded) || (b.canceled.card && !b.canceled.refunded))) push(d, "ביטל, וצריך לטפל בהחזר", "לטיפול");
+      if (d.status.status !== "connected" && !b?.canceled) todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> לא מחובר לוואטסאפ</span>" + '<button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '">לחיבור</button></li>'); });
+    el("bTodo").innerHTML = todo.length ? '<section class="card todo"><h2>מחכה לך</h2><ul>' + todo.join("") + "</ul></section>" : "";
+    el("list").innerHTML = all.length ? all.map(d => { const t = d.tenant, s = d.status, look = lookOf(t, t.profile || { kind: "business" });
+      return '<article class="biz"><div class="biz-top"><span class="pic" data-pic="' + esc(t.id) + '"></span><div><b>' + esc(t.name) + '</b><span class="muted">' + esc(look.name) + " · " + esc(phone(s.me || t.ownerNumber)) + "</span></div></div>" +
+        '<div class="row" style="justify-content:space-between">' + (live1(d) ? pill(s.status) : '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור</span>') + '<span class="muted" style="font-size:14px">' + esc(money(t)) + "</span></div>" +
+        '<p class="nums"><b>' + (s.handled || 0) + "</b> הודעות נענו, <b>" + (s.activeChats || 0) + "</b> שיחות פעילות</p>" +
+        '<div class="row"><button class="btn btn-ghost" data-go="' + esc(t.id) + '/bot">' + (d.private ? "פרטי העסק" : "מה לענות") + '</button><button class="btn btn-ghost" data-go="' + esc(t.id) + '">פתיחה</button></div></article>'; }).join("") : '<div class="card muted">עוד אין עסקים.</div>';
+    all.forEach(d => { const p = main.querySelector('[data-pic="' + d.tenant.id + '"]'); if (p) p.style.backgroundImage = 'url("' + lookOf(d.tenant, d.tenant.profile || { kind: "business" }).src + '")'; });
+    const leads = all.filter(d => !d.private).flatMap(d => (d.status.leads || []).map(l => ({ ...l, biz: d.tenant.name }))).sort((a, b) => b.lastAt - a.lastAt).slice(0, 6);
+    const ST = { answered: ["ok", "נענה"], skipped: ["bad", "לא נענה"], unreadable: ["wait", "לא נקרא"], waiting: ["wait", "בטיפול"] };
+    el("bLeads").innerHTML = leads.length ? leads.map(l => '<div class="lead"><div class="lead-top"><b>' + esc(phone(l.from) || l.from) + '</b><span class="pill ' + (ST[l.status] || [""])[0] + '"><i aria-hidden="true"></i>' + (ST[l.status] || ["", ""])[1] + '</span></div><div class="muted" style="font-size:14px">' + esc(l.biz) + ", " + new Date(l.lastAt).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + "</div>" + (l.preview ? '<div class="lead-text">' + esc(l.preview) + "</div>" : "") + "</div>").join("")
+      : '<p class="muted" style="margin:0">כשמישהו יכתוב לאחד המספרים שלך, זה יופיע כאן.</p>';
+    main.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = "#/c/" + b.dataset.go; });
+  }
+  draw();
+  el("add").onclick = () => { renderAdd(); el("addBox").scrollIntoView({ block: "center" }); };
   wireCopy(main);
+  if (mine.length) {
+    let fresh = true; const log = el("bLog"), who = el("bWho");
+    const say2 = (c, x) => { const d = document.createElement("div"); d.className = "bub " + c; d.textContent = x; log.appendChild(d); log.scrollTop = log.scrollHeight; };
+    if (who) who.onchange = () => { log.innerHTML = ""; fresh = true; };
+    el("bForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = el("bIn").value.trim(), btn = el("bForm").querySelector("button"); if (!text || btn.disabled) return;
+      say2("me", text); el("bIn").value = ""; btn.disabled = true;
+      try { const r = await api("/api/tenants/" + encodeURIComponent(who ? who.value : mine[0].tenant.id) + "/preview", { method: "POST", body: { text, reset: fresh } }); fresh = false; say2("bot", r.reply); }
+      catch (er) { say2("bot", er.message); }
+      finally { btn.disabled = false; }
+    };
+  }
+  timer = setInterval(async () => { if (document.hidden || main.contains(document.activeElement) && document.activeElement.closest("#list,#bTodo")) return; try { const n = await load(); if (el("bNums")) { all = n; draw(); } } catch (er) { if (er.status === 401) boot(); } }, 15000);
   focusMain();
 }
 
@@ -587,7 +649,7 @@ async function renderConn(id) {
   where(isAdmin ? "אזור הניהול" : "אזור הלקוח");
   const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
   main.innerHTML =
-    (isAdmin ? '<a class="btn btn-link back" href="#/">→ כל החיבורים</a>' : "") +
+    (isAdmin ? '<a class="btn btn-link back" href="#/">→ חזרה למסך הראשי</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
     curety("רגע, אני בודקת את החיבור.") +
     '<div class="shell">' +
@@ -630,7 +692,8 @@ async function renderConn(id) {
     const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
     next.focus(); next.click();
   };
-  showView("home");
+  const wanted = location.hash.split("/")[3];
+  showView(VIEWS.some(([k]) => k === wanted) ? wanted : "home");
   let lastStatus = null, first = true;
   // בטלפון אי אפשר לסרוק את המסך של עצמו — לכן בטלפון נפתחים על "חיבור עם קוד".
   let heroTab = matchMedia("(max-width: 640px)").matches ? "code" : "scan";
