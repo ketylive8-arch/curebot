@@ -913,9 +913,11 @@ async function renderConn(id) {
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
         '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה סמי יודע על העסק״ את המוצרים, המחירים וההנחיות.</p></div>';
     if (!isAdmin) return;
+    hero.style.margin = "16px 0"; main.querySelector(".conn-head").after(hero); // האישור ראשון במסך, בלי לגלול
     document.getElementById("approve").onclick = async (e) => {
       e.target.disabled = true;
-      try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); say("החשבון אושר"); lastStatus = null; first = true; refresh(); }
+      try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); await renderConn(id); say("החשבון אושר");
+        main.querySelector(".conn-head").insertAdjacentHTML("afterend", '<div class="card" id="okd" style="margin:16px 0"><b>החשבון אושר ✓</b><p class="muted" style="margin:4px 0 0">עכשיו העסק נכנס לאזור שלו עם מספר הטלפון ומחבר את הוואטסאפ.</p></div>'); }
       catch (er) { document.getElementById("aperr").textContent = er.message; e.target.disabled = false; }
     };
     document.getElementById("reject").onclick = async () => {
@@ -1290,7 +1292,10 @@ async function renderConn(id) {
 }
 
 async function route() {
-  const m = location.hash.match(/^#\\/c\\/([\\w-]+)/);
+  // קישור האישור שנשלח למנהלת. אם הדפדפן מחובר כלקוח, מבקשים כניסה של מנהלת במקום להראות מסך בלי כפתור אישור.
+  const ok = location.hash.match(/^#\\/ok\\/([\\w-]+)/);
+  if (ok && me.role === "tenant") return renderLogin("", "", "כדי לאשר עסק חדש, נכנסים עם המספר של המנהלת.");
+  const m = ok || location.hash.match(/^#\\/c\\/([\\w-]+)/);
   try {
     if (me.role === "tenant") return renderConn(me.t);
     if (m) return renderConn(m[1]);

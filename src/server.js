@@ -219,7 +219,7 @@ app.post("/api/signup", async (req, res) => {
   }
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
-  tellKety(`סמי: עסק חדש מחכה לאישור שלך: ${name}.\nפותחים את הקישור ולוחצים על "אישור החשבון": ${baseUrl(req)}/#/c/${tenant.id}`);
+  tellKety(`סמי: עסק חדש מחכה לאישור שלך: ${name}.\nפותחים את הקישור ולוחצים על "אישור החשבון": ${baseUrl(req)}/#/ok/${tenant.id}`);
   const link = `${baseUrl(req)}/u/${tenant.id}`;
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });
