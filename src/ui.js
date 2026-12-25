@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, SMI_SVG, SMI_CSS } from "./smi.js";
+import { SMI_URI } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -16,11 +16,11 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#174A62">
+<meta name="theme-color" content="#F4F6F8">
 <title>SEGEV MARKETING · בוטים לוואטסאפ לעסקים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@500;600;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* ── שפה עיצובית: קווים נקיים בהשראת אפל, במותג CURE MINDSET ──
    רקע אפור-בהיר, כרטיסים לבנים בלי מסגרות, קווי הפרדה דקים, פונט מערכת (SF באפל, Heebo בשאר),
@@ -274,15 +274,44 @@ header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#447F9B,#2F688
 .side button{background:linear-gradient(#fff,#EAF4F9);border:0;box-shadow:0 4px 0 #B5D3DF;margin-bottom:5px;transition:transform .1s,box-shadow .1s}
 .side button:active{transform:translateY(3px);box-shadow:0 1px 0 #B5D3DF}
 .side button[aria-selected=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
-${SMI_CSS}${PAY_CSS}
-/* סמי חי: זז, ממצמץ ומנופף, ובולט יותר מתמונה רגילה */
-.curety .face.live{flex-basis:132px;height:132px;background:#E6F6FB;animation:none;box-shadow:0 0 0 6px #CDEBF5,0 12px 20px rgba(15,42,58,.22)}
-.face.live svg{width:100%;height:100%;display:block;border-radius:50%}
-.face.live .bob{animation:smibob 3.6s ease-in-out infinite}.face.live .eye{animation:smiblink 4.2s infinite}.face.live .head{animation:smitilt 7s ease-in-out infinite}.face.live .dot{animation:smiglow 2s ease-in-out infinite}
-.face.live .arm{animation:smiwave .45s ease-in-out .6s 3}.face.live .mouth{animation:smitalk .28s ease-in-out .6s 8}
+${PAY_CSS}
+.curety .face.live{flex-basis:132px;height:132px;background-position:center;box-shadow:0 7px 0 #C3D6DF,0 22px 30px -10px rgba(38,66,84,.35)}
 .curety:has(.live) p{font-size:19px}
-@media(max-width:520px){.curety .face.live{flex-basis:112px;height:112px}}
-@media(prefers-reduced-motion:reduce){.face.live *{animation:none!important}}
+@media(max-width:520px){.curety .face.live{flex-basis:104px;height:104px}}
+
+/* ══ עיצוב 3: אותו עיצוב בהיר כמו בדף הנחיתה ══ */
+:root{
+  --bg:#F4F6F8; --card:#FFFFFF; --fill:#F4F6F8; --fill-2:#E3E9ED;
+  --ink:#1D2F3A; --ink-2:#34495A; --muted:#5A6B76; --hair:#D9E1E6;
+  --brand:#2B7595; --brand-2:#1B5169; --brand-soft:#E6F5FB; --bar:#F4F6F8;
+  --gold:#2B7595; --gold-ink:#1B5169; --gold-soft:#E6F5FB;
+  --r:24px; --r-sm:14px;
+  --font:"Google Sans","Heebo",Arial,sans-serif; --font-d:"Google Sans","Heebo",Arial,sans-serif;
+}
+header{border-bottom:0;color:var(--ink)}
+.mark{color:var(--ink);font-weight:700;font-size:18px;letter-spacing:-.01em}
+.mark small{color:var(--muted);font-weight:400}
+h1{font-weight:700;font-size:clamp(32px,5vw,46px);letter-spacing:-.035em;line-height:1.08}
+h2{font-weight:700;font-size:22px;letter-spacing:-.02em}
+.summary b,.stat b{font-weight:700;letter-spacing:-.03em}
+.card,.biz,.summary,.conn{border-color:transparent;box-shadow:0 0 0 1px var(--hair)}
+.conn.ok{border-inline-start-color:#1E9E57}.conn.wait{border-inline-start-color:#D49A1E}.conn.bad{border-inline-start-color:#C4161C}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2DA}
+:focus-visible{outline:3px solid #2B7595;outline-offset:3px}
+.btn:not(.btn-link){--edge:#CBD6DD;border-radius:999px;font-weight:500;padding-inline:24px;box-shadow:0 0 0 1px var(--hair),0 5px 0 var(--edge),0 14px 18px -8px rgba(38,66,84,.28)}
+.btn:not(.btn-link):active{box-shadow:0 1px 0 var(--edge)}
+.btn-primary:not(.btn-link),.btn-gold:not(.btn-link){--edge:#6A9CC4;color:#14344A;background:linear-gradient(#C3E0F5,#98C6E8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--edge),0 16px 22px -8px rgba(38,66,84,.4)}
+.btn-primary:not(.btn-link):hover,.btn-gold:not(.btn-link):hover{background:linear-gradient(#B4D7F0,#87BAE0)}
+.btn-ghost:not(.btn-link),header .btn-ghost:not(.btn-link){--edge:#CBD6DD;background:linear-gradient(#fff,#F0F4F6);color:var(--ink)}
+.btn-ghost:not(.btn-link):hover,header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#fff,#E6EDF1)}
+.btn-danger:not(.btn-link){--edge:#DDA3A3}
+.side button{border-radius:999px;font-weight:500;background:linear-gradient(#fff,#F0F4F6);box-shadow:0 0 0 1px var(--hair),0 4px 0 #CBD6DD}
+.side button[aria-selected=true]{background:#D3EDF7;color:var(--ink);transform:translateY(3px);box-shadow:0 0 0 1px #A9D3E4,0 1px 0 #A9D3E4}
+.curety .face{border:0;box-shadow:0 5px 0 #C3D6DF,0 16px 22px -8px rgba(38,66,84,.35)}
+.curety p{background:#fff;border:0;border-radius:24px;border-start-start-radius:6px;padding:14px 20px}
+.curety b{color:var(--ink)}
+.bub.me{background:#C3E0F5;color:var(--ink)}
+.av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
 </style>
 </head>
 <body>
@@ -364,7 +393,7 @@ function renderLogin(msg = "", tel = "") {
     btn.disabled = true; el("err").textContent = "";
     try {
       if (mode === "tel") { await api("/api/code", { method: "POST", body: { phone: telIn.value } }); go("sent"); say("הקוד נשלח לוואטסאפ"); }
-      else { await api("/api/login", { method: "POST", body: mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); if (MODE === "join") history.replaceState(null, "", "/"); await boot(); }
+      else { await api("/api/login", { method: "POST", body: mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); history.replaceState(null, "", "/" + location.hash); await boot(); }
     } catch (er) { el("err").textContent = er.message; (mode === "tel" ? telIn : code).select(); }
     finally { btn.disabled = false; }
   };
@@ -412,7 +441,7 @@ function renderJoin() {
         '<div class="stepnav"><button class="btn btn-ghost" type="button" id="jback">חזרה</button><button class="btn btn-primary" type="button" id="jnext">המשך</button><button class="btn btn-primary" type="submit" id="jsend">הרשמה</button></div>' +
         '<div class="err" id="jerr" role="alert"></div>' +
       "</form>" +
-      '<p class="muted center" style="margin-top:20px">כבר רשומים? <a href="/">כניסה</a></p>' +
+      '<p class="muted center" style="margin-top:20px">כבר רשומים? <a href="/login">כניסה</a></p>' +
     "</div>";
   const f = document.getElementById("jf");
   let step = 0;
@@ -572,7 +601,7 @@ async function renderHome() {
 }
 
 function curety(text) {
-  return '<div class="curety"><div class="face live" role="img" aria-label="הסוכן">' + SMI_LIVE + '</div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
+  return '<div class="curety"><div class="face live" role="img" aria-label="סמי" style="background-image:url(' + SMI_SRC + ')"></div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
@@ -580,7 +609,6 @@ const SMI_SRC = ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
 ${PAY_JS}
-const SMI_LIVE = ${JSON.stringify(SMI_SVG)};
 ${SUGGEST_SRC}
 // קיורטי היא רק הבוט של קטי: חיבור שלה, בשיטת CureMindset. עסק אחר מקבל אווטאר משלו.
 const isCurety = (t, p) => !!t.adminOwned && p.kind === "curemindset";
@@ -595,8 +623,7 @@ function dress(look) {
   if (!face) return;
   const live = look.src === SMI_SRC;
   face.classList.toggle("live", live);
-  if (live) { if (!face.firstChild) face.innerHTML = SMI_LIVE; face.style.backgroundImage = "none"; }
-  else { face.textContent = ""; face.style.backgroundImage = 'url("' + look.src + '")'; }
+  face.style.backgroundImage = 'url("' + look.src + '")';
   face.setAttribute("aria-label", look.name);
   document.querySelector(".curety .bname").textContent = look.name;
 }
@@ -1245,7 +1272,7 @@ async function boot() {
   route();
 }
 
-logoutBtn.onclick = async () => { try { await api("/api/logout", { method: "POST", body: {} }); } catch {} me = null; location.hash = ""; renderLogin(); };
+logoutBtn.onclick = async () => { try { await api("/api/logout", { method: "POST", body: {} }); } catch {} location.href = "/"; };
 window.addEventListener("hashchange", () => me && route());
 boot();
 })();

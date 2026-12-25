@@ -109,14 +109,18 @@ app.get("/", (req, res) => {
     if (who?.role === "admin") { loginOk(ipOf(req)); setSession(res, who); return res.redirect(302, "/"); }
     loginFailed(ipOf(req));
   }
-  sendPage(req, res);
+  // כתובת אחת לכולם: מי שמחובר רואה את האזור שלו, ומי שלא רואה את הדף של סמי ומשם נכנס או נרשם.
+  if (req.who) return sendPage(req, res);
+  sendHtml(res, landing({ nonce: res.locals.nonce }));
 });
+app.get("/login", (req, res) => sendPage(req, res));
 
 // קישור הרשמה אחד לכל עסק: נרשמים, ממלאים את פרטי העסק, וקטי מאשרת.
 app.get("/join", (req, res) => sendPage(req, res, "", "join"));
 
 // דף נחיתה ציבורי ומדיניות פרטיות.
 const sendHtml = (res, html) => { res.set("Cache-Control", "no-store"); res.type("html").send(html); };
+app.use("/media", express.static(new URL("./media", import.meta.url).pathname, { maxAge: "1d", index: false })); // סמי: התמונה והסרטון
 app.get("/start", (_req, res) => sendHtml(res, landing({ nonce: res.locals.nonce })));
 app.get("/privacy", (_req, res) => sendHtml(res, privacy({ nonce: res.locals.nonce })));
 
@@ -251,7 +255,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);

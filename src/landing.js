@@ -1,6 +1,6 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש, בלי AI ובלי עלות.
 // שפה עיצובית: בהיר ואפרפר, נגיעת תכלת, כותרות גדולות וקצרות, כפתורים בתלת מימד רך.
-import { SMI_SVG, SMI_CSS } from "./smi.js";
+import { SMI_IMG, SMI_VIDEO, SMI_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
 import { PRICE_ILS, MONTH_REPLIES } from "./billing.js";
@@ -17,7 +17,7 @@ const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl">
 <meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ. 4 ימי ניסיון בלי כרטיס אשראי.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style nonce="${nonce}">
-:root{--paper:#F4F6F8;--ink:#1D2F3A;--soft:#5A6B76;--line:#D9E1E6;--sky:#D3EDF7;--blue:#2B7595;--edge:#1B5169}
+:root{--paper:#F4F6F8;--cta:#6A9CC4;--ink:#1D2F3A;--soft:#5A6B76;--line:#D9E1E6;--sky:#D3EDF7;--blue:#2B7595;--edge:#1B5169}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:400 19px/1.55 "Google Sans",Heebo,Arial,sans-serif;color:var(--ink);background:var(--paper)}
 .w{max-width:1120px;margin:0 auto;padding-inline:24px}a{color:var(--blue)}
@@ -26,9 +26,9 @@ header{padding:20px 0}header .w{display:flex;justify-content:space-between;align
 h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
 h1{font-size:clamp(54px,6.6vw,84px)}h1 span{display:block}h2{font-size:clamp(40px,5.4vw,68px)}
 .lead{font-size:clamp(20px,2vw,24px);line-height:1.45;color:var(--soft);max-width:24em;margin:24px 0 32px}
-.cta{display:inline-block;background:linear-gradient(#3A89AA,#2B7595);color:#fff;text-decoration:none;font-weight:500;font-size:21px;line-height:1.2;padding:19px 36px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 var(--edge),0 20px 28px -8px rgba(38,66,84,.4);transition:transform .12s,box-shadow .12s}
-.cta:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 0 var(--edge),0 24px 32px -8px rgba(38,66,84,.42)}
-.cta:active{transform:translateY(5px);box-shadow:0 1px 0 var(--edge)}
+.cta{display:inline-block;background:linear-gradient(#C3E0F5,#98C6E8);color:#14344A;text-decoration:none;font-weight:500;font-size:21px;line-height:1.2;padding:19px 36px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 var(--cta),0 20px 28px -8px rgba(38,66,84,.4);transition:transform .12s,box-shadow .12s}
+.cta:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 0 var(--cta),0 24px 32px -8px rgba(38,66,84,.42)}
+.cta:active{transform:translateY(5px);box-shadow:0 1px 0 var(--cta)}
 .after{display:block;margin-top:22px;color:var(--soft);font-size:17px}
 .chip{font:500 17px/1 "Google Sans",Heebo,Arial,sans-serif;color:var(--ink);background:linear-gradient(#fff,#F0F4F6);border:0;border-radius:999px;padding:13px 20px;cursor:pointer;box-shadow:0 0 0 1px var(--line),0 4px 0 #CBD6DD;transition:transform .12s,box-shadow .12s}
 .chip[aria-pressed=true]{background:var(--sky);transform:translateY(3px);box-shadow:0 0 0 1px #A9D3E4,0 1px 0 #A9D3E4}
@@ -36,6 +36,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding-block:8px 96px}
 .hello{display:flex;align-items:center;gap:18px;margin-bottom:28px}.hello .smi{width:124px;flex:0 0 124px;box-shadow:0 7px 0 #C3D6DF,0 22px 30px -10px rgba(38,66,84,.35)}
 .hello p{margin:0;background:#fff;border-radius:24px;border-start-start-radius:6px;padding:13px 20px;font-weight:500}
+.demo{padding-block:24px 104px}
 .start{background:#fff;padding-block:104px}.start ol{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;counter-reset:n}
 .start li{counter-increment:n;color:var(--soft)}.start li::before{content:counter(n);display:grid;place-items:center;width:68px;height:68px;margin-bottom:22px;border-radius:22px;background:linear-gradient(#E6F5FB,#CDEAF5);box-shadow:0 6px 0 #A9CFDE;color:var(--edge);font-weight:700;font-size:30px}
 .start b{display:block;color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-bottom:6px}
@@ -54,7 +55,7 @@ footer{padding:36px 0;color:var(--soft);font-size:16px}footer .w{display:flex;fl
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta,.chip,summary::after{transition:none}}
 ${SMI_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
-<header><div class="w"><a class="logo enter" href="/start">סמי</a><a class="enter" href="/">כניסה ללקוחות</a></div></header>
+<header><div class="w"><a class="logo enter" href="/">סמי</a><a class="enter" href="/login">כניסה ללקוחות</a></div></header>
 ${body}
 <footer><div class="w"><span>סמי מבית <bdi>SEGEV MARKETING</bdi></span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/privacy">תנאים ופרטיות</a></div></footer>
 </body></html>`;
@@ -63,11 +64,12 @@ const CTA = '<a class="cta" href="/join?plan=bot">לנסות 4 ימים בחינ
 export function landing({ nonce }) {
   return shell("סמי עונה ללקוחות שלכם בוואטסאפ", nonce, `<main>
 <section class="w hero"><div>
-<div class="hello"><button type="button" class="smi" id="smi" aria-label="סמי, לחצו כדי שיגיד שלום">${SMI_SVG}</button><p id="smisay" aria-live="polite">היי, אני סמי.</p></div>
+<div class="hello"><button type="button" class="smi" id="smi" aria-label="סמי, לחצו כדי שיגיד שלום">${SMI_IMG}</button><p id="smisay" aria-live="polite">היי, אני סמי.</p></div>
 <h1><span>אתם עובדים.</span> <span>סמי עונה.</span></h1>
 <p class="lead">סמי עונה ללקוחות שלכם בוואטסאפ, גם כשאתם באמצע טיפול, בערב או בסוף השבוע.</p>
 ${CTA}<span class="after">בלי כרטיס אשראי.</span>
-</div>${EXPLAIN_HTML}</section>
+</div>${SMI_VIDEO}</section>
+<section class="w demo">${EXPLAIN_HTML}</section>
 <section class="start"><div class="w"><h2>מתחילים בשלושה צעדים</h2>
 <ol><li><b>מספרים על העסק</b>שירותים, מחירים ושעות פתיחה.</li><li><b>מחברים את הוואטסאפ</b>אחרי שנאשר את ההרשמה, מזינים קוד בטלפון.</li><li><b>סמי מתחיל לענות</b>רואים את התשובות ומתקנים מה שרוצים.</li></ol></div></section>
 <section class="w price"><div><h2 class="sum">${PRICE_ILS} ₪ <small>לחודש</small></h2><p class="tax">מחיר סופי, בלי תוספות.</p></div>
@@ -78,12 +80,11 @@ ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).j
 <section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=SMI" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a></div></section>
 </main>
 <script nonce="${nonce}">
+if(location.hash.startsWith("#/"))location.replace("/login"+location.hash); // קישור לאזור הניהול כשעוד לא נכנסו
 ${EXPLAIN_JS}
 ${PAY_JS}
 (()=>{const smi=document.getElementById("smi"),say=document.getElementById("smisay"),SAY=["אני עונה גם כשאתם עסוקים.","אני שולח את הקישור לקביעת תור.","כשצריך אתכם, אני קורא לכם.","היי, אני סמי."];let n=0;
-const act=()=>{smi.classList.remove("wave","talk");void smi.offsetWidth;smi.classList.add("wave","talk");};
-smi.onclick=()=>{say.textContent=SAY[n++%SAY.length];act();};setTimeout(act,900);
-addEventListener("pointermove",e=>{const r=smi.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(7,l/40);smi.querySelectorAll(".pupil").forEach(p=>p.style.transform="translate("+(dx/l*m)+"px,"+(dy/l*m)+"px)");});})();
+smi.onclick=()=>{say.textContent=SAY[n++%SAY.length];smi.classList.remove("hop");void smi.offsetWidth;smi.classList.add("hop");};})();
 </script>`);
 }
 
