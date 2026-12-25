@@ -31,10 +31,11 @@ export function checkAll(now = Date.now(), sessionOf = getSession) {
     const s = sessionOf(t.id);
     if (!s || s.stopped) continue;
     const up = s.state.status === "connected";
-    const label = `${t.name}${s.state.me ? ` (${phone(s.state.me)})` : ""}`;
+    const num = s.state.me || t.ownerNumber;
+    const label = `${t.name}${num ? ` (${phone(num)})` : ""}`;
     if (up) {
       if (s.downAlertAt) {
-        out.push({ id: t.id, msg: `✅ CureBot: החיבור "${label}" חזר לעבוד ועונה שוב.` });
+        out.push({ id: t.id, msg: `✅ SMI: החיבור "${label}" חזר לעבוד ועונה שוב.` });
         s.downAlertAt = 0;
       }
       continue;
@@ -48,7 +49,7 @@ export function checkAll(now = Date.now(), sessionOf = getSession) {
     const why = s.state.status === "qr"
       ? "המכשיר נותק מוואטסאפ בטלפון. צריך לסרוק מחדש: וואטסאפ ← מכשירים מקושרים ← קישור מכשיר."
       : "החיבור לא מצליח לחזור. כדאי לבדוק שהטלפון דלוק ומחובר לאינטרנט.";
-    out.push({ id: t.id, msg: `⚠️ CureBot: החיבור "${label}" לא מחובר כבר ${mins} דקות, והבוט לא עונה בו.\n${why}` });
+    out.push({ id: t.id, msg: `⚠️ SMI: החיבור "${label}" לא מחובר כבר ${mins} דקות, והבוט לא עונה בו.\n${why}${listTenants().some(o => o.id !== t.id && sessionOf(o.id)?.state.status === "connected") ? "\nשאר המספרים שמחוברים ממשיכים לענות." : ""}` });
   }
   return out;
 }

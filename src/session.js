@@ -341,7 +341,7 @@ export class WaSession {
         this.state.me = loggedOut ? null : this.state.me;
         this.state.lastEvent = loggedOut ? "המכשיר נותק מוואטסאפ — יוצר קוד QR חדש" : "החיבור נפל לרגע — מתחבר מחדש";
         this.downSince = this.downSince || Date.now();
-        if (loggedOut) this.loggedOutAt = Date.now();
+        if (loggedOut && auth.creds.account) this.loggedOutAt = Date.now(); // קישור ראשון שנכשל הוא לא ניתוק
         console.log(`[${this.id}] ${this.state.lastEvent} (קוד ${code}${wasQr ? ", במצב סריקה" : ""}) ${String(lastDisconnect?.error?.message || "").slice(0, 120)}`);
         if (this.stopped) return;
         if (loggedOut) {
