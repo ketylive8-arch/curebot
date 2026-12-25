@@ -54,7 +54,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .price .sum{white-space:nowrap;font-size:clamp(76px,10vw,124px);font-weight:700;letter-spacing:-.05em;line-height:.95}.price .sum small{font-size:.24em;font-weight:500;letter-spacing:-.01em}
 .price .tax{color:var(--soft);margin:16px 0 0}.price ul{list-style:none;margin:0 0 30px;padding:0;font-size:23px;font-weight:500}.price .pays{margin-top:34px}.price li{padding:15px 0;border-bottom:1px solid var(--line)}
 .leave{background:var(--sky);padding-block:104px}.leave p{font-size:clamp(21px,2.2vw,27px);line-height:1.45;max-width:26em;margin:26px 0 0}
-.note{margin-top:56px;padding:24px 28px;border-radius:24px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}.note p{margin:6px 0 0;color:var(--soft);max-width:44em}
+.know{margin-top:56px;padding:24px 28px;border-radius:24px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}.know p{margin:6px 0 0;color:var(--soft);max-width:44em}
 .safe{background:#fff;padding-block:104px}.safe ul{list-style:none;margin:40px 0 28px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:32px;color:var(--soft)}.safe li b{display:block;color:var(--ink);font-size:24px;letter-spacing:-.02em;line-height:1.25;margin-bottom:6px}
 .shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:26px;box-shadow:0 0 0 1px var(--line),0 7px 0 #CBD6DD}.shot figcaption{margin-top:18px;font-size:16px;color:var(--soft)}
 .stick{display:none}
@@ -88,7 +88,7 @@ ${BTN}<span class="after">בלי כרטיס אשראי. אנחנו מאשרים 
 <section class="w demo">${EXPLAIN_HTML}</section>
 <section class="start"><div class="w"><h2>מתחילים בשלושה צעדים</h2>
 <ol><li><b>מספרים על העסק</b>שירותים, מחירים ושעות פתיחה.</li><li><b>מאשרים ומחברים</b>אנחנו בודקים שזה עסק אמיתי ושולחים לכם הודעה בוואטסאפ. אז מזינים קוד בטלפון, והימים מתחילים.</li><li><b>סמי מתחיל לענות</b>רואים את התשובות ומתקנים מה שרוצים.</li></ol>
-<div class="note"><b>חשוב לדעת לפני החיבור</b><p>החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.</p></div></div></section>
+<div class="know"><b>חשוב לדעת לפני החיבור</b><p>החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.</p></div></div></section>
 <section class="w howto"><div><h2>רואים איך מתחילים</h2><p class="lead">סרטון קצר: נרשמים, מחברים את הוואטסאפ, ורואים את סמי עונה. הכול לבד, בקצב שלכם.</p>${BTN}</div>${HOWTO}</section>
 <section class="see"><div class="w"><div><h2>רואים את השיחות האחרונות ומתערבים בכל רגע</h2><p class="lead">באזור האישי נשמרות שיחות מ-48 השעות האחרונות. ההיסטוריה המלאה נשארת בוואטסאפ שלכם, ושם גם עונים בעצמכם כשרוצים.</p><h3>סמי לא בטוח? הוא קורא לכם.</h3><p class="lead">הוא לא מנחש. אתם מקבלים הודעה עם המספר, מה הלקוח כתב ומה סמי ענה.</p></div>
 <div class="cards"><figure class="shot"><img src="/media/screen.jpg" width="780" height="900" loading="lazy" alt="צילום מסך מהאזור האישי: לקוחה שואלת כמה עולה טיפול פנים וסמי עונה, ואז היא מבקשת לדבר עם דנה וסמי מעביר לה"><figcaption>צילום מסך מהמערכת, עם פרטים לדוגמה.</figcaption></figure>
