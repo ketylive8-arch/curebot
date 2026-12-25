@@ -773,6 +773,7 @@ async function renderConn(id) {
     else if (s.status === "qr" && lastStatus === "qr" && img && s.qrDataUrl) img.src = s.qrDataUrl;
     else if (s.status !== lastStatus) renderHero(s);
     if (s.status !== lastStatus && !first) say((STATUS[s.status] || [, s.status])[1]);
+    if (s.status === "qr") showCode(s);
     lastStatus = s.status;
     const tiles = d.private
       ? [[s.handled || 0, "הודעות שנענו"], [s.activeChats || 0, "שיחות פעילות"]]
@@ -982,14 +983,14 @@ async function renderConn(id) {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const k = heroTab === "code" ? "scan" : "code"; show(k); document.getElementById(tabs[k][0]).focus(); }
       };
       show(heroTab);
-      if (s.pairingCode) document.getElementById("pcode").innerHTML = codeBox(s.pairingCode);
+      showCode(s);
       document.getElementById("pf").onsubmit = async (e) => {
         e.preventDefault();
         const btn = e.target.querySelector("button"), err = document.getElementById("perr");
         btn.disabled = true; err.textContent = "";
         try {
           const r = await api("/api/tenants/" + encodeURIComponent(id) + "/pair", { method: "POST", body: { phone: document.getElementById("pph").value } });
-          document.getElementById("pcode").innerHTML = codeBox(r.code); say("הקוד מוכן: " + r.code.split("").join(" "));
+          const pc = document.getElementById("pcode"); pc.dataset.code = r.code; pc.innerHTML = codeBox(r.code); document.getElementById("perr").textContent = ""; say("הקוד מוכן: " + r.code.split("").join(" "));
         } catch (er) { err.textContent = er.message; }
         finally { btn.disabled = false; }
       };
@@ -1163,10 +1164,17 @@ async function renderConn(id) {
     };
   }
 
+  // הקוד שעל המסך הוא תמיד הקוד התקף כרגע, גם אם ביקשו אותו ממסך אחר.
+  function showCode(s) {
+    const box = document.getElementById("pcode"), err = document.getElementById("perr");
+    if (!box || document.querySelector("#pf button")?.disabled) return;
+    if ((box.dataset.code || "") !== (s.pairingCode || "")) { box.dataset.code = s.pairingCode || ""; box.innerHTML = s.pairingCode ? codeBox(s.pairingCode) : ""; }
+    if (err && s.pairNote) err.textContent = s.pairNote;
+  }
   function codeBox(code) {
     return '<div class="secret center" style="margin-top:14px"><div>הקוד להקלדה בוואטסאפ</div>' +
       '<code class="codebig" style="direction:ltr">' + esc(code) + "</code>" +
-      '<div class="muted" style="font-size:14px">הקוד תקף לכמה דקות. אם פג — לחצי שוב "קבלת קוד".</div></div>';
+      '<div class="muted" style="font-size:14px">מקלידים משמאל לימין, בדיוק כמו כאן. הקוד מתאים לניסיון אחד ולכמה דקות. לניסיון נוסף לוחצים שוב "קבלת קוד".</div></div>';
   }
 
   function renderSettings(t, ai, isPrivate) {

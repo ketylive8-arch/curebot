@@ -2,7 +2,7 @@
 import fs from "fs"; import os from "os"; import path from "path"; import { EventEmitter } from "events";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "link-"));
 const { createTenant, authDirOf, listTenants } = await import("../src/tenants.js");
-const { WaSession, onFirstLink } = await import("../src/session.js");
+const { WaSession, onFirstLink, codeMayMatch, easyCode } = await import("../src/session.js");
 let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
 createTenant({ name: "עסק", ownerNumber: "0530000000", kind: "business" });
 const id = listTenants()[0].id, dir = authDirOf(id), file = path.join(dir, "creds.json");
@@ -25,7 +25,17 @@ sock.ws.emit("frame", { tag: "iq", attrs: { type: "error" }, content: [{ tag: "e
 sock.ws.emit("frame", { tag: "iq", attrs: { type: "result" } });
 sock.ws.emit("frame", new Uint8Array(3));
 console.log = log;
-ok(out.length === 3 && /primary_hello/.test(out[0]) && /406 not-acceptable/.test(out[1]) && !/SECRET|ABCD/.test(out.join()), "log shows WhatsApp's answers without secrets");
+ok(out.length === 4 && /primary_hello/.test(out.join()) && /406 not-acceptable/.test(out.join()) && !/SECRET|ABCD/.test(out.join()), "log shows WhatsApp's answers without secrets");
+// הקוד שהוקלד מול הקוד שהוצג, כמו שהטלפון שולח
+const crypto = (await import("node:crypto")).default;
+const wrap = (code) => { const pub = crypto.generateKeyPairSync("x25519").publicKey.export({ type: "spki", format: "der" }).subarray(-32), salt = crypto.randomBytes(32), iv = crypto.randomBytes(16);
+  return Buffer.concat([salt, iv, crypto.createCipheriv("aes-256-ctr", crypto.pbkdf2Sync(code, salt, 2 << 16, 32, "sha256"), iv).update(pub)]); };
+let right = 0, wrong = 0; for (let i = 0; i < 24; i++) { const c = easyCode(); right += codeMayMatch(c, wrap(c)); wrong += codeMayMatch(c, wrap(easyCode())); }
+ok(right === 24 && wrong < 16, `right code always fits, another code is usually spotted (${24 - wrong}/24)`);
+ok(/^[3479ACEFHJKMNPRTWXY]{8}$/.test(easyCode()), "code has no look-alike characters");
+s.state.pairingCode = "ABCD-1234"; const logs2 = []; console.log = (...a) => logs2.push(a.join(" "));
+sock.ws.emit("frame", { tag: "notification", attrs: { type: "link_code_companion_reg" }, content: [{ tag: "link_code_companion_reg", attrs: { stage: "refresh_code" } }] });
+console.log = log; ok(s.state.pairingCode === null && /קבלת קוד/.test(s.state.pairNote), "a rejected code is removed and the customer is told what to do");
 const told = []; onFirstLink.send = (t, me) => told.push(me);
 const own = createTenant({ name: "חדש", ownerNumber: "0530000001", kind: "business", contactName: "דנה", email: "a@example.com", pending: true });
 const nid = listTenants().find(t => t.ownerNumber === "972530000001").id; fs.mkdirSync(authDirOf(nid), { recursive: true });

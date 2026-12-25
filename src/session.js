@@ -9,6 +9,7 @@ import pino from "pino";
 import QRCode from "qrcode";
 import fs from "fs";
 import path from "path";
+import crypto from "node:crypto";
 import { createBrain } from "./brain.js";
 import { transcribe } from "./transcribe.js";
 import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
@@ -107,6 +108,20 @@ export function noEmoji(text) {
 const MANUAL_REASON = "השיחה נלקחה ידנית — הסוכן בחוץ ל-12 שעות";
 // הפונה ממשיך לכתוב בשיחה שקטי לקחה, וקטי לא ענתה תוך זמן קצר — הודעה אחת: "העברתי לקטי, או לקבוע לבד"
 const handoffWaitMs = () => Number(process.env.HANDOFF_WAIT_MS ?? 15 * 60 * 1000);
+
+// קוד חיבור בלי תווים שמתבלבלים ביניהם בהקלדה (8/B, 5/S, 1/L, 2/Z, 6/G, 0/D/Q, U/V).
+const CODE_CHARS = "3479ACEFHJKMNPRTWXY";
+export const easyCode = () => Array.from({ length: 8 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join("");
+/** האם הקוד שהוקלד בטלפון יכול להיות הקוד שלנו. קוד נכון תמיד עובר; קוד אחר נפסל בערך ב-3 מתוך 4 מקרים. */
+export function codeMayMatch(code, wrapped) {
+  const b = Buffer.from(wrapped), key = crypto.pbkdf2Sync(String(code), b.subarray(0, 32), 2 << 16, 32, "sha256");
+  const pub = crypto.createDecipheriv("aes-256-ctr", key, b.subarray(32, 48)).update(b.subarray(48, 80));
+  if (pub[31] & 128) return false;
+  const P = (1n << 255n) - 19n, x = BigInt("0x" + Buffer.from(pub).reverse().toString("hex"));
+  let r = 1n, y = (x * x % P * x + 486662n * x % P * x + x) % P;
+  for (let e = (P - 1n) / 2n; e; e >>= 1n) { if (e & 1n) r = r * y % P; y = y * y % P; }
+  return r !== P - 1n;
+}
 
 export class WaSession {
   constructor(tenantId) {
@@ -281,6 +296,7 @@ export class WaSession {
         this.state.status = "connected";
         this.state.qrDataUrl = null;
         this.state.pairingCode = null;
+        this.state.pairNote = "";
         this.state.me = sock.user?.id?.split(":")[0] || null;
         this.state.lastEvent = "מחובר ועונה";
         this.reconnectAttempts = 0;
@@ -488,6 +504,7 @@ export class WaSession {
     if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
     // קוד חיבור קשור לחלון החיבור הנוכחי. אם החלון כבר פתוח יותר מחצי דקה — פותחים חלון חדש (כ-6 דקות),
     // כדי שהקוד לא ימות באמצע ההקלדה.
+    this.state.pairingCode = null; this.state.pairNote = "";
     // ניסיון קודם שלא הושלם משאיר זהות זמנית, ולכן כל ניסיון מתחיל מזהות נקייה. מספר שכבר מקושר (account) לא נמחק לעולם.
     const old = this.sock.authState?.creds;
     if (Date.now() - (this.qrSince || 0) > 30_000 || old?.me) {
@@ -500,7 +517,7 @@ export class WaSession {
       if (this.state.status !== "qr") throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
     }
     console.log(`[${this.id}] מבקש קוד חיבור למספר …${d.slice(-3)}`);
-    const raw = await this.sock.requestPairingCode(d);
+    const raw = await this.sock.requestPairingCode(d, easyCode());
     const code = String(raw).replace(/[^A-Z0-9]/gi, "").toUpperCase();
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     this.state.lastEvent = "ממתין להקלדת הקוד בטלפון";
@@ -520,6 +537,17 @@ export class WaSession {
     sock.ws.on("frame", (n) => {
       if (sock !== this.sock || !n?.tag || sock.authState?.creds?.account && n.tag !== "stream:error" || left-- <= 0) return;
       const kids = Array.isArray(n.content) ? n.content : [], a = n.attrs || {};
+      const reg = kids.find(k => k.tag === "link_code_companion_reg"), stage = reg?.attrs?.stage;
+      if (stage === "primary_hello") {
+        try {
+          const w = reg.content.find(k => k.tag === "link_code_pairing_wrapped_primary_ephemeral_pub").content;
+          console.log(`[${this.id}] [link] הקוד שהוקלד ${codeMayMatch(sock.authState.creds.pairingCode, w) ? "נראה תואם" : "שונה מהקוד שהוצג"}`);
+        } catch (e) { console.log(`[${this.id}] [link] בדיקת הקוד לא התאפשרה: ${e.message}`); }
+      }
+      if (stage === "refresh_code") { // הטלפון לא קיבל את הקוד: הקוד הזה כבר לא יעבוד
+        this.state.pairingCode = null;
+        this.state.pairNote = "החיבור לא הושלם, והקוד הקודם כבר לא תקף. לוחצים שוב על ״קבלת קוד״ ומקלידים את הקוד החדש.";
+      }
       const kid = kids.map(k => k.tag + (k.attrs?.stage ? `:${k.attrs.stage}` : "") + (k.attrs?.code ? ` ${k.attrs.code} ${k.attrs.text || ""}` : "")).slice(0, 4).join(", ");
       if (n.tag === "iq" && a.type === "result" && !kids.length) { if (this.state.pairingCode) console.log(`[${this.id}] [link] אישור מוואטסאפ`); return; }
       console.log(`[${this.id}] [link] ${n.tag} ${a.type || ""} ${a.code || ""} ${kid}`);
