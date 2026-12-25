@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE } from "./smi.js";
+import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -284,8 +284,8 @@ ${PAY_CSS}
 :root{
   --bg:#F4F6F8; --card:#FFFFFF; --fill:#F4F6F8; --fill-2:#E3E9ED;
   --ink:#1D2F3A; --ink-2:#34495A; --muted:#5A6B76; --hair:#D9E1E6;
-  --brand:#2B7595; --brand-2:#1B5169; --brand-soft:#E6F5FB; --bar:#F4F6F8;
-  --gold:#2B7595; --gold-ink:#1B5169; --gold-soft:#E6F5FB;
+  --frame:#D9B45B; --brand:#1F7688; --brand-2:#17606F; --brand-soft:#E4F6FA; --bar:#F4F6F8;
+  --gold:#1F7688; --gold-ink:#17606F; --gold-soft:#E4F6FA;
   --r:24px; --r-sm:14px;
   --font:"Google Sans","Heebo",Arial,sans-serif; --font-d:"Google Sans","Heebo",Arial,sans-serif;
 }
@@ -295,30 +295,30 @@ header{border-bottom:0;color:var(--ink)}
 h1{font-weight:700;font-size:clamp(32px,5vw,46px);letter-spacing:-.035em;line-height:1.08}
 h2{font-weight:700;font-size:22px;letter-spacing:-.02em}
 .summary b,.stat b{font-weight:700;letter-spacing:-.03em}
-.card,.biz,.summary,.conn{border-color:transparent;box-shadow:0 0 0 1px var(--hair)}
+.card,.biz,.summary,.conn,.stat{border-color:transparent;box-shadow:0 0 0 1.5px var(--frame)}
 .conn.ok{border-inline-start-color:#1E9E57}.conn.wait{border-inline-start-color:#D49A1E}.conn.bad{border-inline-start-color:#C4161C}
-input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2DA}
-:focus-visible{outline:3px solid #2B7595;outline-offset:3px}
-.btn:not(.btn-link){--edge:#CBD6DD;border-radius:999px;font-weight:500;padding-inline:24px;box-shadow:0 0 0 1px var(--hair),0 5px 0 var(--edge),0 14px 18px -8px rgba(38,66,84,.28)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893E}
+:focus-visible{outline:3px solid #1F7688;outline-offset:3px}
+.btn:not(.btn-link){--edge:#CBD6DD;border-radius:999px;font-weight:500;padding-inline:24px;box-shadow:0 0 0 1.5px var(--frame),0 5px 0 var(--edge),0 14px 18px -8px rgba(38,66,84,.28)}
 .btn:not(.btn-link):active{box-shadow:0 1px 0 var(--edge)}
-.btn-primary:not(.btn-link),.btn-gold:not(.btn-link){--edge:#6A9CC4;color:#14344A;background:linear-gradient(#C3E0F5,#98C6E8);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--edge),0 16px 22px -8px rgba(38,66,84,.4)}
-.btn-primary:not(.btn-link):hover,.btn-gold:not(.btn-link):hover{background:linear-gradient(#B4D7F0,#87BAE0)}
+.btn-primary:not(.btn-link),.btn-gold:not(.btn-link){--edge:#74B9CB;color:#1D2F3A;background:linear-gradient(#D3F1F8,#A3DBEA);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--edge),0 16px 22px -8px rgba(38,66,84,.4)}
+.btn-primary:not(.btn-link):hover,.btn-gold:not(.btn-link):hover{background:linear-gradient(#C4EBF4,#92D1E2)}
 .btn-ghost:not(.btn-link),header .btn-ghost:not(.btn-link){--edge:#CBD6DD;background:linear-gradient(#fff,#F0F4F6);color:var(--ink)}
 .btn-ghost:not(.btn-link):hover,header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#fff,#E6EDF1)}
 .btn-danger:not(.btn-link){--edge:#DDA3A3}
-.side button{border-radius:999px;font-weight:500;background:linear-gradient(#fff,#F0F4F6);box-shadow:0 0 0 1px var(--hair),0 4px 0 #CBD6DD}
-.side button[aria-selected=true]{background:#D3EDF7;color:var(--ink);transform:translateY(3px);box-shadow:0 0 0 1px #A9D3E4,0 1px 0 #A9D3E4}
+.side button{border-radius:999px;font-weight:500;background:linear-gradient(#fff,#F0F4F6);box-shadow:0 0 0 1.5px var(--frame),0 4px 0 #CBD6DD}
+.side button[aria-selected=true]{background:#D3EDF7;color:var(--ink);transform:translateY(3px);box-shadow:0 0 0 1.5px var(--frame),0 1px 0 #A9D3E4}
 .curety .face{border:0;box-shadow:0 5px 0 #C3D6DF,0 16px 22px -8px rgba(38,66,84,.35)}
 .curety p{background:#fff;border:0;border-radius:24px;border-start-start-radius:6px;padding:14px 20px}
 .curety b{color:var(--ink)}
-.bub.me{background:#C3E0F5;color:var(--ink)}
+.bub.me{background:#CDEEF6;color:var(--ink)}
 .av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.mark{display:flex;align-items:center;gap:12px;font-size:22px}${LOGO_CSS}.mark .lg{height:58px}
+.mark{display:flex;align-items:center;gap:12px;font-size:22px}${LOGO_CSS}${POP_CSS}.mark .lg{height:58px}
 .talk{margin-top:8px}.talk summary{cursor:pointer;font-weight:600;color:var(--gold-ink);padding:10px 0;min-height:44px}.talk>div{width:fit-content;max-width:86%;padding:9px 14px;border-radius:18px;margin:0 0 8px;background:var(--fill);overflow-wrap:anywhere;white-space:pre-wrap}.talk>.a{background:var(--brand-soft);margin-inline-start:auto}
 /* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
 #howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
 .join{max-width:560px;margin:0 auto}.join h1{margin-top:26px}
-.meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7px var(--hair),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
+.meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7.5px var(--frame),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
 .meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
 .meet .btn{position:absolute;inset-inline-start:16px;bottom:12px}
@@ -329,6 +329,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 .guide p{margin:0;background:var(--brand-soft);border-radius:22px;border-start-start-radius:6px;padding:12px 18px;font-weight:500}
 .login:not(.join){margin-top:28px}.login .guide{justify-content:center}.login:not(.join)>.guide p{background:#fff}
 @media(min-width:900px){.join.two{max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:20px 56px;align-items:start}.join.two .meet{height:auto;grid-row:1/9;position:sticky;top:96px}.join.two .meet video{aspect-ratio:9/16;height:auto}.join.two>:not(.meet){grid-column:2}.join h1{margin-top:0}}
+/* מובייל: לשוניות בשורות שלמות, כותרת שלא נשברת */
+@media(max-width:620px){.side{display:flex!important;flex-flow:row wrap;gap:10px}.side button{flex:1 1 28%;min-height:52px;padding-inline:8px;font-size:15px;white-space:normal}header .bar{gap:8px;padding-inline:14px}.mark{gap:8px}.pays{gap:8px}.pays .pay{flex:1 1 0;min-width:0;padding:0 8px}#where{display:none}}
 </style>
 </head>
 <body>
@@ -340,7 +342,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
 <p style="text-align:center;margin:24px 16px;font-size:16px">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
 <div class="sr" aria-live="polite" id="live"></div>
+${POP_HTML}
 
+<script nonce="${nonce}">${POP_JS}</script>
 <script nonce="${nonce}">
 (() => {
 const TENANT_HINT = ${JSON.stringify(tenantHint)};
@@ -366,7 +370,7 @@ async function api(path, opts = {}) {
 
 const STATUS = {
   connected:    ["ok",   "מחובר ועונה"],
-  qr:           ["wait", "ממתין לסריקה"],
+  qr:           ["wait", "הוואטסאפ לא מחובר"],
   starting:     ["wait", "מתחבר…"],
   disconnected: ["bad",  "מנותק — מתחבר מחדש"],
   stopped:      ["bad",  "כבוי"]
@@ -425,7 +429,7 @@ function renderJoin() {
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, forBot = PLAN_Q === "bot";
   main.innerHTML =
     '<div class="login join two">' +
-      '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
+      '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
       '<h1 class="center">' + (forBot ? "בוט שעונה ללקוחות שלכם בוואטסאפ" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
       '<p class="lead center" style="margin-inline:auto">' + (forBot ? "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
       '<form id="jf" class="card" novalidate>' + guide("", "jsay") +
@@ -524,7 +528,7 @@ function renderJoin() {
       main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
-          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
+          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים תוך 10 שעות ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
           : '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
             secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.")) +
         '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור האישי שלי</button></div>' +
@@ -819,6 +823,7 @@ async function renderConn(id) {
     let r; try { r = await api("/api/billing/" + encodeURIComponent(id)); } catch (e) { el.textContent = e.message; return; }
     const b = r.billing;
     if (!b) { el.textContent = ""; return; }
+    if (!b.open) document.getElementById("view-home").prepend(document.getElementById("planBox")); // הבוט עצר: התשלום ראשון. אחרת החיבור ראשון
     const date = new Date(b.until).toLocaleDateString("he-IL");
     const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם למכסת התשובות והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
@@ -877,7 +882,7 @@ async function renderConn(id) {
     const box = document.getElementById("planBox");
     if (!t.plan) { box.hidden = true; return; }
     box.hidden = false;
-    if (t.plan.id === "bot") { document.getElementById("view-home").prepend(box); return renderSubscription(t); }
+    if (t.plan.id === "bot") { document.getElementById("howto").before(box); return renderSubscription(t); }
     const tg = t.target || {};
     let h = '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · עד " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" + (t.plan.trial ? ' · <span class="pill ok"><i aria-hidden="true"></i>תקופת ניסיון, ללא תשלום</span>' : "") + "</p>" +
       (tg.sectors?.length ? '<p style="margin:0 0 12px">לידים מתחומים: ' + esc(tg.sectors.join(", ")) + (tg.regions ? " · אזור: " + esc(tg.regions) : "") + "</p>" : "");
@@ -914,7 +919,7 @@ async function renderConn(id) {
         '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור מתחילים 4 ימי הניסיון, והלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
-        '<p class="muted" style="margin:0">ברגע שיאושר יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה סמי יודע על העסק״ את המוצרים, המחירים וההנחיות.</p></div>';
+        '<p class="muted" style="margin:0">האישור מגיע תוך 10 שעות, ואז יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה סמי יודע על העסק״ את המוצרים, המחירים וההנחיות.</p></div>';
     if (!isAdmin) return;
     hero.style.margin = "16px 0"; main.querySelector(".conn-head").after(hero); // האישור ראשון במסך, בלי לגלול
     document.getElementById("approve").onclick = async (e) => {
@@ -935,7 +940,8 @@ async function renderConn(id) {
     document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       hero.innerHTML =
-        "<h2>חיבור הוואטסאפ</h2>" +
+        "<h2>נשאר צעד אחד: לחבר את הוואטסאפ</h2>" +
+        '<p style="margin:0 0 12px">החשבון מאושר. סמי יתחיל לענות רק אחרי שמחברים את המספר של העסק. עושים את זה פעם אחת, עם הטלפון של העסק ביד.</p>' +
         '<p class="hint" style="margin:0 0 14px"><b>לפני שמחברים:</b> החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.</p>' +
         '<div class="tabs" role="tablist" aria-label="דרך החיבור">' +
           '<button role="tab" id="t-code" aria-controls="p-code">בטלפון בלבד — עם קוד</button>' +
@@ -1312,6 +1318,7 @@ async function boot() {
   // קישור ההרשמה נראה גם למנהלת בדיוק כמו שהעסק החדש רואה אותו, ולא כאזור הניהול שלה.
   if (me && me.role === "admin" && ["/join", "/sami"].includes(location.pathname)) return renderJoin();
   if (!me || !me.role) return MODE === "join" ? renderJoin() : renderLogin();
+  document.body.dataset.pop = me.role === "admin" ? "off" : ""; // סמי קופצת ללקוחות, לא למנהלת
   route();
 }
 

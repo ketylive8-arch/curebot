@@ -19,7 +19,7 @@ export const DEMOS = {
 export const EXPLAIN_CSS = `
 .show{position:relative;width:min(100%,420px);margin:0 auto}
 .kinds{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
-.phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1px #D5DEE4,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
+.phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1.5px #D9B45B,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
 .screen{border-radius:35px;background:#EEF3F6;overflow:hidden;display:flex;flex-direction:column;height:510px}
 .top{display:flex;align-items:center;gap:12px;background:#fff;padding:14px 18px;border-bottom:1px solid #E1E8EC}
 .top .mini{width:54px;height:54px;flex:0 0 54px}.top .mini img{display:block;width:100%;height:auto}
@@ -29,8 +29,8 @@ export const EXPLAIN_CSS = `
 .msg.q{align-self:flex-start;background:#fff;border-end-start-radius:6px}
 .msg.a{align-self:flex-end;background:var(--sky);border-end-end-radius:6px}
 .msg.pop{animation:pop .38s cubic-bezier(.2,1.3,.5,1)}
-.msg.type{display:flex;gap:5px;padding:16px 17px}.msg.type i{width:8px;height:8px;border-radius:50%;background:#4F8CA6;animation:dot 1s infinite}.msg.type i:nth-child(2){animation-delay:.15s}.msg.type i:nth-child(3){animation-delay:.3s}
-.note{position:absolute;inset-inline:-14px;bottom:-62px;display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 18px;box-shadow:0 0 0 1px #D5DEE4,0 7px 0 #C9D6DE,0 26px 40px -8px rgba(38,66,84,.38);opacity:0;transform:translateY(-70px) scale(.8);transition:opacity .3s,transform .6s cubic-bezier(.2,1.3,.4,1);visibility:hidden}
+.msg.type{display:flex;gap:5px;padding:16px 17px}.msg.type i{width:8px;height:8px;border-radius:50%;background:#5FAFC2;animation:dot 1s infinite}.msg.type i:nth-child(2){animation-delay:.15s}.msg.type i:nth-child(3){animation-delay:.3s}
+.note{position:absolute;inset-inline:-14px;bottom:-62px;display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 18px;box-shadow:0 0 0 1.5px #D9B45B,0 7px 0 #C9D6DE,0 26px 40px -8px rgba(38,66,84,.38);opacity:0;transform:translateY(-70px) scale(.8);transition:opacity .3s,transform .6s cubic-bezier(.2,1.3,.4,1);visibility:hidden}
 .note.on{opacity:1;transform:none;visibility:visible}
 .note .mini{width:50px;flex:0 0 50px}.note img{display:block;width:100%;height:auto}
 .note b{display:block;font-weight:500;font-size:18px;line-height:1.3}.note span{color:var(--soft);font-size:15px}
