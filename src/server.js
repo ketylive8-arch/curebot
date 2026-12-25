@@ -68,7 +68,7 @@ const ID_RE = /^[a-f0-9]{10}$/;
 const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "256kb" }));
 app.use(securityHeaders);
 app.use(identify);
 
@@ -219,7 +219,7 @@ app.post("/api/signup", async (req, res) => {
   }
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
-  tellKety(`CureBot: עסק חדש נרשם וממתין לאישור שלך: ${name} (מסלול ${plan.name}).\nלאישור: ${baseUrl(req)}/#/c/${tenant.id}`);
+  tellKety(`סמי: עסק חדש מחכה לאישור שלך: ${name}.\nפותחים את הקישור ולוחצים על "אישור החשבון": ${baseUrl(req)}/#/c/${tenant.id}`);
   const link = `${baseUrl(req)}/u/${tenant.id}`;
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });

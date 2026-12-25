@@ -61,7 +61,7 @@ export function sanitizeProfile(input, prev) {
   if (input.botName !== undefined) p.botName = clip(input.botName, 30);
   if (input.avatar !== undefined) {
     const a = String(input.avatar || "");
-    const upload = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 16000;
+    const upload = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length <= 90000;
     if (a === "" || AVATARS[a] || upload || (a === "curety" && p.kind === "curemindset")) p.avatar = a;
   }
   if (Array.isArray(input.faq)) {
@@ -160,8 +160,8 @@ export function businessPrompt(p) {
     p.address && `כתובת: ${p.address}`,
     p.bookingLink && `קישור לקביעה/הזמנה: ${p.bookingLink} — שולחים אותו רק כשהפונה רוצה לקבוע פגישה / שיחה / ייעוץ / להזמין, או שואל איך קובעים. לא בכל הודעה.`,
     p.website && `אתר: ${p.website}`,
-    p.greeting && `הודעת פתיחה מועדפת: ${p.greeting}`,
-    p.faq?.length && "שאלות ותשובות:\n" + p.faq.filter(f => !draftLeft(f.a)).map(f => `ש: ${f.q}\nת: ${f.a}`).join("\n"),
+    p.greeting && `איך להציג את העסק בהודעה הראשונה (רק לרוח הדברים, לנסח מחדש ולא להעתיק): ${p.greeting}`,
+    p.faq?.length && "מידע לשאלות נפוצות (להשתמש בעובדות ולענות במילים שלך לפי השיחה, לא להעתיק את התשובה):\n" + p.faq.filter(f => !draftLeft(f.a)).map(f => `ש: ${f.q}\nת: ${f.a}`).join("\n"),
     p.salesNotes && "\nהנחיות מבעל העסק להובלת השיחה (חשובות, וגוברות על מידע אחר למעלה):\n" + p.salesNotes,
     p.goal && `המטרה בשיחה: ${p.goal}. להתקדם אליה כשזה מתאים, בלי ללחוץ.`,
     p.tone && `סגנון הכתיבה: ${p.tone}`,
@@ -176,7 +176,7 @@ export function businessPrompt(p) {
     "- הקישור לקביעה/הזמנה רק כשהפונה רוצה לקבוע. לא לדחוף פגישה ולא לחזור על הצעה.",
     "- לא לחזור על שאלה שכבר נשאלה. אם הפונה לא ענה עליה ושאל משהו אחר — לענות לו ולהתקדם בלי לשאול אותה שוב.",
     "- לא להמציא מחירים, זמינות, שירותים או פרטים שלא מופיעים למעלה. אם אין מידע — מעבירים לצוות ומוסיפים בשורה נפרדת [[HUMAN]].",
-    `- מבקשים לדבר עם אדם: ${p.handoffText ? `"${p.handoffText}"` : "מעבירים לצוות"} ומוסיפים בשורה נפרדת [[HUMAN]].`,
+    `- מבקשים לדבר עם אדם: מעבירים לצוות${p.handoffText ? ` (מידע על זה, לנסח מחדש: ${p.handoffText})` : ""} ומוסיפים בשורה נפרדת [[HUMAN]].`,
     "- סכנה ממשית: בחום, ער\"ן 1201 או מד\"א 101, ובשורה נפרדת [[ALERT]].",
     "- כשהשיחה הסתיימה (נקבע / נפרדו / לא מעוניינים): בשורה נפרדת [[END]]."
   ];

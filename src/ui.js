@@ -440,7 +440,7 @@ function renderJoin() {
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
         "</div>" +
         '<div data-step="2">' +
-        '<p class="hint" style="margin:0 0 14px">סמי עונה רק לפי מה שתכתבו. אפשר לשנות ולהוסיף הכול אחר כך באזור הלקוח.</p>' +
+        '<p class="hint" style="margin:0 0 14px">לא צריך לכתוב תשובות. ספרו על העסק, וסמי מנהל את השיחה בעצמו. אפשר לשנות הכול אחר כך באזור הלקוח.</p>' +
         '<div class="field"><label for="jy">התחום של העסק<span class="hint">למשל: משרד פרסום, קוסמטיקה, מספרה.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
         '<div class="field"><label for="jv">המוצרים והשירותים שלכם<span class="hint">כל אחד בשורה, ועם מחיר אם יש.</span></label><textarea id="jv" rows="5" maxlength="4000" placeholder="טיפול פנים, שעה, 280 ₪&#10;ייעוץ ראשוני, חינם"></textarea></div>' +
         '<div class="field"><label for="ju">מי הלקוחות שלכם? (לא חובה)<span class="hint">למשל: בעלי עסקים קטנים, נשים בגיל 30 עד 50, הורים לילדים קטנים.</span></label><input id="ju" type="text" maxlength="300"></div>' +
@@ -593,7 +593,7 @@ async function renderHome() {
       return '<article class="biz"><div class="biz-top"><span class="pic" data-pic="' + esc(t.id) + '"></span><div><b>' + esc(t.name) + '</b><span class="muted">' + esc(look.name) + " · " + esc(phone(s.me || t.ownerNumber)) + "</span></div></div>" +
         '<div class="row" style="justify-content:space-between">' + (live1(d) ? pill(s.status) : '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור</span>') + '<span class="muted" style="font-size:14px">' + esc(money(t)) + "</span></div>" +
         '<p class="nums"><b>' + (s.handled || 0) + "</b> הודעות נענו, <b>" + (s.activeChats || 0) + "</b> שיחות פעילות</p>" +
-        '<div class="row"><button class="btn btn-ghost" data-go="' + esc(t.id) + '/bot">' + (d.private ? "פרטי העסק" : "מה לענות") + '</button><button class="btn btn-ghost" data-go="' + esc(t.id) + '">פתיחה</button></div></article>'; }).join("") : '<div class="card muted">עוד אין עסקים.</div>';
+        '<div class="row"><button class="btn btn-ghost" data-go="' + esc(t.id) + '/bot">' + "פרטי העסק" + '</button><button class="btn btn-ghost" data-go="' + esc(t.id) + '">פתיחה</button></div></article>'; }).join("") : '<div class="card muted">עוד אין עסקים.</div>';
     all.forEach(d => { const p = main.querySelector('[data-pic="' + d.tenant.id + '"]'); if (p) p.style.backgroundImage = 'url("' + lookOf(d.tenant, d.tenant.profile || { kind: "business" }).src + '")'; });
     const leads = all.filter(d => !d.private).flatMap(d => (d.status.leads || []).map(l => ({ ...l, biz: d.tenant.name }))).sort((a, b) => b.lastAt - a.lastAt).slice(0, 6);
     const ST = { answered: ["ok", "נענה"], skipped: ["bad", "לא נענה"], unreadable: ["wait", "לא נקרא"], waiting: ["wait", "בטיפול"] };
@@ -716,7 +716,7 @@ async function renderConn(id) {
         '<section class="card section" id="leadsBox"><h2>השיחות של סמי</h2><p class="muted" style="margin:0 0 12px;font-size:15px">מי כתב, מה שאל ומה סמי ענה.</p><div id="leads"></div></section>' +
       "</div>" +
       '<div class="view" id="view-bot" role="tabpanel" aria-labelledby="v-bot">' +
-        '<section class="card"><h2>העסק והתשובות</h2><div id="biz"></div></section>' +
+        '<section class="card"><h2>פרטי העסק</h2><div id="biz"></div></section>' +
       "</div>" +
       '<div class="view" id="view-crm" role="tabpanel" aria-labelledby="v-crm">' +
         '<section class="card" id="hubBox"><h2>HubSpot</h2><div id="hub"></div></section>' +
@@ -1001,7 +1001,7 @@ async function renderConn(id) {
     const cure = !!t.adminOwned || p.kind === "curemindset";
     const kindNow = () => box.querySelector("input[name=kind]:checked")?.value || "business";
     box.innerHTML =
-      (!cure ? '<p class="hint" style="margin:0 0 14px">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב, הוא לא ממציא אלא מעביר אלייך.</p>' : '<fieldset class="kind"><legend class="sr">איך הבוט עונה</legend>' +
+      (!cure ? '<p class="hint" style="margin:0 0 14px">לא צריך לכתוב תשובות. ספרו על העסק במילים שלכם, וסמי מנהל שיחה חופשית וכותב כל הודעה בעצמו. מה שלא כתוב כאן הוא לא ממציא, אלא מעביר אליכם.</p>' : '<fieldset class="kind"><legend class="sr">איך הבוט עונה</legend>' +
         '<label class="opt"><input type="radio" name="kind" value="curemindset"' + (p.kind === "curemindset" ? " checked" : "") + '><span><b>בשיטת CureMindset</b><span class="hint">התשובות הרגשיות של קטי, עם הזמנה לשיחה עם קטי.</span></span></label>' +
         '<label class="opt"><input type="radio" name="kind" value="business"' + (p.kind !== "curemindset" ? " checked" : "") + '><span><b>לפי העסק שלי</b><span class="hint">הבוט עונה רק לפי מה שכתוב כאן. מה שלא כתוב — הוא לא ממציא, אלא מעביר אלייך.</span></span></label>' +
       "</fieldset>") +
@@ -1020,18 +1020,19 @@ async function renderConn(id) {
         '<div class="field"><label for="b-tone">סגנון הכתיבה</label>' + pick("b-tone", ["", ...TONES], p.tone || "") + "</div>" +
         f("avoid", "מה אסור לסמי להגיד", "", "למשל: לא להבטיח הנחות", "area") +
         f("salesNotes", "הנחיות נוספות לשיחה", "מה להדגיש, מה לשאול ולאן להוביל. סמי כותב כל הודעה בעצמו.", "למשל: לשאול קודם מה הלקוח צריך, ואז להציע שיחת התאמה.", "area") +
-        f("greeting", "הודעת פתיחה", "נשלחת בפנייה הראשונה. אפשר להשאיר ריק.", "היי! כאן נועה") +
-        f("handoffText", "מה לענות כשמבקשים לדבר עם אדם", "", "בשמחה, העברתי לנועה והיא תחזור אלייך היום.") +
         H("פרטים שימושיים") +
         f("hours", "שעות פעילות", "", "א׳-ה׳ 8:00-21:00") +
         f("address", "כתובת", "", "הנביאים 12, חיפה") +
         f("bookingLink", "קישור לקביעת תור או להזמנה", "", "calendly.com/…", "url") +
         f("website", "אתר", "", "www…", "url") +
-        '<h3 style="font-size:17px;margin:24px 0 6px">שאלות שחוזרות על עצמן</h3>' +
-        '<p class="muted" style="margin:0 0 12px;font-size:15px">כותבים שאלה כמו שלקוחות שואלים, ואת התשובה. סמי מזהה גם ניסוחים דומים.</p>' +
+        '<details id="extra" style="margin-top:24px"><summary style="cursor:pointer;font-weight:600;padding:12px 0">תוספות לסמי (לא חובה)</summary>' +
+        '<p class="muted" style="margin:0 0 12px;font-size:15px">רק אם יש מידע שחשוב שסמי ידע. הוא לא מעתיק את מה שכתוב כאן, אלא משתמש בו ועונה במילים שלו.</p>' +
+        f("greeting", "איך להציג את העסק בפתיחה", "", "כאן הסטודיו של נועה") +
+        f("handoffText", "מי חוזר ללקוח שמבקש לדבר עם אדם, ומתי", "", "נועה חוזרת באותו יום") +
+        '<h3 style="font-size:17px;margin:24px 0 6px">מידע לשאלות נפוצות</h3>' +
         '<div class="genbox"><button class="btn btn-gold" type="button" id="genBtn">ליצור שאלות ותשובות מהפרטים שכתבתי</button>' +
         '<p class="muted" id="genMsg" role="status" style="margin:8px 0 0;font-size:14px">לפי מה שכתבתם למעלה. אחר כך רק עוברים, מתקנים ושומרים.</p></div>' +
-        '<div id="faqList"></div><button class="btn btn-ghost" type="button" id="faqAdd">＋ שאלה ותשובה</button>' +
+        '<div id="faqList"></div><button class="btn btn-ghost" type="button" id="faqAdd">＋ שאלה ותשובה</button></details>' +
       "</div>" +
       '<div class="row" style="margin-top:22px"><button class="btn btn-primary" id="bizSave">שמירה</button><span class="muted" id="bizMsg" role="status"></span></div>' +
       '<div class="tester"><h3 style="font-size:17px;margin:0 0 6px">לבדוק מה סמי יענה</h3>' +
@@ -1071,10 +1072,13 @@ async function renderConn(id) {
       if (!file) return;
       const img = new Image(), reader = new FileReader();
       img.onload = () => {
-        const c = document.createElement("canvas"); c.width = c.height = 128;
+        const c = document.createElement("canvas"); c.width = c.height = 320;
         const side = Math.min(img.width, img.height);
-        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
-        p.avatar = c.toDataURL("image/jpeg", 0.75); msg.textContent = "התמונה נבחרה. לחצו שמירה."; drawAvatars();
+        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+        p.avatar = c.toDataURL("image/jpeg", 0.8); drawAvatars(); msg.textContent = "שומר את התמונה…";
+        api("/api/tenants/" + encodeURIComponent(id), { method: "PATCH", body: { profile: { avatar: p.avatar } } })
+          .then(r => { if (r.tenant.profile.avatar !== p.avatar) throw new Error("התמונה לא נשמרה. נסו תמונה אחרת."); t.profile = r.tenant.profile; msg.textContent = "התמונה נשמרה ✓"; say("התמונה נשמרה"); })
+          .catch(er => { msg.textContent = er.message; });
       };
       img.onerror = () => { msg.textContent = "לא הצלחתי לקרוא את התמונה."; };
       reader.onload = () => { img.src = reader.result; };
@@ -1104,7 +1108,7 @@ async function renderConn(id) {
         if (!document.getElementById("b-handoffText").value.trim() && r.handoffText) document.getElementById("b-handoffText").value = r.handoffText;
         drawFaq();
         const todo = p.faq.filter(x => /\\[להשלים/.test(x.a)).length;
-        msg.textContent = (r.source === "ai" ? "✨ ה-AI כתב " : "✨ נוצרו מתבניות חכמות (חינמי) ") + added.length + " שאלות ותשובות." +
+        msg.textContent = (r.source === "ai" ? "✨ ה-AI כתב " : "✨ הוכנו ") + added.length + " שאלות ותשובות." +
           (todo ? " השלימי את מה שמסומן [להשלים] — הבוט לא ישלח תשובה כזו עד שתושלם." : "") + " אל תשכחי ללחוץ שמירה.";
         say(msg.textContent);
       } catch (er) { msg.textContent = er.message; }
