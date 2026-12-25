@@ -108,11 +108,19 @@ app.get("/", (req, res) => {
     const who = loginAllowed(ipOf(req)) ? login(req.query.key) : null;
     if (who?.role === "admin") { loginOk(ipOf(req)); setSession(res, who); return res.redirect(302, "/"); }
     loginFailed(ipOf(req));
+    return res.redirect(302, "/login");
   }
   // כתובת אחת לכולם: מי שמחובר רואה את האזור שלו, ומי שלא רואה את הדף של סמי ומשם נכנס או נרשם.
   if (req.who) return sendPage(req, res);
   sendHtml(res, landing({ nonce: res.locals.nonce }));
 });
+// התקנה על מסך הבית כאפליקציה.
+app.get("/app.webmanifest", (_req, res) => res.type("application/manifest+json").send(JSON.stringify({
+  name: "סמי · SEGEV MARKETING", short_name: "סמי", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
+  display: "standalone", background_color: "#F4F6F8", theme_color: "#F4F6F8",
+  icons: [{ src: "/media/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/media/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/media/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]
+})));
 app.get("/login", (req, res) => sendPage(req, res));
 
 // קישור הרשמה אחד לכל עסק: נרשמים, ממלאים את פרטי העסק, וקטי מאשרת.
@@ -357,6 +365,12 @@ app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
 });
 
 app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {
+  // המספר הזה הוא גם מספר הכניסה: חייב להיות תקין, ולא של עסק אחר.
+  if (req.who.role === "tenant" && req.body?.ownerNumber !== undefined) {
+    const d = intl(req.body.ownerNumber);
+    if (!/^972\d{8,9}$/.test(d)) return res.status(400).json({ error: "המספר לא נראה תקין" });
+    if (listTenants().some(x => x.id !== req.params.id && x.ownerNumber === d)) return res.status(409).json({ error: "המספר הזה כבר רשום בעסק אחר." });
+  }
   const t = updateTenant(req.params.id, { ...(req.body || {}) }, { byAdmin: req.who.role === "admin" });
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   res.json({ tenant: t });

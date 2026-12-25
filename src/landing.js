@@ -13,7 +13,7 @@ const FAQ = [
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר כמכשיר מקושר, כמו וואטסאפ במחשב. וואטסאפ רשאית להגביל מספרים שמחוברים כך, וחשוב לדעת את זה לפני שמצטרפים."]
 ];
 const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/icon-192.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ. 4 ימי ניסיון בלי כרטיס אשראי.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style nonce="${nonce}">

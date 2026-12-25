@@ -17,6 +17,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/icon-192.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>SEGEV MARKETING · בוטים לוואטסאפ לעסקים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -795,9 +796,9 @@ async function renderConn(id) {
       '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" +
       (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
       (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.cardUrl || r.payUrl || r.bit || r.bitUrl ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross + ' ₪ לחודש</b><br>לוחצים על דרך התשלום:</p><div class="pays" style="flex-basis:100%">' +
-        (r.cardUrl ? '<a class="pay card" data-via="card" href="' + esc(r.cardUrl) + '" target="_blank" rel="noopener" aria-label="תשלום באשראי, הוראת קבע חודשית">' + PAY_LOGO.card + "</a>" : "") +
-        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="תשלום בביט">' + PAY_LOGO.bit + "</button>" : "") +
-        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" data-via="paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="תשלום ב-PayPal">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
+        (r.cardUrl ? '<a class="pay card" data-via="card" href="' + esc(r.cardUrl) + '" target="_blank" rel="noopener" aria-label="אשראי, הוראת קבע חודשית">' + PAY_LOGO.card + "</a>" : "") +
+        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="bit, תשלום">' + PAY_LOGO.bit + "</button>" : "") +
+        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" data-via="paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="PayPal, תשלום">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
         (r.bitUrl || r.bit ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
         '<p style="margin:0;flex-basis:100%">' + (r.cardUrl ? "באשראי זו הוראת קבע שמתחדשת כל חודש. בביט וב-PayPal משלמים כל חודש מחדש, וכותבים בהערה את שם העסק.<br>" : "בהערה לתשלום כותבים את שם העסק. ") + 'אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
       (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + " ₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : "לא שילמתם, אז אין חיוב.") + (b.auto ? " הוראת הקבע באשראי תיעצר." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
@@ -1272,7 +1273,7 @@ async function boot() {
   route();
 }
 
-logoutBtn.onclick = async () => { try { await api("/api/logout", { method: "POST", body: {} }); } catch {} location.href = "/"; };
+logoutBtn.onclick = async () => { try { await api("/api/logout", { method: "POST", body: {} }); location.href = "/"; } catch { logoutBtn.textContent = "לא יצאתם. לנסות שוב"; say("היציאה לא הצליחה. נסו שוב."); } };
 window.addEventListener("hashchange", () => me && route());
 boot();
 })();
