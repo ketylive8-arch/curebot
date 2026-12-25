@@ -6,14 +6,14 @@ export const DEMOS = {
     ["היי, כמה עולה טיפול פנים?", "היי, טיפול פנים עולה 280 ₪ ונמשך כשעה."],
     ["אפשר לקבוע לחמישי?", "כן. אפשר לבחור שעה בקישור לקביעת תור."],
     ["אפשר לדבר עם דנה?", "בטח. העברתי לדנה, והיא תחזור אלייך."]], note: "מיכל מבקשת לדבר איתך" },
+  dental: { label: "רופא שיניים", biz: "המרפאה של ד״ר לוי", chat: [
+    ["היי, כמה עולה ניקוי שיניים?", "היי, ניקוי אצל שיננית עולה 250 ₪."],
+    ["איפה אתם נמצאים?", "ברחוב הדוגמה 12. יש חניה ליד."],
+    ["כואבת לי שן, יש תור היום?", "העברתי עכשיו למרפאה, ויחזרו אליך."]], note: "נועם שואל אם יש תור היום" },
   hair: { label: "מספרה", biz: "הסטודיו של מיכל", chat: [
     ["אתם פתוחים בשישי?", "כן, בשישי בין 8:00 ל-14:00."],
     ["יש לכם צבע ופן?", "יש. אפשר לבחור שעה בקישור לקביעת תור."],
-    ["אפשר לדבר עם מיכל?", "בטח. העברתי למיכל, והיא תחזור אלייך."]], note: "רוני מבקשת לדבר איתך" },
-  nails: { label: "ציפורניים", biz: "הציפורניים של שיר", chat: [
-    ["איפה אתם נמצאים?", "ברחוב הדוגמה 12. יש חניה ליד."],
-    ["כמה עולה לק ג׳ל?", "לק ג׳ל עולה 140 ₪."],
-    ["אפשר לשנות את התור?", "העברתי לשיר, והיא תאשר לך שעה חדשה."]], note: "נועה רוצה לשנות תור" }
+    ["אפשר לדבר עם מיכל?", "בטח. העברתי למיכל, והיא תחזור אלייך."]], note: "רוני מבקשת לדבר איתך" }
 };
 
 export const EXPLAIN_CSS = `
@@ -43,7 +43,7 @@ export const EXPLAIN_CSS = `
 export const EXPLAIN_HTML = `<div class="show" id="show" role="group" aria-label="הדגמה: כך סמי עונה ללקוחות">
 <div class="kinds" role="group" aria-label="סוג העסק">${Object.entries(DEMOS).map(([k, d]) => `<button type="button" class="chip" data-kind="${k}">${d.label}</button>`).join("")}</div>
 <div class="phone"><div class="screen"><div class="top"><div class="mini" id="mini" aria-hidden="true">${SMI_IMG}</div><div><b id="biz"></b><span>סמי עונה עכשיו</span></div></div><div class="chat" id="chat"></div></div>
-<div class="note" id="note"><div class="mini" aria-hidden="true">${SMI_IMG}</div><div><b id="noteText"></b><span>הודעה אליכם, עכשיו</span></div></div></div>
+<div class="note" id="note"><div class="mini" aria-hidden="true">${SMI_IMG}</div><div><b id="noteText"></b><span>הודעה אליכם, עם המספר ומה שנכתב</span></div></div></div>
 <p class="say" id="say"></p><button type="button" class="stop" id="stop"></button></div>`;
 
 export const EXPLAIN_JS = `(()=>{const D=${JSON.stringify(DEMOS)},$=i=>document.getElementById(i),chat=$("chat"),note=$("note"),mini=$("mini"),kinds=[...document.querySelectorAll("[data-kind]")];

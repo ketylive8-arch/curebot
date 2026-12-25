@@ -116,7 +116,7 @@ app.get("/", (req, res) => {
 });
 // התקנה על מסך הבית כאפליקציה.
 app.get("/app.webmanifest", (_req, res) => res.type("application/manifest+json").send(JSON.stringify({
-  name: "סמי · SEGEV MARKETING", short_name: "סמי", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
+  name: "סמי", short_name: "סמי", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
   display: "standalone", background_color: "#F4F6F8", theme_color: "#F4F6F8",
   icons: [{ src: "/media/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/media/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "/media/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]

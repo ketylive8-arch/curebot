@@ -126,6 +126,7 @@ export class WaSession {
     this.lastReadable = new Map(); // jid → מתי הגיעה הודעה שפוענחה (להודעות שלא פוענחו)
     this.lastManual = new Map();   // שיחה → מתי בעל/ת החיבור ענו בעצמם לאחרונה
     this.handoffs = new Map();     // שיחה → מתי נשלחה "העברתי לקטי / אפשר לקבוע לבד" (פעם אחת בחלון)
+    this.askedOwner = new Map();   // שיחה → מתי שאלנו את בעל/ת העסק על שאלה בלי תשובה
     this.nudged = new Map();       // jid → מתי ענינו לתמונה בלי מילים (פעם בשעה לכל היותר)
     this.leads = new Map();        // פניות אחרונות: מי, מאיפה, מה קרה — בזיכרון בלבד, 48 שעות
     this.pending = new Map();      // הודעות שמחכות שהאדם יסיים לכתוב
@@ -398,6 +399,12 @@ export class WaSession {
     if (patch.source && (!l.source || patch.source.kind === "ad")) l.source = patch.source;
     this.leads.set(key, l);
     if (this.leads.size > 100) this.leads.delete(this.leads.keys().next().value);
+  }
+
+  /** השיחה עצמה, לבעל/ת העסק בלבד: 10 ההודעות האחרונות, בזיכרון, עד 48 שעות. */
+  addTalk(key, ...lines) {
+    const l = this.leads.get(key);
+    if (l) l.talk = [...(l.talk || []), ...lines.map(([me, text]) => ({ me, text: String(text).slice(0, 1500), at: Date.now() }))].slice(-10);
   }
 
   /** הודעה "טרייה" (מהדקות האחרונות) — לא היסטוריה שמסונכרנת אחרי חיבור. */
@@ -805,6 +812,7 @@ export class WaSession {
     this.replyTimes.set(convKey, [...(this.replyTimes.get(convKey) || []), nowT]);
     this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "answered", reason: undefined });
 
+    this.addTalk(replyJid, [false, text.trim()], [true, out.reply]);
     if (out.followup && !out.human && !out.alert) this.scheduleFollowup(convKey, { jid, replyJid, phoneDigits });
     // לא ענו תוך שעה? שאלה עדינה אחת על שיחת היכרות + קישור (פעם אחת בשיחה, רק אם עוד לא נשלח קישור)
     else if (!out.human && !out.alert && !out.ended && !out.hot && !this.hasBookingLink(out.reply)) this.scheduleNudge(convKey, { jid, replyJid, phoneDigits });
@@ -816,6 +824,11 @@ export class WaSession {
     if (out.human) this.brain.pause(convKey, 12);
     // לא הייתה תשובה בטקסטים של העסק — מסמנים לבעלים כדי שיוסיפו שאלה ותשובה.
     if (out.unanswered && !out.alert && !out.human) this.brain.flag(phoneDigits || jid.split("@")[0], text.trim(), false, "unanswered");
+    // אצל לקוחות של סמי: גם שאלה בלי תשובה מגיעה לבעל/ת העסק בוואטסאפ, לכל היותר פעם בשעה לכל שיחה.
+    if (out.unanswered && !out.alert && !out.human && !out.hot && owner && !this.tenant?.adminOwned && nowT - (this.askedOwner.get(convKey) || 0) > 3600 * 1000) {
+      this.askedOwner.set(convKey, nowT);
+      await this.send(`${owner}@s.whatsapp.net`, { text: `❔ שאלו משהו שאין לי עליו תשובה\nמ: ${phoneDigits || who}\n\nכתבו: ${text.trim()}\n\nעניתי: ${out.reply}\n\nאפשר להוסיף את התשובה באזור האישי, ובפעם הבאה אענה לבד.` }).catch(e => console.error(`[${this.id}] כשל בשליחת התראה:`, e.message));
+    }
     if (out.alert || out.human || out.hot) {
       const from = phoneDigits || jid.split("@")[0];
       this.brain.flag(from, text.trim(), out.alert, out.alert || out.human ? undefined : "hot");
@@ -1155,7 +1168,8 @@ export class WaSession {
   }
 
   view() {
-    const leads = [...this.leads.values()].sort((a, b) => b.lastAt - a.lastAt).slice(0, 25);
+    const fresh = (at) => Date.now() - at < 48 * 3600 * 1000;
+    const leads = [...this.leads.values()].filter(l => fresh(l.lastAt)).map(l => l.talk ? { ...l, talk: l.talk.filter(m => fresh(m.at)) } : l).sort((a, b) => b.lastAt - a.lastAt).slice(0, 25);
     return { ...this.state, ...this.brain.recentActivity(), leads };
   }
 }

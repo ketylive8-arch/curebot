@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI } from "./smi.js";
+import { SMI_URI, HOWTO } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -17,8 +17,8 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
-<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/icon-192.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>SEGEV MARKETING · בוטים לוואטסאפ לעסקים</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>סמי עונה ללקוחות שלכם בוואטסאפ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -313,8 +313,10 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 .curety b{color:var(--ink)}
 .bub.me{background:#C3E0F5;color:var(--ink)}
 .av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.mark{display:flex;align-items:center;gap:12px;font-size:22px}.mark img{border-radius:50%;box-shadow:0 3px 0 #C3D6DF}.mark span{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.mark{display:flex;align-items:center;gap:12px;font-size:22px}.mark img{height:56px;width:auto}
+.talk{margin-top:8px}.talk summary{cursor:pointer;font-weight:600;color:var(--gold-ink);padding:10px 0;min-height:44px}.talk>div{width:fit-content;max-width:86%;padding:9px 14px;border-radius:18px;margin:0 0 8px;background:var(--fill);overflow-wrap:anywhere;white-space:pre-wrap}.talk>.a{background:var(--brand-soft);margin-inline-start:auto}
 /* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
+#howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
 .join{max-width:560px;margin:0 auto}.join h1{margin-top:26px}
 .meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7px var(--hair),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
 .meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
@@ -330,11 +332,11 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark"><img src="/media/smi.jpg" alt="" width="46" height="46"><div>סמי <span>מבית <bdi>SEGEV MARKETING</bdi></span><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
+  <div class="mark"><img src="/media/logo.png" alt="סמי" width="401" height="220"><div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
-<p style="text-align:center;margin:24px 16px;font-size:14px">שאלה או פנייה? כתבו אלינו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
+<p style="text-align:center;margin:24px 16px;font-size:16px">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
 <div class="sr" aria-live="polite" id="live"></div>
 
 <script nonce="${nonce}">
@@ -374,10 +376,10 @@ function stop() { if (timer) { clearInterval(timer); timer = null; } }
 function focusMain() { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 
 // ── כניסה ──
-function renderLogin(msg = "", tel = "") {
+function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם שוב.") {
   stop(); logoutBtn.hidden = true; where("בוטים לוואטסאפ לעסקים");
   main.innerHTML =
-    '<div class="login center">' + guide("טוב לראות אתכם שוב.") +
+    '<div class="login center">' + guide(hello) +
       "<h1>כניסה</h1>" +
       '<p class="lead" id="lead" style="margin-inline:auto"></p>' +
       '<form id="lf" class="card" novalidate>' +
@@ -467,7 +469,7 @@ function renderJoin() {
     ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
     NEED[2] = bot ? ["jy", "jv"] : ["jy", "jv", "js"];
   };
-  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "זה המסלול. 4 הימים הראשונים בחינם.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
+  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "ארבעה ימים בחינם. מספיק כדי לא לחיות בלעדיי.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
   const mv = document.getElementById("mv");
   mv.muted = true; if (!calm) mv.play().catch(() => {});
   document.getElementById("mplay").onclick = () => { document.getElementById("meet").classList.add("full"); mv.controls = true; mv.muted = false; mv.currentTime = 0; mv.play().catch(() => {}); mv.focus(); };
@@ -520,7 +522,7 @@ function renderJoin() {
       main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
-          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו מאשרים את החשבון ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור הלקוח ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
+          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו מאשרים את החשבון ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור הלקוח ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
           : '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
             secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.")) +
         '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור הלקוח שלי</button></div>' +
@@ -530,12 +532,9 @@ function renderJoin() {
       say("נרשמת בהצלחה. החשבון ממתין לאישור");
       focusMain();
     } catch (er) {
+      // כבר יש חשבון למספר הזה: לא שגיאה, אלא כניסה. שולחים קוד ועוברים ישר להזנה שלו.
+      if (er.data?.registered) { renderLogin("", document.getElementById("jp").value, "טוב לראות אתכם שוב. כבר יש לכם חשבון, אז נכנסים עם קוד."); document.getElementById("lf").requestSubmit(); return; }
       err.textContent = er.message;
-      if (er.data?.registered) {
-        const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-ghost"; b.style.marginTop = "10px"; b.textContent = "לכניסה עם המספר הזה";
-        b.onclick = () => renderLogin("", document.getElementById("jp").value);
-        err.append(document.createElement("br"), b);
-      }
     }
     finally { btn.disabled = false; }
   };
@@ -621,11 +620,12 @@ async function renderHome() {
 }
 
 function curety(text) {
-  return '<div class="curety"><div class="face live" role="img" aria-label="סמי" style="background-image:url(' + SMI_SRC + ')"></div><p><b class="bname"><bdi>SMI</bdi> · <bdi>SEGEV MARKETING</bdi></b><span id="cur">' + text + "</span></p></div>";
+  return '<div class="curety"><div class="face live" role="img" aria-label="סמי" style="background-image:url(' + SMI_SRC + ')"></div><p><b class="bname">סמי</b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
 const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="68" height="68"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
+const HOWTO = ${JSON.stringify(HOWTO)};
 const SMI_SRC = ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
@@ -699,16 +699,17 @@ async function renderConn(id) {
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ חזרה למסך הראשי</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
-    curety("רגע, אני בודקת את החיבור.") +
+    curety("רגע, החיבור בבדיקה.") +
     '<div class="shell">' +
       '<nav class="side" role="tablist" aria-label="חלקי החיבור">' +
         VIEWS.map(([k, label]) => '<button role="tab" id="v-' + k + '" aria-controls="view-' + k + '" data-view="' + k + '">' + label + "</button>").join("") +
       "</nav><div>" +
       '<div class="view" id="view-home" role="tabpanel" aria-labelledby="v-home">' +
         '<section class="card" id="hero" aria-live="polite"></section>' +
+        '<details class="card section" id="howto"><summary><b>סרטון קצר: מתחילים עם סמי</b></summary>' + HOWTO + "</details>" +
         '<section class="section"><div class="stats" id="stats"></div></section>' +
         '<section class="card section" id="flagsBox"><h2>דורש את תשומת לבך</h2><div id="flags"></div></section>' +
-        '<section class="card section" id="leadsBox"><h2>פניות אחרונות</h2><div id="leads"></div></section>' +
+        '<section class="card section" id="leadsBox"><h2>השיחות של סמי</h2><p class="muted" style="margin:0 0 12px;font-size:15px">מי כתב, מה שאל ומה סמי ענה.</p><div id="leads"></div></section>' +
       "</div>" +
       '<div class="view" id="view-bot" role="tabpanel" aria-labelledby="v-bot">' +
         '<section class="card"><h2>העסק והתשובות</h2><div id="biz"></div></section>' +
@@ -743,6 +744,7 @@ async function renderConn(id) {
   const wanted = location.hash.split("/")[3];
   showView(VIEWS.some(([k]) => k === wanted) ? wanted : "home");
   let lastStatus = null, first = true;
+  const openTalks = new Set();
   // בטלפון אי אפשר לסרוק את המסך של עצמו — לכן בטלפון נפתחים על "חיבור עם קוד".
   let heroTab = matchMedia("(max-width: 640px)").matches ? "code" : "scan";
 
@@ -779,10 +781,11 @@ async function renderConn(id) {
             return '<div class="lead"><div class="lead-top"><b>' + esc(phone(l.from) || l.from) + "</b>" + '<span class="pill ' + c + '"><i aria-hidden="true"></i>' + lab + "</span></div>" +
               '<div class="muted" style="font-size:14px">📍 ' + esc(l.source?.label || "לא ידוע") + " · " + ago(l.lastAt) + (l.count > 1 ? " · " + l.count + " הודעות" : "") + "</div>" +
               (l.crm === "existing" ? '<div class="muted" style="font-size:14px">📇 כבר קיים/ת ב-CRM</div>' : "") +
-              (l.preview ? '<div class="lead-text">' + esc(l.preview) + "</div>" : "") +
+              (l.talk && l.talk.length ? '<details class="talk" data-key="' + esc(l.key) + '"' + (openTalks.has(l.key) ? " open" : "") + '><summary>לראות את השיחה</summary>' + l.talk.map(m => '<div class="' + (m.me ? "a" : "q") + '"><span class="sr">' + (m.me ? "סמי: " : "לקוח/ה: ") + "</span>" + esc(m.text) + "</div>").join("") + "</details>" : l.preview ? '<div class="lead-text">' + esc(l.preview) + "</div>" : "") +
               (l.status === "skipped" && l.reason ? '<div class="muted" style="font-size:14px">למה: ' + esc(l.reason) + "</div>" : "") +
               (l.status === "skipped" && /נלקחה ידנית|עצר בה/.test(l.reason || "") ? '<button class="btn btn-ghost resume" data-key="' + esc(l.key) + '" style="min-height:40px;margin-top:8px">החזרת הבוט לשיחה</button>' : "") + "</div>"; }).join("")
         : '<p class="muted" style="margin:0">עוד אין פניות מאז ההפעלה האחרונה של הבוט.</p>';
+      document.querySelectorAll("#leads .talk").forEach(x => x.ontoggle = () => { if (x.isConnected) openTalks[x.open ? "add" : "delete"](x.dataset.key); });
       document.querySelectorAll("#leads .resume").forEach(b => b.onclick = async () => {
         b.disabled = true;
         try { await api("/api/tenants/" + encodeURIComponent(id) + "/resume", { method: "POST", body: { key: b.dataset.key } }); b.textContent = "הבוט חזר לשיחה ✓"; say("הבוט חזר לשיחה"); }
@@ -796,7 +799,7 @@ async function renderConn(id) {
       document.getElementById("privacy").innerHTML = d.private
         ? '<h2>🔒 פרטיות</h2><p style="margin:0">זה חיבור של מישהו אחר. את רואה רק אם הוא מחובר וכמה הודעות נענו — <b>לא את תוכן השיחות ולא מי פנה</b>. התראות נשלחות רק לטלפון שלו/ה.</p>'
         : (me.role === "tenant"
-          ? '<h2>🔒 פרטיות</h2><p style="margin:0">רק את/ה רואה את תוכן הפניות שלך. מנהלת המערכת רואה רק אם החיבור פעיל וכמה הודעות נענו. השיחות לא נשמרות בשרת — רק 10 ההודעות האחרונות בזיכרון, ל-48 שעות, ונמחקות.</p>'
+          ? '<h2>🔒 פרטיות</h2><p style="margin:0">השיחות פתוחות רק לך. כאן מופיעות השיחות האחרונות, וההיסטוריה המלאה נמצאת בוואטסאפ שלך. מנהלת המערכת רואה רק אם החיבור פעיל וכמה הודעות נענו. <a href="/privacy">פרטיות</a></p>'
           : '<h2>🔒 פרטיות</h2><p style="margin:0">זה החיבור שלך — רק את רואה את הפניות שלו. השיחות לא נשמרות בשרת: רק 10 ההודעות האחרונות בזיכרון, ל-48 שעות.</p>');
       renderPlan(t, d.leads);
       renderBiz(t); renderSettings(t, d.ai, d.private); renderHub(t, d.private); renderCrm(t, d.private); renderMgmt(t); first = false; focusMain();
@@ -920,7 +923,7 @@ async function renderConn(id) {
 
   function renderHero(s) {
     const hero = document.getElementById("hero");
-    document.getElementById("cur").textContent = s.status === "connected" ? "אני מחוברת ועונה לפניות." : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "אני מתחברת, עוד רגע.";
+    document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות." : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       hero.innerHTML =
         "<h2>חיבור הוואטסאפ</h2>" +
@@ -930,20 +933,20 @@ async function renderConn(id) {
         "</div>" +
         '<div id="p-code" role="tabpanel" aria-labelledby="t-code">' +
           '<ol class="steps">' +
-          "<li><span>כתבי כאן את מספר הוואטסאפ שרוצים לחבר, ולחצי <b>קבלת קוד</b>.</span></li>" +
+          "<li><span>כתבו כאן את מספר הוואטסאפ שרוצים לחבר, ולחצו <b>קבלת קוד</b>.</span></li>" +
           "<li><span>בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
-          "<li><span>למטה במסך הסריקה: <b>״קישור באמצעות מספר טלפון במקום זאת״</b> — והקלידי את הקוד.</span></li></ol>" +
+          "<li><span>למטה במסך הסריקה: <b>״קישור באמצעות מספר טלפון במקום זאת״</b> — והקלידו את הקוד.</span></li></ol>" +
           '<form id="pf" class="row" style="margin-top:12px" novalidate><label class="sr" for="pph">מספר הוואטסאפ לחיבור</label>' +
           '<input id="pph" type="tel" inputmode="tel" autocomplete="tel" placeholder="054-0000000" style="flex:1;min-width:190px">' +
           '<button class="btn btn-primary" type="submit">קבלת קוד</button></form>' +
           '<div class="err" id="perr" role="alert"></div><div id="pcode" aria-live="polite"></div>' +
         "</div>" +
         '<div id="p-scan" role="tabpanel" aria-labelledby="t-scan"><div class="hero">' +
-          '<img class="qr" src="' + s.qrDataUrl + '" alt="קוד QR לחיבור וואטסאפ — סרקי אותו מהטלפון">' +
+          '<img class="qr" src="' + s.qrDataUrl + '" alt="קוד QR לחיבור וואטסאפ — סרקו אותו מהטלפון">' +
           '<div><ol class="steps">' +
-          "<li><span>פתחי את הדף הזה במחשב או בטאבלט.</span></li>" +
+          "<li><span>פתחו את הדף הזה במחשב או בטאבלט.</span></li>" +
           "<li><span>בטלפון, בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
-          "<li><span>כווני את הטלפון לקוד שעל המסך. זהו — הסוכן מתחיל לענות.</span></li></ol>" +
+          "<li><span>כוונו את הטלפון לקוד שעל המסך. זהו — הסוכן מתחיל לענות.</span></li></ol>" +
           '<p class="muted" style="font-size:14px;margin:8px 0 0">הקוד מתחדש לבד כל כמה שניות.</p></div></div></div>';
       const tabs = { code: ["t-code", "p-code"], scan: ["t-scan", "p-scan"] };
       const show = (k) => {

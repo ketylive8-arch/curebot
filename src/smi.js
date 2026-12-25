@@ -1,6 +1,9 @@
 // סמי (SMI) — הדמות של המוצר מבית SEGEV MARKETING, מתוך הסרטון של קטי. קיורטי נשארת רק לבוט CureMindset.
 export const SMI_URI = "/media/smi.jpg";
 export const SMI_IMG = `<img src="${SMI_URI}" alt="" width="400" height="400">`;
+export const LOGO = '<img class="lg" src="/media/logo.png" alt="סמי" width="401" height="220">';
+export const SMI_AVATAR = '<img src="/media/avatar.png" alt="" width="240" height="240">';
+export const HOWTO = '<div class="film"><video controls playsinline preload="none" poster="/media/howto.jpg" src="/media/howto.mp4" aria-label="סרטון הדרכה: מתחילים עם סמי בשלושה צעדים"></video></div>';
 export const SMI_VIDEO = '<div class="film"><video controls playsinline preload="none" poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video></div>';
 
 export const SMI_CSS = `.smi{border:0;background:none;padding:0;cursor:pointer;width:170px;flex:0 0 170px;border-radius:50%}

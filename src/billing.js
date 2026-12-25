@@ -15,7 +15,7 @@ export const BIT_URL = /^https:\/\/www\.bitpay\.co\.il\/app\/me\/[\w-]+$/.test(p
 export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL.replace(/^(https:\/\/paypal\.me\/[\w.-]+)(\/.*)?$/, `$1/${PRICE_ILS}ILS`) : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
-  id: "bot", name: "SMI · בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
+  id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
   features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
@@ -73,4 +73,4 @@ const payLines = (payUrl) => [
   (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
   (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן SEGEV MARKETING.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות.\n${payLines(payUrl)}`;
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות.\n${payLines(payUrl)}`;

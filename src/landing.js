@@ -1,28 +1,29 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש, בלי AI ובלי עלות.
 // שפה עיצובית: בהיר ואפרפר, נגיעת תכלת, כותרות גדולות וקצרות, כפתורים בתלת מימד רך.
-import { SMI_IMG, SMI_VIDEO, SMI_CSS } from "./smi.js";
+import { SMI_IMG, SMI_AVATAR, SMI_VIDEO, HOWTO, LOGO, SMI_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
-import { PRICE_ILS, MONTH_REPLIES } from "./billing.js";
+import { PRICE_ILS, MONTH_REPLIES, TRIAL_REPLIES } from "./billing.js";
 const FAQ = [
   ["צריך להבין בטכנולוגיה?", "לא. ממלאים פרטים על העסק ומחברים את הוואטסאפ עם קוד."],
-  ["מה סמי יודע לענות?", "מה שכתבתם לו: שירותים, מחירים, שעות וכתובת. מה שהוא לא יודע, הוא מעביר אליכם."],
+  ["מה סמי יודע לענות?", "מה שכתבתם לו: שירותים, מחירים, שעות וכתובת. מה שהוא לא יודע, הוא מעביר אליכם עם כל הפרטים."],
+  ["אני רואה מה סמי ענה?", "כן. השיחות של היומיים האחרונים מופיעות באזור האישי, וכל השיחות נשארות בוואטסאפ שלכם."],
   ["סמי קובע תורים?", "הוא שולח ללקוחות את הקישור שלכם לקביעת תור. ביומן עצמו הוא לא נוגע."],
   ["אפשר לענות בעצמי?", "כן, בכל רגע, מהוואטסאפ הרגיל שלכם."],
   ["מה קורה אחרי 4 ימים?", "סמי מפסיק לענות עד שתשלמו. שום דבר לא יורד לבד."],
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר כמכשיר מקושר, כמו וואטסאפ במחשב. וואטסאפ רשאית להגביל מספרים שמחוברים כך, וחשוב לדעת את זה לפני שמצטרפים."]
 ];
 const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/icon-192.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ. 4 ימי ניסיון בלי כרטיס אשראי.">
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ, חוסך זמן, כסף וטרדות. 4 ימי ניסיון בלי כרטיס אשראי.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style nonce="${nonce}">
-:root{--paper:#F4F6F8;--cta:#6A9CC4;--ink:#1D2F3A;--soft:#5A6B76;--line:#D9E1E6;--sky:#D3EDF7;--blue:#2B7595;--edge:#1B5169}
+:root{--paper:#F4F6F8;--cta:#6A9CC4;--ink:#193A5E;--soft:#5A6B76;--line:#D9E1E6;--sky:#D3EDF7;--blue:#2B7595;--edge:#1B5169}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:400 19px/1.55 "Google Sans",Heebo,Arial,sans-serif;color:var(--ink);background:var(--paper)}
 .w{max-width:1120px;margin:0 auto;padding-inline:24px}a{color:var(--blue)}
 header{padding:20px 0}header .w{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:700;font-size:24px;letter-spacing:-.02em}.enter{color:var(--ink);text-decoration:none;font-weight:500;padding:10px 4px}
+.lg{display:block;height:62px;width:auto}.try{display:inline-flex;align-items:center;gap:18px}.try>img{width:68px;height:68px}.enter{color:var(--ink);text-decoration:none;font-weight:500;padding:10px 4px}
 h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
 h1{font-size:clamp(54px,6.6vw,84px)}h1 span{display:block}h2{font-size:clamp(40px,5.4vw,68px)}
 .lead{font-size:clamp(20px,2vw,24px);line-height:1.45;color:var(--soft);max-width:24em;margin:24px 0 32px}
@@ -36,7 +37,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding-block:8px 96px}
 .hello{display:flex;align-items:center;gap:18px;margin-bottom:28px}.hello .smi{width:124px;flex:0 0 124px;box-shadow:0 7px 0 #C3D6DF,0 22px 30px -10px rgba(38,66,84,.35)}
 .hello p{margin:0;background:#fff;border-radius:24px;border-start-start-radius:6px;padding:13px 20px;font-weight:500}
-.demo{padding-block:24px 104px}
+.demo{padding-block:80px 104px}
+.promise{background:var(--sky);padding-block:72px}.promise p{margin:0;font-size:clamp(28px,3.4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.25;max-width:24em;text-wrap:balance}
+.howto{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding-block:104px}
+.see{background:#fff;padding-block:104px}.see>.w{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center}h3{font-size:28px;letter-spacing:-.02em;line-height:1.2;margin:0}.see h3+.lead{margin:12px 0 0}
+.cards{display:grid;gap:22px}.talk,.ping{border-radius:26px;padding:20px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 7px 0 #CBD6DD}.talk{display:grid;gap:9px}.t{max-width:86%;padding:10px 15px;border-radius:20px;font-size:17px;line-height:1.4}.t.q{background:#fff;justify-self:start}.t.a{background:var(--sky);justify-self:end}
+.ping{display:flex;gap:14px;background:#fff}.ping img{width:56px;height:56px}.ping span{display:block;font-size:17px;line-height:1.45;color:var(--soft)}
+.four{padding-block:104px 0}.four ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;color:var(--soft)}.four li b{display:block;color:var(--ink);font-size:32px;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px}
 .start{background:#fff;padding-block:104px}.start ol{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;counter-reset:n}
 .start li{counter-increment:n;color:var(--soft)}.start li::before{content:counter(n);display:grid;place-items:center;width:68px;height:68px;margin-bottom:22px;border-radius:22px;background:linear-gradient(#E6F5FB,#CDEAF5);box-shadow:0 6px 0 #A9CFDE;color:var(--edge);font-weight:700;font-size:30px}
 .start b{display:block;color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-bottom:6px}
@@ -48,48 +55,55 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:500;font-size:22px;padding:22px 0;list-style:none;display:flex;justify-content:space-between;gap:20px}summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:0 0 12px;height:12px;margin-top:7px;border:solid var(--blue);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s}details[open] summary::after{transform:translateY(6px) rotate(225deg)}
 details p{margin:0 0 24px;color:var(--soft);max-width:38em}
-.end{background:#fff;text-align:center;padding-block:112px}.end .cta{margin-top:40px}.end .ask{display:block;margin-top:30px;font-size:18px}
+.end{background:#fff;text-align:center;padding-block:112px}.end .try{margin-top:40px}.end .ask{display:block;margin-top:30px;font-size:18px}
 footer{padding:36px 0;color:var(--soft);font-size:16px}footer .w{display:flex;flex-wrap:wrap;gap:12px 28px}footer a{color:inherit}
 .text{padding-block:48px 80px}.text h1{font-size:clamp(44px,6vw,72px);margin-bottom:28px}.text li{margin-bottom:12px;max-width:44em}
-@media(max-width:860px){.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start ol{grid-template-columns:1fr;gap:40px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
+@media(max-width:860px){.lg{height:52px}.howto,.see>.w,.four ul{grid-template-columns:1fr}.howto,.see{padding-block:80px}.four{padding-block:80px 0}.try{gap:12px}.try>img{width:56px;height:56px}.try .cta{padding-inline:26px}.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start ol{grid-template-columns:1fr;gap:40px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta,.chip,summary::after{transition:none}}
 ${SMI_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
-<header><div class="w"><a class="logo enter" href="/">סמי</a><a class="enter" href="/login">כניסה ללקוחות</a></div></header>
+<header><div class="w"><a class="home" href="/">${LOGO}</a><a class="enter" href="/login">כניסה ללקוחות</a></div></header>
 ${body}
-<footer><div class="w"><span>סמי מבית <bdi>SEGEV MARKETING</bdi></span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/privacy">תנאים ופרטיות</a></div></footer>
+<footer><div class="w"><span>סמי, מוצר של <bdi>Segev Marketing</bdi></span><span>תמיכה:</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/privacy">תנאים ופרטיות</a></div></footer>
 </body></html>`;
 
-const CTA = '<a class="cta" href="/join?plan=bot">לנסות 4 ימים בחינם</a>';
+const CTA = `<span class="try">${SMI_AVATAR}<a class="cta" href="/join?plan=bot">לנסות 4 ימים בחינם</a></span>`;
 export function landing({ nonce }) {
   return shell("סמי עונה ללקוחות שלכם בוואטסאפ", nonce, `<main>
 <section class="w hero"><div>
 <div class="hello"><button type="button" class="smi" id="smi" aria-label="סמי, לחצו כדי שיגיד שלום">${SMI_IMG}</button><p id="smisay" aria-live="polite">היי, אני סמי.</p></div>
 <h1><span>אתם עובדים.</span> <span>סמי עונה.</span></h1>
-<p class="lead">סמי עונה ללקוחות שלכם בוואטסאפ, גם כשאתם באמצע טיפול, בערב או בסוף השבוע.</p>
+<p class="lead">למטפלים, לרופאי שיניים ולקליניקות שעובדים לבד. סמי עונה ללקוחות בוואטסאפ גם כשאתם באמצע טיפול.</p>
 ${CTA}<span class="after">בלי כרטיס אשראי.</span>
 </div>${SMI_VIDEO}</section>
+<section class="promise"><div class="w"><p>סמי הוא זה שאי אפשר לחיות בלעדיו בעסק קטן. הוא עונה ללקוחות, מזכיר לבעל העסק, וחוסך המון זמן, כסף וטרדות.</p></div></section>
 <section class="w demo">${EXPLAIN_HTML}</section>
 <section class="start"><div class="w"><h2>מתחילים בשלושה צעדים</h2>
 <ol><li><b>מספרים על העסק</b>שירותים, מחירים ושעות פתיחה.</li><li><b>מחברים את הוואטסאפ</b>אחרי שנאשר את ההרשמה, מזינים קוד בטלפון.</li><li><b>סמי מתחיל לענות</b>רואים את התשובות ומתקנים מה שרוצים.</li></ol></div></section>
+<section class="w howto"><div><h2>רואים איך מתחילים</h2><p class="lead">סרטון קצר: נרשמים, מחברים את הוואטסאפ, ורואים את סמי עונה.</p>${CTA}</div>${HOWTO}</section>
+<section class="see"><div class="w"><div><h2>אתם רואים כל שיחה</h2><p class="lead">באזור האישי מופיע מי כתב, מה שאל ומה סמי ענה. אפשר להיכנס לשיחה ולענות בעצמכם בכל רגע.</p><h3>סמי לא בטוח? הוא קורא לכם.</h3><p class="lead">הוא לא מנחש. אתם מקבלים הודעה עם המספר, מה הלקוח כתב ומה סמי ענה.</p></div>
+<div class="cards" role="img" aria-label="דוגמה: שיחה באזור האישי, והודעה שסמי שולח לבעל העסק"><div class="talk"><b>050-0000000</b><span class="t q">יש לכם תור השבוע? כואבת לי שן</span><span class="t a">מצטערים לשמוע. העברתי עכשיו למרפאה, ויחזרו אליך.</span></div>
+<div class="ping">${SMI_AVATAR}<div><b>ביקשו לדבר איתך</b><span>מ: 050-0000000</span><span>כתבו: יש לכם תור השבוע? כואבת לי שן</span></div></div></div></div></section>
+<section class="w four"><h2>ארבעה ימים מספיקים כדי לא לחיות בלעדיו</h2><p class="lead">לא צריך שבועיים כדי לדעת. מהרגע שהוואטסאפ מחובר, סמי עונה, וכבר ביום הראשון רואים מה הוא חסך לכם.</p>
+<ul><li><b>4 ימים</b>מתחילים כשההרשמה מאושרת</li><li><b>${TRIAL_REPLIES} תשובות</b>מתנה, בלי כרטיס אשראי</li><li><b>לבד, בקצב שלכם</b>נכנסים, ממלאים ומנסים</li></ul></section>
 <section class="w price"><div><h2 class="sum">${PRICE_ILS} ₪ <small>לחודש</small></h2><p class="tax">מחיר סופי, בלי תוספות.</p></div>
 <div><ul><li>4 ימי ניסיון בחינם</li><li>עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש</li><li>ביטול בכל רגע</li></ul>${CTA}${planPays()}</div></section>
 <section class="leave"><div class="w"><h2>רוצים להפסיק? מבטלים לבד.</h2><p>לוחצים על ביטול באזור הלקוח, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.</p></div></section>
 <section class="w faq"><h2>שאלות נפוצות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
-<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=SMI" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a></div></section>
+<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=SMI" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a><p class="ask">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p></div></section>
 </main>
 <script nonce="${nonce}">
 if(location.hash.startsWith("#/"))location.replace("/login"+location.hash); // קישור לאזור הניהול כשעוד לא נכנסו
 ${EXPLAIN_JS}
 ${PAY_JS}
-(()=>{const smi=document.getElementById("smi"),say=document.getElementById("smisay"),SAY=["אני עונה גם כשאתם עסוקים.","אני שולח את הקישור לקביעת תור.","כשצריך אתכם, אני קורא לכם.","היי, אני סמי."];let n=0;
+(()=>{const smi=document.getElementById("smi"),say=document.getElementById("smisay"),SAY=["אני עונה גם כשאתם עסוקים.","אני שולח ללקוחות קישור לקביעת תור.","כשצריך אתכם, אני קורא לכם.","היי, אני סמי."];let n=0;
 smi.onclick=()=>{say.textContent=SAY[n++%SAY.length];smi.classList.remove("hop");void smi.offsetWidth;smi.classList.add("hop");};})();
 </script>`);
 }
 
 export function privacy({ nonce }) {
-  return shell("SEGEV MARKETING · פרטיות", nonce, `<main class="w text"><h1>פרטיות</h1>
+  return shell("סמי · פרטיות", nonce, `<main class="w text"><h1>פרטיות</h1>
 <ul>
 <li>אנחנו שומרים את פרטי ההרשמה: שם, שם העסק, טלפון, מייל ומה שכתבתם על העסק.</li>
 <li>הבוט משתמש בהודעות של הלקוחות כדי לענות. שיחות לא נשמרות בשרת מעבר ל-48 שעות.</li>

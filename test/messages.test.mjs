@@ -322,6 +322,11 @@ process.env.HANDOFF_WAIT_MS = "50";
   const before = sent.filter(x => x.to === ak).length;
   await s.handleMessage(inMsg("972570000051", "רציתי לשאול על סוכן לוואטסאפ לעסק שלי"));
   ok(sent.filter(x => x.to === ak).length === before + 1, "after the auto-reply, the bot keeps answering the lead");
+  // בעל/ת העסק רואה את השיחה עצמה, ואחרי 48 שעות היא לא מוצגת
+  const mine = () => s.view().leads.find(l => l.from === "972570000051");
+  ok(mine()?.talk?.length === 2 && !mine().talk[0].me && mine().talk[1].me && /סוכן לוואטסאפ/.test(mine().talk[0].text), "the owner sees what was asked and what the bot answered");
+  const real = Date.now; Date.now = () => real() + 49 * 3600 * 1000;
+  ok(!mine(), "a conversation is gone from the owner's view after 48 hours"); Date.now = real;
   // a real personal reply minutes later still takes the bot out
   const ak3 = "972570000053@s.whatsapp.net";
   s.lastIn.set(ak3, Date.now() - 5 * 60 * 1000);
