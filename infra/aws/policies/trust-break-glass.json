@@ -1,0 +1,13 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "AWS": "arn:${partition}:iam::${account}:root" },
+    "Action": "sts:AssumeRole",
+    "Condition": {
+      "Bool": { "aws:MultiFactorAuthPresent": "true" },
+      "NumericLessThan": { "aws:MultiFactorAuthAge": "900" },
+      "StringLike": { "aws:PrincipalArn": "arn:${partition}:iam::${account}:user/${break_glass_user_prefix}*" }
+    }
+  }]
+}
