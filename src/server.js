@@ -116,7 +116,7 @@ app.get("/", (req, res) => {
 });
 // התקנה על מסך הבית כאפליקציה.
 app.get("/app.webmanifest", (_req, res) => res.type("application/manifest+json").send(JSON.stringify({
-  name: "סמי", short_name: "סמי", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
+  name: "SMI", short_name: "SMI", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
   display: "standalone", background_color: "#F4F6F8", theme_color: "#F4F6F8",
   icons: [{ src: "/media/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/media/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "/media/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]
@@ -263,7 +263,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);
@@ -282,15 +282,15 @@ async function openLeadsAccount(t) {
     console.error(`[b2b] פתיחת חשבון לחיבור ${t.id} נכשלה:`, e.message);
   }
 }
-// תזכורת ביום השלישי לניסיון, מהמספר של קטי.
+// תזכורת תשלום יום לפני סוף הניסיון, ויום לפני סוף חודש ששולם בביט או ב-PayPal.
 async function sendTrialReminders() {
   for (const t of listTenants().filter(x => reminderDue(x))) {
-    const s = listTenants().filter(x => x.adminOwned).map(x => getSession(x.id)).find(x => x?.sock && x.state.status === "connected");
+    const s = systemSession(t.ownerNumber);
     if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
     try {
       await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t) });
       markReminded(t.id);
-      tellKety(`תזכורת נשלחה: ${t.name}. הניסיון מסתיים מחר.`);
+      tellKety(`תזכורת נשלחה: ${t.name}. ${t.billing.paidUntil ? "החודש ששולם" : "הניסיון"} מסתיים מחר.`);
     } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
   }
 }

@@ -15,6 +15,11 @@ const at = (d, h) => t0 + d * D + (h - 2) * 3600000; // שעון ישראל בד
 ok(!reminderDue(t, at(2, 12)) && reminderDue(t, at(3, 12)), "reminder on day 3 only");
 ok(!reminderDue(t, at(3, 23)), "no reminder at night");
 ok(!reminderDue({ billing: { ...t.billing, reminded: 1 } }, at(3, 12)), "reminder sent once");
+{
+  const p = (x) => ({ billing: { ...t.billing, reminded: 1, paidUntil: at(31, 12), ...x } });
+  ok(reminderDue(p(), at(31, 9)) && !reminderDue(p(), at(29, 12)) && !reminderDue(p(), at(32, 12)), "Bit / PayPal month: reminder on the last day only");
+  ok(!reminderDue(p({ reminded: at(31, 12) }), at(31, 9)) && !reminderDue(p({ via: "card" }), at(31, 9)) && !reminderDue(p({ claimedAt: 1 }), at(31, 9)), "monthly reminder once, not for standing orders or a reported payment");
+}
 ok(PRICE_ILS === 349, "price");
 ok(refundOf(paid, t0 + 10 * D).amount === 232.67, "pro-rata refund after 10 days");
 ok(refundOf(t, t0).amount === 0 && refundOf(paid, t0 + 31 * D).amount === 0, "no refund in trial or after expiry");

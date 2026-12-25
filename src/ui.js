@@ -18,7 +18,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>סמי עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
+<title>SMI עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -378,7 +378,7 @@ function stop() { if (timer) { clearInterval(timer); timer = null; } }
 function focusMain() { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
 
 // ── כניסה ──
-function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם שוב.") {
+function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם שוב. ידעתי שאתם לא תוכלו בלעדיי.") {
   stop(); logoutBtn.hidden = true; where("בוטים לוואטסאפ לעסקים");
   main.innerHTML =
     '<div class="login center">' + guide(hello) +
@@ -471,7 +471,7 @@ function renderJoin() {
     ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
     NEED[2] = bot ? ["jy", "jv"] : ["jy", "jv", "js"];
   };
-  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "ארבעה ימים בחינם. מספיק כדי לא לחיות בלעדיי.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
+  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "ארבעה ימים בחינם, ואתם לא תוכלו בלעדיי.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
   const mv = document.getElementById("mv");
   mv.muted = true; if (!calm) mv.play().catch(() => {});
   document.getElementById("mplay").onclick = () => { document.getElementById("meet").classList.add("full"); mv.controls = true; mv.muted = false; mv.currentTime = 0; mv.play().catch(() => {}); mv.focus(); };
@@ -929,7 +929,7 @@ async function renderConn(id) {
 
   function renderHero(s) {
     const hero = document.getElementById("hero");
-    document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות." : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
+    document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       hero.innerHTML =
         "<h2>חיבור הוואטסאפ</h2>" +

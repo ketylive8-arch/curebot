@@ -14,7 +14,7 @@ const FAQ = [
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר כמכשיר מקושר, כמו וואטסאפ במחשב. וואטסאפ רשאית להגביל מספרים שמחוברים כך, וחשוב לדעת את זה לפני שמצטרפים."]
 ];
 const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${SHARE}
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="SMI"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${SHARE}
 <meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ, חוסך זמן, כסף וטרדות. 4 ימי ניסיון בלי כרטיס אשראי.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style nonce="${nonce}">
@@ -38,7 +38,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .hello{display:flex;align-items:center;gap:18px;margin-bottom:28px}.hello .smi{width:164px;flex:0 0 164px;filter:drop-shadow(0 14px 14px rgba(38,66,84,.22))}
 .hello p{margin:0;background:#fff;border-radius:24px;border-start-start-radius:6px;padding:13px 20px;font-weight:500}
 .demo{padding-block:80px 104px}
-.promise{background:var(--sky);padding-block:72px}.promise p{margin:0;font-size:clamp(28px,3.4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.25;max-width:24em;text-wrap:balance}
+.promise{background:var(--sky);padding-block:72px}.promise p{margin:22px 0 0;font-size:clamp(21px,2.2vw,27px);line-height:1.45;max-width:30em}
 .howto{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding-block:104px}
 .see{background:#fff;padding-block:104px}.see>.w{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center}h3{font-size:28px;letter-spacing:-.02em;line-height:1.2;margin:0}.see h3+.lead{margin:12px 0 0}
 .cards{display:grid;gap:22px}.talk,.ping{border-radius:26px;padding:20px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 7px 0 #CBD6DD}.talk{display:grid;gap:9px}.t{max-width:86%;padding:10px 15px;border-radius:20px;font-size:17px;line-height:1.4}.t.q{background:#fff;justify-self:start}.t.a{background:var(--sky);justify-self:end}
@@ -64,19 +64,19 @@ ${SMI_CSS}${LOGO_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
 <header><div class="w"><a class="home" href="/">${LOGO}</a><a class="enter" href="/login">כניסה ללקוחות</a></div></header>
 ${body}
-<footer><div class="w"><span>סמי, מוצר של <bdi>Segev Marketing</bdi></span><span>תמיכה:</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/privacy">תנאים ופרטיות</a></div></footer>
+<footer><div class="w"><span><b>SMI. אתם לא תוכלו בלעדיי.</b></span><span>מוצר של <bdi>Segev Marketing</bdi></span><span>תמיכה:</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/privacy">תנאים ופרטיות</a></div></footer>
 </body></html>`;
 
 const CTA = `<span class="try">${SMI_AVATAR}<a class="cta" href="/join?plan=bot">לנסות 4 ימים בחינם</a></span>`;
 export function landing({ nonce }) {
-  return shell("סמי עונה ללקוחות שלכם בוואטסאפ", nonce, `<main>
+  return shell("SMI עונה ללקוחות שלכם בוואטסאפ", nonce, `<main>
 <section class="w hero"><div>
 <div class="hello"><button type="button" class="smi" id="smi" aria-label="סמי, לחצו כדי שיגיד שלום">${SMI_IMG}</button><p id="smisay" aria-live="polite">היי, אני סמי.</p></div>
 <h1><span>אתם עובדים.</span> <span>סמי עונה.</span></h1>
 <p class="lead">למטפלים, לרופאי שיניים ולקליניקות שעובדים לבד. סמי עונה ללקוחות בוואטסאפ גם כשאתם באמצע טיפול.</p>
 ${CTA}<span class="after">בלי כרטיס אשראי.</span>
 </div>${SMI_VIDEO}</section>
-<section class="promise"><div class="w"><p>סמי הוא זה שאי אפשר לחיות בלעדיו בעסק קטן. הוא עונה ללקוחות, מזכיר לבעל העסק, וחוסך המון זמן, כסף וטרדות.</p></div></section>
+<section class="promise"><div class="w"><h2>״אתם לא תוכלו בלעדיי.״</h2><p>ככה אומר סמי, וככה זה בעסק קטן: הוא עונה ללקוחות, מזכיר לבעל העסק, וחוסך המון זמן, כסף וטרדות.</p></div></section>
 <section class="w demo">${EXPLAIN_HTML}</section>
 <section class="start"><div class="w"><h2>מתחילים בשלושה צעדים</h2>
 <ol><li><b>מספרים על העסק</b>שירותים, מחירים ושעות פתיחה.</li><li><b>מחברים את הוואטסאפ</b>אחרי שנאשר את ההרשמה, מזינים קוד בטלפון.</li><li><b>סמי מתחיל לענות</b>רואים את התשובות ומתקנים מה שרוצים.</li></ol></div></section>
@@ -84,26 +84,26 @@ ${CTA}<span class="after">בלי כרטיס אשראי.</span>
 <section class="see"><div class="w"><div><h2>אתם רואים כל שיחה</h2><p class="lead">באזור האישי מופיע מי כתב, מה שאל ומה סמי ענה. אפשר להיכנס לשיחה ולענות בעצמכם בכל רגע.</p><h3>סמי לא בטוח? הוא קורא לכם.</h3><p class="lead">הוא לא מנחש. אתם מקבלים הודעה עם המספר, מה הלקוח כתב ומה סמי ענה.</p></div>
 <div class="cards" role="img" aria-label="דוגמה: שיחה באזור האישי, והודעה שסמי שולח לבעל העסק"><div class="talk"><b>050-0000000</b><span class="t q">יש לכם תור השבוע? כואבת לי שן</span><span class="t a">מצטערים לשמוע. העברתי עכשיו למרפאה, ויחזרו אליך.</span></div>
 <div class="ping">${SMI_AVATAR}<div><b>ביקשו לדבר איתך</b><span>מ: 050-0000000</span><span>כתבו: יש לכם תור השבוע? כואבת לי שן</span></div></div></div></div></section>
-<section class="w four"><h2>ארבעה ימים מספיקים כדי לא לחיות בלעדיו</h2><p class="lead">לא צריך שבועיים כדי לדעת. מהרגע שהוואטסאפ מחובר, סמי עונה, וכבר ביום הראשון רואים מה הוא חסך לכם.</p>
+<section class="w four"><h2>ארבעה ימים, ואתם לא תוכלו בלעדיי</h2><p class="lead">לא צריך שבועיים כדי לדעת. מהרגע שהוואטסאפ מחובר, סמי עונה, וכבר ביום הראשון רואים מה הוא חסך לכם.</p>
 <ul><li><b>4 ימים</b>מתחילים כשההרשמה מאושרת</li><li><b>${TRIAL_REPLIES} תשובות</b>מתנה, בלי כרטיס אשראי</li><li><b>לבד, בקצב שלכם</b>נכנסים, ממלאים ומנסים</li></ul></section>
 <section class="w price"><div><h2 class="sum">${PRICE_ILS} ₪ <small>לחודש</small></h2><p class="tax">מחיר סופי, בלי תוספות.</p></div>
 <div><ul><li>4 ימי ניסיון בחינם</li><li>עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש</li><li>ביטול בכל רגע</li></ul>${CTA}${planPays()}</div></section>
 <section class="leave"><div class="w"><h2>רוצים להפסיק? מבטלים לבד.</h2><p>לוחצים על ביטול באזור הלקוח, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.</p></div></section>
 <section class="w faq"><h2>שאלות נפוצות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
-<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=${encodeURIComponent("היי, יש לי שאלה על סמי")}" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a><p class="ask">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p></div></section>
+<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2><p class="lead" style="margin-inline:auto">אחרי זה, אתם לא תוכלו בלעדיי.</p>${CTA}<a class="ask" href="https://wa.me/972542306016?text=${encodeURIComponent("היי, יש לי שאלה על סמי")}" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a><p class="ask">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p></div></section>
 </main>
 <script nonce="${nonce}">
 if(location.hash.startsWith("#/"))location.replace("/login"+location.hash); // קישור לאזור הניהול כשעוד לא נכנסו
 ${EXPLAIN_JS}
 ${PAY_JS}
-(()=>{const smi=document.getElementById("smi"),say=document.getElementById("smisay"),SAY=["אני עונה גם כשאתם עסוקים.","אני שולח ללקוחות קישור לקביעת תור.","כשצריך אתכם, אני קורא לכם.","היי, אני סמי."];let n=0;
+(()=>{const smi=document.getElementById("smi"),say=document.getElementById("smisay"),SAY=["אני עונה גם כשאתם עסוקים.","אני שולח ללקוחות קישור לקביעת תור.","כשצריך אתכם, אני קורא לכם.","אתם לא תוכלו בלעדיי."];let n=0;
 smi.onclick=()=>{say.textContent=SAY[n++%SAY.length];smi.classList.remove("hop");void smi.offsetWidth;smi.classList.add("hop");};})();
 </script>`);
 }
 
 export function privacy({ nonce }) {
-  return shell("סמי · פרטיות", nonce, `<main class="w text"><h1>פרטיות</h1>
+  return shell("SMI · פרטיות", nonce, `<main class="w text"><h1>פרטיות</h1>
 <ul>
 <li>אנחנו שומרים את פרטי ההרשמה: שם, שם העסק, טלפון, מייל ומה שכתבתם על העסק.</li>
 <li>הבוט משתמש בהודעות של הלקוחות כדי לענות. שיחות לא נשמרות בשרת מעבר ל-48 שעות.</li>

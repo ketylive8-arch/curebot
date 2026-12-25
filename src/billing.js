@@ -63,9 +63,12 @@ export const blockReason = (t, now) => {
 /** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
 export function reminderDue(t, now = Date.now()) {
   const b = t?.billing;
-  if (!b || b.paidUntil || b.reminded || b.canceled || t.approved === false) return false;
+  if (!b || b.canceled || t.approved === false) return false;
+  // מנוי בביט או ב-PayPal לא מתחדש לבד, ולכן גם לפני סוף כל חודש נשלחת תזכורת. הוראת קבע באשראי מתחדשת לבד.
+  if (b.paidUntil ? b.via === "card" || b.pastDue || b.claimedAt || b.reminded === b.paidUntil : b.reminded) return false;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
-  return now >= b.since + (TRIAL_DAYS - 1) * DAY && now < b.since + TRIAL_DAYS * DAY && hour >= 9 && hour < 20;
+  const end = b.paidUntil || b.since + TRIAL_DAYS * DAY;
+  return now >= end - DAY && now < end && hour >= 9 && hour < 20;
 }
 const payLines = (payUrl) => [
   CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
@@ -73,4 +76,4 @@ const payLines = (payUrl) => [
   (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
   (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי.\nמחר מסתיימים ימי הניסיון של הבוט של ${t.name}.\nכדי שימשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות.\n${payLines(payUrl)}`;
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי. אתם לא תוכלו בלעדיי.\n${t.billing?.paidUntil ? `מחר מסתיים החודש ששולם ל-${t.name}` : `מחר מסתיימים ימי הניסיון של הבוט של ${t.name}`}.\nכדי שאמשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות. אפשר לבטל בכל רגע באזור הלקוח.\n${payLines(payUrl)}`;

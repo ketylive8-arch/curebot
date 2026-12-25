@@ -188,7 +188,7 @@ export function startBilling(id) {
 }
 export function markReminded(id) {
   const t = getTenant(id);
-  if (t?.billing) { t.billing.reminded = Date.now(); save(tenants); }
+  if (t?.billing) { t.billing.reminded = t.billing.paidUntil || Date.now(); save(tenants); }
 }
 export function addReply(id) {
   const t = getTenant(id);
