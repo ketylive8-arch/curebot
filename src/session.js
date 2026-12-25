@@ -286,8 +286,7 @@ export class WaSession {
         this.reconnectAttempts = 0;
         this.loginFails = 0;
         this.everConnected = true;
-        // סימון בדיסק שהמספר היה מחובר — כדי שהשומר יתריע גם אם הוא מתנתק ואז השרת מופעל מחדש.
-        try { fs.writeFileSync(path.join(path.dirname(authDirOf(this.id)), "_was_linked"), String(Date.now())); } catch { /* ignore */ }
+        this.markLinked();
         this.downSince = 0;
         console.log(`[${this.id}] מחובר כ-${this.state.me}`);
         setTimeout(() => { if (sock === this.sock) this.fetchContactsOnce(sock); }, 15000);
@@ -506,6 +505,13 @@ export class WaSession {
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     this.state.lastEvent = "ממתין להקלדת הקוד בטלפון";
     return this.state.pairingCode;
+  }
+
+  /** סימון בדיסק שהמספר היה מחובר (גם לשומר, אחרי הפעלה מחדש). בחיבור הראשון בלבד — הודעה ללקוח שהוא מחובר. */
+  markLinked() {
+    const mark = path.join(path.dirname(authDirOf(this.id)), "_was_linked"), first = !fs.existsSync(mark);
+    try { fs.writeFileSync(mark, String(Date.now())); } catch { return; }
+    if (first && this.tenant?.contact) onFirstLink.send?.(this.tenant, this.state.me);
   }
 
   /** בזמן קישור ראשון: רושם ליומן מה וואטסאפ עונה בכל שלב (סוג ההודעה בלבד, בלי תוכן ובלי מפתחות). */
@@ -1192,6 +1198,8 @@ export class WaSession {
 
 // ── מנהל כל החיבורים ──
 const sessions = new Map();
+/** השרת קובע כאן איך נשלחת ללקוח ההודעה שהמספר שלו מחובר (ממספר המערכת). */
+export const onFirstLink = { send: null };
 export function getSession(id) { return sessions.get(id) || null; }
 export async function startSession(id) {
   let s = sessions.get(id);

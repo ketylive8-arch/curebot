@@ -14,7 +14,7 @@ import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
 import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText } from "./billing.js";
 import { landing, privacy } from "./landing.js";
-import { startSession, getSession, dropSession } from "./session.js";
+import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude } from "./claude.js";
 import { sanitizeProfile } from "./business.js";
@@ -163,6 +163,14 @@ function systemSession(to) {
   // קודי כניסה ואישורים יוצאים ממספר המערכת. המספר האישי של קטי הוא רק גיבוי, כשמספר המערכת מנותק או כשהוא הנמען
   return on.find(s => s.state.me === "972542306016" && s.state.me !== to) || on.find(s => s.state.me !== to) || on[0] || null;
 }
+// מספר חדש התחבר בפעם הראשונה: ההודעה נשלחת ללקוח בלבד.
+onFirstLink.send = (t, me) => {
+  const s = systemSession(t.ownerNumber);
+  if (!s) return console.error("[link] אין מספר מערכת מחובר להודעה ללקוח");
+  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
+    .then(() => console.log(`[link] הודעת "מחובר" נשלחה ללקוח ${t.id}`))
+    .catch(e => console.error("[link] הודעת \"מחובר\" ללקוח נכשלה:", e.message));
+};
 // קוד כניסה לוואטסאפ: ללקוח שנרשם, ולקטי עצמה (כניסת ניהול).
 app.post("/api/code", async (req, res) => {
   const ip = ipOf(req), to = intl(req.body?.phone);

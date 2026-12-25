@@ -2,7 +2,7 @@
 import fs from "fs"; import os from "os"; import path from "path"; import { EventEmitter } from "events";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "link-"));
 const { createTenant, authDirOf, listTenants } = await import("../src/tenants.js");
-const { WaSession } = await import("../src/session.js");
+const { WaSession, onFirstLink } = await import("../src/session.js");
 let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
 createTenant({ name: "עסק", ownerNumber: "0530000000", kind: "business" });
 const id = listTenants()[0].id, dir = authDirOf(id), file = path.join(dir, "creds.json");
@@ -26,4 +26,9 @@ sock.ws.emit("frame", { tag: "iq", attrs: { type: "result" } });
 sock.ws.emit("frame", new Uint8Array(3));
 console.log = log;
 ok(out.length === 3 && /primary_hello/.test(out[0]) && /406 not-acceptable/.test(out[1]) && !/SECRET|ABCD/.test(out.join()), "log shows WhatsApp's answers without secrets");
+const told = []; onFirstLink.send = (t, me) => told.push(me);
+const own = createTenant({ name: "חדש", ownerNumber: "0530000001", kind: "business", contactName: "דנה", email: "a@example.com", pending: true });
+const nid = listTenants().find(t => t.ownerNumber === "972530000001").id; fs.mkdirSync(authDirOf(nid), { recursive: true });
+const n = new WaSession(nid); n.state.me = "972530000001"; n.markLinked(); n.markLinked(); new WaSession(nid).markLinked();
+ok(told.length === 1 && told[0] === "972530000001", "customer is told once, on the first link only");
 if (fail) process.exit(1); console.log("✅ בדיקות קישור מספר חדש עברו"); process.exit(0);
