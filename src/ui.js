@@ -276,9 +276,9 @@ header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#447F9B,#2F688
 .side button:active{transform:translateY(3px);box-shadow:0 1px 0 #B5D3DF}
 .side button[aria-selected=true]{background:linear-gradient(#23658A,#174A62);box-shadow:0 4px 0 #0A2A3A}
 ${PAY_CSS}
-.curety .face.live{flex-basis:132px;height:132px;background-position:center;box-shadow:0 7px 0 #C3D6DF,0 22px 30px -10px rgba(38,66,84,.35)}
+.curety .face.live{flex-basis:160px;height:160px;filter:drop-shadow(0 14px 14px rgba(38,66,84,.22))}
 .curety:has(.live) p{font-size:19px}
-@media(max-width:520px){.curety .face.live{flex-basis:104px;height:104px}}
+@media(max-width:520px){.curety .face.live{flex-basis:128px;height:128px}}
 
 /* ══ עיצוב 3: אותו עיצוב בהיר כמו בדף הנחיתה ══ */
 :root{
@@ -323,7 +323,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 .meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
 .meet .btn{position:absolute;inset-inline-start:16px;bottom:12px}
 .guide{display:flex;align-items:center;gap:14px;margin:0 0 20px}
-.guide img{flex:0 0 68px;border-radius:50%;box-shadow:0 5px 0 #C3D6DF}
+.guide img{flex:0 0 88px;width:88px;height:88px}
+/* סמי מגיעה כבר גזורה עם העיגול שלה, אז בלי מסגרת ובלי חיתוך */
+[style*="sami-3d"]{border:0!important;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;background-position:center!important;background-size:contain!important}
 .guide p{margin:0;background:var(--brand-soft);border-radius:22px;border-start-start-radius:6px;padding:12px 18px;font-weight:500}
 .login:not(.join){margin-top:28px}.login .guide{justify-content:center}.login:not(.join)>.guide p{background:#fff}
 @media(min-width:900px){.join.two{max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:20px 56px;align-items:start}.join.two .meet{height:auto;grid-row:1/9;position:sticky;top:96px}.join.two .meet video{aspect-ratio:9/16;height:auto}.join.two>:not(.meet){grid-column:2}.join h1{margin-top:0}}
@@ -625,7 +627,7 @@ function curety(text) {
 const AVATARS = ${JSON.stringify(AVATARS)};
 if (matchMedia("(prefers-reduced-motion:reduce)").matches) AVATARS.smi.src = ${JSON.stringify(SMI_STILL)};
 const CURETY_SRC = "${CURETY}";
-const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="68" height="68"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
+const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="88" height="88"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
 const HOWTO = ${JSON.stringify(HOWTO)};
 const SMI_SRC = matchMedia("(prefers-reduced-motion:reduce)").matches ? ${JSON.stringify(SMI_STILL)} : ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};

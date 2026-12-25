@@ -22,7 +22,7 @@ export const EXPLAIN_CSS = `
 .phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1px #D5DEE4,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
 .screen{border-radius:35px;background:#EEF3F6;overflow:hidden;display:flex;flex-direction:column;height:510px}
 .top{display:flex;align-items:center;gap:12px;background:#fff;padding:14px 18px;border-bottom:1px solid #E1E8EC}
-.top .mini{width:54px;height:54px;flex:0 0 54px}.top .mini img{display:block;width:100%;height:auto;border-radius:50%}
+.top .mini{width:54px;height:54px;flex:0 0 54px}.top .mini img{display:block;width:100%;height:auto}
 .top b{display:block;font-weight:500;font-size:18px;line-height:1.3}.top span{color:var(--soft);font-size:15px}
 .chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;padding:18px 16px 34px;overflow:hidden}
 .msg{max-width:82%;padding:10px 15px;border-radius:20px;font-size:17px;line-height:1.4}
@@ -32,7 +32,7 @@ export const EXPLAIN_CSS = `
 .msg.type{display:flex;gap:5px;padding:16px 17px}.msg.type i{width:8px;height:8px;border-radius:50%;background:#4F8CA6;animation:dot 1s infinite}.msg.type i:nth-child(2){animation-delay:.15s}.msg.type i:nth-child(3){animation-delay:.3s}
 .note{position:absolute;inset-inline:-14px;bottom:-62px;display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 18px;box-shadow:0 0 0 1px #D5DEE4,0 7px 0 #C9D6DE,0 26px 40px -8px rgba(38,66,84,.38);opacity:0;transform:translateY(-70px) scale(.8);transition:opacity .3s,transform .6s cubic-bezier(.2,1.3,.4,1);visibility:hidden}
 .note.on{opacity:1;transform:none;visibility:visible}
-.note .mini{width:50px;flex:0 0 50px}.note img{display:block;width:100%;height:auto;border-radius:50%}
+.note .mini{width:50px;flex:0 0 50px}.note img{display:block;width:100%;height:auto}
 .note b{display:block;font-weight:500;font-size:18px;line-height:1.3}.note span{color:var(--soft);font-size:15px}
 .say{min-height:3.2em;margin:84px 0 4px;text-align:center;font-size:20px;font-weight:500}
 .stop{display:block;margin:0 auto;background:none;border:0;padding:10px 14px;font:inherit;font-size:16px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
