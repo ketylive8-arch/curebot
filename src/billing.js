@@ -16,7 +16,7 @@ export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? p
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
-  features: [`${TRIAL_DAYS} ימי ניסיון`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
+  features: [`${TRIAL_DAYS} ימי ניסיון, עד ${TRIAL_REPLIES} תשובות`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
 };
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
@@ -74,6 +74,6 @@ const payLines = (payUrl) => [
   CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
   payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),
   (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
-  (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור הלקוח.',
+  (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור האישי.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי. אתם לא תוכלו בלעדיי.\n${t.billing?.paidUntil ? `מחר מסתיים החודש ששולם ל-${t.name}` : `מחר מסתיימים ימי הניסיון של הבוט של ${t.name}`}.\nכדי שאמשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות. אפשר לבטל בכל רגע באזור הלקוח.\n${payLines(payUrl)}`;
+export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי. אתם לא תוכלו בלעדיי.\n${t.billing?.paidUntil ? `מחר מסתיים החודש ששולם ל-${t.name}` : `מחר מסתיימים ימי הניסיון של הבוט של ${t.name}`}.\nכדי שאמשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות. אפשר לבטל בכל רגע באזור האישי.\n${payLines(payUrl)}`;

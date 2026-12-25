@@ -131,7 +131,7 @@ export const authDirOf = (id) => path.join(DATA_DIR, "tenants", id, "auth");
  * adminOwned=true: החיבור של קטי עצמה — היא רואה את הפניות שלו.
  * adminOwned=false (ברירת מחדל): חיבור של מישהו אחר — קטי רואה רק סטטוס ומספרים, אף פעם לא תוכן.
  */
-export function createTenant({ name, ownerNumber, adminOwned = false, kind, pending = false, contactName = "", email = "", about = "", plan = null, target = null }) {
+export function createTenant({ name, ownerNumber, adminOwned = false, kind, pending = false, contactName = "", email = "", about = "", plan = null, target = null, source = "" }) {
   const id = crypto.randomBytes(5).toString("hex");
   const code = newCode();
   const t = {
@@ -148,7 +148,7 @@ export function createTenant({ name, ownerNumber, adminOwned = false, kind, pend
   // נרשם/ה לבד בקישור ההרשמה: ממתין לאישור של קטי. עד האישור אין חיבור לוואטסאפ ואין שימוש ב-Claude.
   if (pending) {
     t.approved = false;
-    t.contact = { name: String(contactName || "").trim().slice(0, 60), email: String(email || "").trim().slice(0, 120) };
+    t.contact = { name: String(contactName || "").trim().slice(0, 60), email: String(email || "").trim().slice(0, 120), ...(source && { source }) };
     if (about) t.profile = sanitizeProfile({ ...t.profile, about: String(about).slice(0, 1500) }, t.profile);
   }
   if (plan) t.plan = { id: plan.id, name: plan.name, price: plan.price, leads: plan.leads, trial: true, paid: 0, since: new Date().toISOString() };

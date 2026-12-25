@@ -1,4 +1,4 @@
-// אמצעי התשלום כאייקונים בתלת מימד. באזור הלקוח הם פותחים תשלום; ליד התוכניות הם רק מסבירים מתי משלמים,
+// אמצעי התשלום כאייקונים בתלת מימד. באזור האישי הם פותחים תשלום; ליד התוכניות הם רק מסבירים מתי משלמים,
 // כי תשלום לפני הרשמה לא היה משויך לאף לקוח.
 import QRCode from "qrcode";
 import { CARD_URL, BIT_URL, BIT_PHONE, PAYMENT_URL } from "./billing.js";
@@ -38,4 +38,4 @@ export const PAY_CSS = `
 
 // האייקונים שמתחת לכל תוכנית
 export const planPays = (methods = payMethods()) => methods.length ? `<div class="pays" role="group" aria-label="אמצעי תשלום">${methods.map(m => `<button type="button" class="pay ${m}" data-pay="${WITH[m]}" aria-expanded="false" aria-label="${{ card: "אשראי", bit: "bit", paypal: "PayPal" }[m]}, אמצעי תשלום">${LOGO[m]}</button>`).join("")}</div><p class="paynote" aria-live="polite">משלמים רק אחרי 4 ימי הניסיון.</p>` : "";
-export const PAY_JS = `document.addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(!b)return;const g=b.parentElement;g.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-expanded",x===b));g.nextElementSibling.textContent="נרשמים, מנסים 4 ימים, ואז משלמים "+b.dataset.pay+" מתוך אזור הלקוח. מבטלים מתי שרוצים.";});`;
+export const PAY_JS = `document.addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(!b)return;const g=b.parentElement;g.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-expanded",x===b));g.nextElementSibling.textContent="נרשמים, מנסים 4 ימים, ואז משלמים "+b.dataset.pay+" מתוך האזור האישי. מבטלים מתי שרוצים.";});`;

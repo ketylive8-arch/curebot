@@ -172,7 +172,7 @@ app.post("/api/code", async (req, res) => {
   const s = systemSession(to);
   if (!s) return res.status(503).json({ error: "אי אפשר לשלוח קוד כרגע. נסו שוב בעוד כמה דקות, או כתבו אלינו: segevmkg@gmail.com" });
   const code = issue(to, ip, admin ? { role: "admin" } : { role: "tenant", t: t.id });
-  try { await s.send(`${to}@s.whatsapp.net`, { text: `קוד הכניסה ${admin ? "לאזור הניהול של סמי" : "לאזור הלקוח של סמי"}: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.` }); }
+  try { await s.send(`${to}@s.whatsapp.net`, { text: `קוד הכניסה ${admin ? "לאזור הניהול של סמי" : "לאזור האישי של סמי"}: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.` }); }
   catch (e) { revoke(to); console.error("[code] שליחה נכשלה:", e.message); return res.status(502).json({ error: "השליחה לא הצליחה. נסו שוב בעוד דקה." }); }
   res.json({ ok: true });
 });
@@ -211,7 +211,9 @@ app.post("/api/signup", async (req, res) => {
   if (findByPhone(digits)) return res.status(409).json({ error: "המספר הזה כבר רשום.", registered: true });
   if (listTenants().filter(t => t.approved === false).length >= MAX_PENDING) return res.status(503).json({ error: "ההרשמה סגורה זמנית. נסו שוב מחר." });
   signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
-  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, contactName, email, about: String(b.about || ""), plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
+  const utm = b.utm && typeof b.utm === "object" ? b.utm : {};
+  const source = ["utm_source", "utm_campaign"].map(k => String(utm[k] || "").replace(/[^\p{L}\p{N} _.-]/gu, "").slice(0, 40)).filter(Boolean).join(" / ");
+  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, source, contactName, email, about: String(b.about || ""), plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
   if (plan.id === BOT_PLAN.id) {
     const x = b.profile && typeof b.profile === "object" ? b.profile : {}, profile = { businessType };
     for (const k of ["services", "audience", "hours", "bookingLink", "goal", "tone", "avoid"]) if (typeof x[k] === "string") profile[k] = x[k];
@@ -219,7 +221,7 @@ app.post("/api/signup", async (req, res) => {
   }
   setSession(res, { role: "tenant", t: tenant.id });
   console.log(`[signup] נרשם עסק חדש (${tenant.id}) — ממתין לאישור`);
-  tellKety(`סמי: עסק חדש מחכה לאישור שלך: ${name}.\nפותחים את הקישור ולוחצים על "אישור החשבון": ${baseUrl(req)}/#/ok/${tenant.id}`);
+  tellKety(`סמי: עסק חדש מחכה לאישור שלך: ${name}.${source ? ` הגיע מ: ${source}.` : ""}\nפותחים את הקישור ולוחצים על "אישור החשבון": ${baseUrl(req)}/#/ok/${tenant.id}`);
   const link = `${baseUrl(req)}/u/${tenant.id}`;
   res.json({ tenant, code, link, directLink: `${link}?c=${code}` });
 });
@@ -263,7 +265,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור הלקוח ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור האישי ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);

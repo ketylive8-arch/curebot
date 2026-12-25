@@ -18,7 +18,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>SMI עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
+<title>SMI | סמי עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -319,7 +319,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 #howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
 .join{max-width:560px;margin:0 auto}.join h1{margin-top:26px}
 .meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7px var(--hair),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
-.meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
 .meet .btn{position:absolute;inset-inline-start:16px;bottom:12px}
 .guide{display:flex;align-items:center;gap:14px;margin:0 0 20px}
@@ -440,7 +440,7 @@ function renderJoin() {
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
         "</div>" +
         '<div data-step="2">' +
-        '<p class="hint" style="margin:0 0 14px">לא צריך לכתוב תשובות. ספרו על העסק, וסמי מנהל את השיחה בעצמו. אפשר לשנות הכול אחר כך באזור הלקוח.</p>' +
+        '<p class="hint" style="margin:0 0 14px">לא צריך לכתוב תשובות. ספרו על העסק, וסמי מנהל את השיחה בעצמו. אפשר לשנות הכול אחר כך באזור האישי.</p>' +
         '<div class="field"><label for="jy">התחום של העסק<span class="hint">למשל: משרד פרסום, קוסמטיקה, מספרה.</span></label><input id="jy" type="text" maxlength="80" required></div>' +
         '<div class="field"><label for="jv">המוצרים והשירותים שלכם<span class="hint">כל אחד בשורה, ועם מחיר אם יש.</span></label><textarea id="jv" rows="5" maxlength="4000" placeholder="טיפול פנים, שעה, 280 ₪&#10;ייעוץ ראשוני, חינם"></textarea></div>' +
         '<div class="field"><label for="ju">מי הלקוחות שלכם? (לא חובה)<span class="hint">למשל: בעלי עסקים קטנים, נשים בגיל 30 עד 50, הורים לילדים קטנים.</span></label><input id="ju" type="text" maxlength="300"></div>' +
@@ -520,14 +520,14 @@ function renderJoin() {
     try {
       const v = (id) => document.getElementById(id).value;
       const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
-      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), terms: document.getElementById("jt").checked } });
+      const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), utm: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.indexOf("utm_") === 0)), terms: document.getElementById("jt").checked } });
       main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
-          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו מאשרים את החשבון ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור הלקוח ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
+          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
           : '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
             secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.")) +
-        '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור הלקוח שלי</button></div>' +
+        '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור האישי שלי</button></div>' +
         "</div></div>";
       wireCopy(main);
       document.getElementById("go").onclick = () => { history.replaceState(null, "", "/"); boot(); };
@@ -563,7 +563,7 @@ async function renderHome() {
       (mine.length ? '<section class="card"><h2>לדבר עם סמי</h2><p class="muted" style="margin:0 0 12px;font-size:15px">כותבים כמו לקוח ורואים מה הוא עונה. לא נשלח בוואטסאפ.</p>' +
         (mine.length > 1 ? '<div class="field"><label for="bWho">בשם איזה עסק</label><select id="bWho">' + mine.map(d => '<option value="' + esc(d.tenant.id) + '">' + esc(d.tenant.name) + "</option>").join("") + "</select></div>" : "") +
         '<div id="bLog" class="tlog" aria-live="polite"></div><form id="bForm" class="row" novalidate><label class="sr" for="bIn">הודעה</label><input id="bIn" type="text" placeholder="למשל: כמה זה עולה?" style="flex:1;min-width:160px"><button class="btn btn-primary" type="submit">שליחה</button></form></section>' : "") +
-      '<section class="card"><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/sami") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div></section>' +
+      '<section class="card"><h2>קישור לפרסום</h2><p class="muted" style="margin:0 0 14px;font-size:15px">מוביל לדף של סמי. כשעסק נרשם, רואים מאיפה הוא הגיע.</p><div class="row" style="margin-bottom:28px"><label class="sr" for="utmSrc">איפה מפרסמים</label><select id="utmSrc" style="flex:1;min-width:150px"><option value="whatsapp">וואטסאפ</option><option value="facebook">פייסבוק</option><option value="instagram">אינסטגרם</option><option value="google">גוגל</option><option value="email">מייל</option></select><button class="btn btn-primary" id="utmBtn" data-copy="">העתקת הקישור</button></div><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/sami") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div></section>' +
     "</div>" + '<div id="addBox" style="margin-top:20px"></div>';
   const el = (i) => document.getElementById(i);
   const date = (n) => new Date(n).toLocaleDateString("he-IL");
@@ -602,6 +602,8 @@ async function renderHome() {
     main.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { location.hash = "#/c/" + b.dataset.go; });
   }
   draw();
+  const setUtm = () => { el("utmBtn").dataset.copy = location.origin + "/?utm_source=" + el("utmSrc").value + "&utm_medium=share&utm_campaign=sami"; el("utmBtn").textContent = "העתקת הקישור"; };
+  setUtm(); el("utmSrc").onchange = setUtm;
   el("add").onclick = () => { renderAdd(); el("addBox").scrollIntoView({ block: "center" }); };
   wireCopy(main);
   if (mine.length) {
@@ -698,7 +700,7 @@ function wireCopy(root) {
 async function renderConn(id) {
   stop(); logoutBtn.hidden = false;
   const isAdmin = me.role === "admin";
-  where(isAdmin ? "אזור הניהול" : "אזור הלקוח");
+  where(isAdmin ? "אזור הניהול" : "האזור האישי");
   const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ חזרה למסך הראשי</a>' : "") +
@@ -907,6 +909,7 @@ async function renderConn(id) {
       ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
         '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
         (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b>" + (t.plan.leads ? " · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" : "") + " · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
+        (c.source ? '<p style="margin:0 0 6px">הגיעו מ: <b>' + esc(c.source) + "</b></p>" : "") +
         (t.target ? '<p style="margin:0 0 6px">רוצים לקוחות מ: ' + esc((t.target.sectors || []).join(", ")) + (t.target.regions ? " · אזור: " + esc(t.target.regions) : "") + "</p>" : "") +
         '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור מתחילים 4 ימי הניסיון, והלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
@@ -933,6 +936,7 @@ async function renderConn(id) {
     if (s.status === "qr" && s.qrDataUrl) {
       hero.innerHTML =
         "<h2>חיבור הוואטסאפ</h2>" +
+        '<p class="hint" style="margin:0 0 14px"><b>לפני שמחברים:</b> החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.</p>' +
         '<div class="tabs" role="tablist" aria-label="דרך החיבור">' +
           '<button role="tab" id="t-code" aria-controls="p-code">בטלפון בלבד — עם קוד</button>' +
           '<button role="tab" id="t-scan" aria-controls="p-scan">ממחשב — סריקת QR</button>' +
