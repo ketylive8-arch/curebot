@@ -265,7 +265,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nכדי שסמי יתחיל לענות, נכנסים לאזור האישי ומחברים את הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nנשאר צעד אחד: לחבר את הוואטסאפ. בלי זה סמי עוד לא עונה.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);

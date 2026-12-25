@@ -14,6 +14,7 @@ let file;
 try {
   file = path.join(path.dirname(require.resolve("@whiskeysockets/baileys/package.json")), "lib/Utils/validate-connection.js");
 } catch { console.log("[patch-baileys] Baileys לא נמצא — מדלג"); process.exit(0); }
+fixLinking(path.dirname(path.dirname(file)));
 let s = fs.readFileSync(file, "utf8");
 if (s.includes("CUREBOT_PATCH")) { console.log("[patch-baileys] כבר מתוקן"); process.exit(0); }
 
@@ -49,3 +50,100 @@ if (!s.includes(hmacOld) || !s.includes(sigOld)) { console.log("[patch-baileys] 
 s = s.replace(hmacOld, hmacNew).replace(sigOld, sigNew);
 fs.writeFileSync(file, s);
 console.log("[patch-baileys] ✅ תוקן: קישור חשבונות hosted");
+
+// ============================================================
+//  קישור מספר חדש (קוד וסריקה): וואטסאפ שינתה את התהליך, וגרסה 7.0.1 לא מכירה את השינוי.
+//  אלה התיקונים מהגרסאות הרשמיות החדשות (7.3.0), רק בחלק של הקישור:
+//  1. ההודעה הראשונה בקישור עם קוד היא בלי מפתחות, ומדלגים עליה.  2. ה-nonce הוא בית אחד של אפס.
+//  3. מחכים לאישור של וואטסאפ לפני שמציגים קוד.  4. וואטסאפ מבקשת להחליף סוד בזמן שהסריקה על המסך.
+//  5. חיבור מחדש באמצע קישור נרשם מחדש, ולא מנסה להיכנס עם זהות זמנית.
+// ============================================================
+function fixLinking(lib) {
+  const edits = {
+    "Socket/messages-recv.js": [
+      [`                const linkCodeCompanionReg = getBinaryNodeChild(node, 'link_code_companion_reg');
+`, `                const linkCodeCompanionReg = getBinaryNodeChild(node, 'link_code_companion_reg');
+                if (linkCodeCompanionReg?.attrs.stage !== 'primary_hello')
+                    break; // CUREBOT_LINK
+                console.log('[pair] הקוד הוקלד בטלפון, משלימים את הקישור');
+`],
+      ["buildAckStanza(node, errorCode, authState.creds.me.id)", "buildAckStanza(node, errorCode, authState.creds.me?.id)"]
+    ],
+    "Socket/socket.js": [
+      [`        if (!creds.me) {
+            node = generateRegistrationNode(creds, config);`, `        // CUREBOT_LINK
+        if (!creds.me || (creds.pairingCode && !creds.account && !creds.signalIdentities?.length)) {
+            node = generateRegistrationNode(creds, config);`],
+      [`        authState.creds.pairingCode = pairingCode;
+        authState.creds.me = {`, `        const _prev = { me: authState.creds.me, pairingCode: authState.creds.pairingCode };
+        authState.creds.pairingCode = pairingCode;
+        authState.creds.me = {`],
+      [`        ev.emit('creds.update', authState.creds);
+        await sendNode({
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                type: 'set',
+                id: generateMessageTag(),
+                xmlns: 'md'
+            },`, `        ev.emit('creds.update', authState.creds);
+        await query({
+            tag: 'iq',
+            attrs: {
+                to: S_WHATSAPP_NET,
+                type: 'set',
+                id: generateMessageTag(),
+                xmlns: 'md'
+            },`],
+      [`                            content: '0'
+                        }
+                    ]
+                }
+            ]
+        });
+        return authState.creds.pairingCode;`, `                            content: Buffer.alloc(1)
+                        }
+                    ]
+                }
+            ]
+        }).then(r => { if (!r) throw new Error('וואטסאפ לא ענתה, נסו שוב בעוד דקה'); }).catch(err => {
+            console.log('[pair] וואטסאפ לא קיבלה את בקשת הקוד: ' + err?.message);
+            Object.assign(authState.creds, _prev);
+            ev.emit('creds.update', authState.creds);
+            throw err;
+        });
+        return pairingCode;`],
+      ["        const advB64 = creds.advSecretKey;\n        let qrMs", `        let qrMs`],
+      [`            const ref = refNode.content.toString('utf-8');
+            const qr = buildPairingQRData(ref, noiseKeyB64, identityKeyB64, advB64, browser);
+            ev.emit('connection.update', { qr });`, `            const ref = refNode.content.toString('utf-8');
+            refreshPairingQR = () => ev.emit('connection.update', { qr: buildPairingQRData(ref, noiseKeyB64, identityKeyB64, creds.advSecretKey, browser) });
+            refreshPairingQR();`],
+      [`    // device paired for the first time
+`, `    let refreshPairingQR;
+    ws.on('CB:notification,type:companion_reg_refresh', (node) => {
+        if (!getBinaryNodeChild(node, 'companion_reg_refresh') && !getBinaryNodeChild(node, 'pair-device-rotate-qr')) return;
+        if (creds.me) return;
+        creds.advSecretKey = randomBytes(32).toString('base64');
+        ev.emit('creds.update', { advSecretKey: creds.advSecretKey });
+        refreshPairingQR?.();
+    });
+    // device paired for the first time
+`],
+      ["            logger.info({ trace: error.stack }, 'error in pairing');", "            console.log('[pair] הקישור נכשל: ' + error?.message);\n            logger.info({ trace: error.stack }, 'error in pairing');"]
+    ]
+  };
+  const out = {};
+  for (const [name, list] of Object.entries(edits)) {
+    const f = path.join(lib, name);
+    let code = fs.readFileSync(f, "utf8");
+    if (code.includes("CUREBOT_LINK")) { console.log("[patch-baileys] הקישור כבר מתוקן: " + name); continue; }
+    for (const [from, to] of list) {
+      if (code.split(from).length !== 2) { console.log("[patch-baileys] הקוד בספרייה השתנה — תיקון הקישור לא הותקן (בדקו גרסה)"); return; }
+      code = code.replace(from, () => to);
+    }
+    out[f] = code;
+  }
+  for (const [f, code] of Object.entries(out)) fs.writeFileSync(f, code); // הכול או כלום
+  if (Object.keys(out).length) console.log("[patch-baileys] ✅ תוקן: קישור מספר חדש");
+}

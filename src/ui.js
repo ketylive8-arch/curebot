@@ -939,6 +939,8 @@ async function renderConn(id) {
     const hero = document.getElementById("hero");
     document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
+      const film = document.getElementById("howto"); // עוד לא מחובר: סרטון ההדרכה פתוח מראש
+      if (!film.dataset.seen) { film.dataset.seen = "1"; film.open = true; film.querySelector("b").textContent = "איך מחברים? סרטון קצר"; }
       hero.innerHTML =
         "<h2>נשאר צעד אחד: לחבר את הוואטסאפ</h2>" +
         '<p style="margin:0 0 12px">החשבון מאושר. סמי יתחיל לענות רק אחרי שמחברים את המספר של העסק. עושים את זה פעם אחת, עם הטלפון של העסק ביד.</p>' +
