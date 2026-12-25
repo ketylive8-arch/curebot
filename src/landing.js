@@ -1,6 +1,6 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש, בלי AI ובלי עלות.
 // שפה עיצובית: בהיר ואפרפר, נגיעת תכלת, כותרות גדולות וקצרות, כפתורים בתלת מימד רך.
-import { SMI_IMG, SMI_AVATAR, SMI_VIDEO, HOWTO, LOGO, LOGO_CSS, SMI_CSS } from "./smi.js";
+import { SMI_IMG, SMI_AVATAR, SMI_VIDEO, HOWTO, LOGO, LOGO_CSS, SMI_CSS, SHARE } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
 import { PRICE_ILS, MONTH_REPLIES, TRIAL_REPLIES } from "./billing.js";
@@ -14,7 +14,7 @@ const FAQ = [
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר כמכשיר מקושר, כמו וואטסאפ במחשב. וואטסאפ רשאית להגביל מספרים שמחוברים כך, וחשוב לדעת את זה לפני שמצטרפים."]
 ];
 const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4F6F8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${SHARE}
 <meta name="description" content="סמי עונה ללקוחות של העסק בוואטסאפ, חוסך זמן, כסף וטרדות. 4 ימי ניסיון בלי כרטיס אשראי.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style nonce="${nonce}">
@@ -91,7 +91,7 @@ ${CTA}<span class="after">בלי כרטיס אשראי.</span>
 <section class="leave"><div class="w"><h2>רוצים להפסיק? מבטלים לבד.</h2><p>לוחצים על ביטול באזור הלקוח, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.</p></div></section>
 <section class="w faq"><h2>שאלות נפוצות</h2>
 ${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
-<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=SMI" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a><p class="ask">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p></div></section>
+<section class="end"><div class="w"><h2>תנו לסמי 4 ימים.</h2>${CTA}<a class="ask" href="https://wa.me/972542306016?text=${encodeURIComponent("היי, יש לי שאלה על סמי")}" target="_blank" rel="noopener">יש לכם שאלה? כתבו לנו בוואטסאפ</a><p class="ask">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p></div></section>
 </main>
 <script nonce="${nonce}">
 if(location.hash.startsWith("#/"))location.replace("/login"+location.hash); // קישור לאזור הניהול כשעוד לא נכנסו

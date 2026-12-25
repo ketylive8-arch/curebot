@@ -124,7 +124,7 @@ app.get("/app.webmanifest", (_req, res) => res.type("application/manifest+json")
 app.get("/login", (req, res) => sendPage(req, res));
 
 // קישור הרשמה אחד לכל עסק: נרשמים, ממלאים את פרטי העסק, וקטי מאשרת.
-app.get("/join", (req, res) => sendPage(req, res, "", "join"));
+app.get(["/join", "/sami"], (req, res) => sendPage(req, res, "", "join"));
 
 // דף נחיתה ציבורי ומדיניות פרטיות.
 const sendHtml = (res, html) => { res.set("Cache-Control", "no-store"); res.type("html").send(html); };

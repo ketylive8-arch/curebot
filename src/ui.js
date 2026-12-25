@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS } from "./smi.js";
+import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -18,7 +18,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>סמי עונה ללקוחות שלכם בוואטסאפ</title>
+<title>סמי עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -422,7 +422,7 @@ const pick = (i, list, cur) => '<select id="' + i + '">' + [...new Set([...list,
 // ── הרשמה: קישור אחד לכל עסק ──
 function renderJoin() {
   stop(); logoutBtn.hidden = true;
-  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, forBot = new URLSearchParams(location.search).get("plan") === "bot";
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, forBot = PLAN_Q === "bot";
   main.innerHTML =
     '<div class="login join two">' +
       '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
@@ -498,7 +498,7 @@ function renderJoin() {
   document.getElementById("jnext").onclick = next;
   document.getElementById("jback").onclick = () => showStep(step - 1);
   showStep(0);
-  const pre = new URLSearchParams(location.search).get("plan");
+  const pre = PLAN_Q;
   api("/api/plans").then(r => {
     document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
       (r.trial ? '<div class="trial">תקופת ניסיון: כרגע ההצטרפות ללא תשלום.</div>' : "") +
@@ -563,7 +563,7 @@ async function renderHome() {
       (mine.length ? '<section class="card"><h2>לדבר עם סמי</h2><p class="muted" style="margin:0 0 12px;font-size:15px">כותבים כמו לקוח ורואים מה הוא עונה. לא נשלח בוואטסאפ.</p>' +
         (mine.length > 1 ? '<div class="field"><label for="bWho">בשם איזה עסק</label><select id="bWho">' + mine.map(d => '<option value="' + esc(d.tenant.id) + '">' + esc(d.tenant.name) + "</option>").join("") + "</select></div>" : "") +
         '<div id="bLog" class="tlog" aria-live="polite"></div><form id="bForm" class="row" novalidate><label class="sr" for="bIn">הודעה</label><input id="bIn" type="text" placeholder="למשל: כמה זה עולה?" style="flex:1;min-width:160px"><button class="btn btn-primary" type="submit">שליחה</button></form></section>' : "") +
-      '<section class="card"><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/join?plan=bot") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div></section>' +
+      '<section class="card"><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/sami") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div></section>' +
     "</div>" + '<div id="addBox" style="margin-top:20px"></div>';
   const el = (i) => document.getElementById(i);
   const date = (n) => new Date(n).toLocaleDateString("he-IL");
@@ -629,6 +629,7 @@ if (matchMedia("(prefers-reduced-motion:reduce)").matches) AVATARS.smi.src = ${J
 const CURETY_SRC = "${CURETY}";
 const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="88" height="88"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
 const HOWTO = ${JSON.stringify(HOWTO)};
+const PLAN_Q = location.pathname === "/sami" ? "bot" : new URLSearchParams(location.search).get("plan"); // /sami הוא הקישור הקצר ששולחים ללקוחות
 const SMI_SRC = matchMedia("(prefers-reduced-motion:reduce)").matches ? ${JSON.stringify(SMI_STILL)} : ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
@@ -1180,7 +1181,7 @@ async function renderConn(id) {
     const hs = t.hubspot || {};
     const steps = '<ol style="margin:8px 0 12px;padding-inline-start:20px;line-height:1.7">' +
       '<li>פותחים חשבון חינמי ב-<a href="https://www.hubspot.com/products/crm" target="_blank" rel="noopener">HubSpot</a> (או נכנסים לחשבון קיים).</li>' +
-      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: SMI.</li>' +
+      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: Sami.</li>' +
       '<li>בלשונית <b>Scopes</b> מסמנים: <code>crm.objects.contacts.read</code> ו-<code>crm.objects.contacts.write</code> ← <b>Create app</b>.</li>' +
       '<li>מעתיקים את ה-<b>Access token</b> ומדביקים כאן.</li></ol>';
     h.innerHTML = hs.connected
@@ -1296,7 +1297,7 @@ async function route() {
 async function boot() {
   try { me = await api("/api/me"); } catch { me = null; }
   // קישור ההרשמה נראה גם למנהלת בדיוק כמו שהעסק החדש רואה אותו, ולא כאזור הניהול שלה.
-  if (me && me.role === "admin" && location.pathname === "/join") return renderJoin();
+  if (me && me.role === "admin" && ["/join", "/sami"].includes(location.pathname)) return renderJoin();
   if (!me || !me.role) return MODE === "join" ? renderJoin() : renderLogin();
   route();
 }
