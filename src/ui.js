@@ -313,12 +313,24 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 .curety b{color:var(--ink)}
 .bub.me{background:#C3E0F5;color:var(--ink)}
 .av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.mark{display:flex;align-items:center;gap:12px;font-size:22px}.mark img{border-radius:50%;box-shadow:0 3px 0 #C3D6DF}.mark span{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+/* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
+.join{max-width:560px;margin:0 auto}.join h1{margin-top:26px}
+.meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7px var(--hair),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
+.meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
+.meet .btn{position:absolute;inset-inline-start:16px;bottom:12px}
+.guide{display:flex;align-items:center;gap:14px;margin:0 0 20px}
+.guide img{flex:0 0 68px;border-radius:50%;box-shadow:0 5px 0 #C3D6DF}
+.guide p{margin:0;background:var(--brand-soft);border-radius:22px;border-start-start-radius:6px;padding:12px 18px;font-weight:500}
+.login:not(.join){margin-top:28px}.login .guide{justify-content:center}.login:not(.join)>.guide p{background:#fff}
+@media(min-width:900px){.join.two{max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:20px 56px;align-items:start}.join.two .meet{height:auto;grid-row:1/9;position:sticky;top:96px}.join.two .meet video{aspect-ratio:9/16;height:auto}.join.two>:not(.meet){grid-column:2}.join h1{margin-top:0}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark" aria-label="SEGEV MARKETING, בוטים לוואטסאפ לעסקים"><bdi>SEGEV MARKETING</bdi><small id="where">בוטים לוואטסאפ לעסקים</small></div>
+  <div class="mark"><img src="/media/smi.jpg" alt="" width="46" height="46"><div>סמי <span>מבית <bdi>SEGEV MARKETING</bdi></span><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
@@ -365,7 +377,7 @@ function focusMain() { main.focus({ preventScroll: true }); window.scrollTo(0, 0
 function renderLogin(msg = "", tel = "") {
   stop(); logoutBtn.hidden = true; where("בוטים לוואטסאפ לעסקים");
   main.innerHTML =
-    '<div class="login center">' +
+    '<div class="login center">' + guide("טוב לראות אתכם שוב.") +
       "<h1>כניסה</h1>" +
       '<p class="lead" id="lead" style="margin-inline:auto"></p>' +
       '<form id="lf" class="card" novalidate>' +
@@ -406,11 +418,13 @@ const pick = (i, list, cur) => '<select id="' + i + '">' + [...new Set([...list,
 // ── הרשמה: קישור אחד לכל עסק ──
 function renderJoin() {
   stop(); logoutBtn.hidden = true;
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, forBot = new URLSearchParams(location.search).get("plan") === "bot";
   main.innerHTML =
-    '<div class="login" style="max-width:560px;margin-inline:auto">' +
-      '<h1 class="center">לקוחות חדשים לעסק שלך, כל יום</h1>' +
-      '<p class="lead center" style="margin-inline:auto">בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.</p>' +
-      '<form id="jf" class="card" novalidate>' +
+    '<div class="login join two">' +
+      '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
+      '<h1 class="center">' + (forBot ? "בוט שעונה ללקוחות שלכם בוואטסאפ" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
+      '<p class="lead center" style="margin-inline:auto">' + (forBot ? "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
+      '<form id="jf" class="card" novalidate>' + guide("", "jsay") +
         '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>מה אתם מציעים</li><li>איך לענות</li></ol>' +
         '<div data-step="0">' +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
@@ -453,8 +467,14 @@ function renderJoin() {
     ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
     NEED[2] = bot ? ["jy", "jv"] : ["jy", "jv", "js"];
   };
+  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "זה המסלול. 4 הימים הראשונים בחינם.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
+  const mv = document.getElementById("mv");
+  mv.muted = true; if (!calm) mv.play().catch(() => {});
+  document.getElementById("mplay").onclick = () => { document.getElementById("meet").classList.add("full"); mv.controls = true; mv.muted = false; mv.currentTime = 0; mv.play().catch(() => {}); mv.focus(); };
   const showStep = (n) => {
     step = n;
+    document.getElementById("jsay").textContent = GUIDE[n];
+    if (n && matchMedia("(max-width:899px)").matches) { mv.pause(); ["#meet", "h1", ".lead"].forEach(s => main.querySelector(s).hidden = true); }
     f.querySelectorAll("[data-step]").forEach(d => d.hidden = +d.dataset.step !== n);
     document.querySelectorAll("#prog li").forEach((li, i) => { li.className = i <= n ? "on" : ""; if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
     document.getElementById("jback").hidden = n === 0;
@@ -467,14 +487,13 @@ function renderJoin() {
     const empty = NEED[step].map(i => document.getElementById(i)).find(el => !el.value.trim());
     if (empty) { err.textContent = "חסר: " + empty.labels[0].firstChild.textContent; empty.focus(); return; }
     if (step === 1 && !f.querySelector("input[name=plan]:checked")) { err.textContent = "בחרו מסלול"; return; }
-    showStep(step + 1);
+    showStep(step + 1); window.scrollTo(0, 0);
     const first = f.querySelector('[data-step="' + step + '"] :is(input,select)'); if (first) first.focus();
   };
   f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; leadUi(); });
   document.getElementById("jnext").onclick = next;
   document.getElementById("jback").onclick = () => showStep(step - 1);
   showStep(0);
-  document.getElementById("jb").focus();
   const pre = new URLSearchParams(location.search).get("plan");
   api("/api/plans").then(r => {
     document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend>' +
@@ -498,7 +517,7 @@ function renderJoin() {
       const v = (id) => document.getElementById(id).value;
       const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
       const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), terms: document.getElementById("jt").checked } });
-      main.innerHTML = '<div class="login" style="max-width:560px;margin-inline:auto"><div class="card">' +
+      main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
           ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו מאשרים את החשבון ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור הלקוח ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
@@ -606,6 +625,7 @@ function curety(text) {
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
 const CURETY_SRC = "${CURETY}";
+const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="68" height="68"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
 const SMI_SRC = ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
