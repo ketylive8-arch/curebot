@@ -16,7 +16,7 @@ export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? p
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
-  features: [`${TRIAL_DAYS} ימי ניסיון, עד ${TRIAL_REPLIES} תשובות`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "בלי התחייבות"]
+  features: [`${TRIAL_DAYS} ימי ניסיון בחינם`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, "סמי עונה ללקוחות יום ולילה", "בלי התחייבות"]
 };
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
@@ -57,7 +57,7 @@ export function refundOf(t, now = Date.now()) {
 export const blockReason = (t, now) => {
   const s = billingState(t, now);
   if (!s || s.open) return "";
-  return s.state === "past_due" ? "החיוב החודשי לא עבר" : s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם למכסת התשובות" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
+  return s.state === "past_due" ? "החיוב החודשי לא עבר" : s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם לגבול השימוש" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
 };
 
 /** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
