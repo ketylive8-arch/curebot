@@ -1269,6 +1269,8 @@ async function route() {
 
 async function boot() {
   try { me = await api("/api/me"); } catch { me = null; }
+  // קישור ההרשמה נראה גם למנהלת בדיוק כמו שהעסק החדש רואה אותו, ולא כאזור הניהול שלה.
+  if (me && me.role === "admin" && location.pathname === "/join") return renderJoin();
   if (!me || !me.role) return MODE === "join" ? renderJoin() : renderLogin();
   route();
 }
