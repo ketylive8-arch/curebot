@@ -254,6 +254,7 @@ export class WaSession {
       getMessage: async (key) => (key?.id && this.msgStore.get(key.id)) || undefined
     });
     this.sock = sock;
+    if (!auth.creds.account) this.traceLink(sock);
 
     sock.ev.on("creds.update", saveCreds);
     sock.ev.on("contacts.set", ({ contacts }) => this.registerContacts(contacts));
@@ -488,9 +489,12 @@ export class WaSession {
     if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
     // קוד חיבור קשור לחלון החיבור הנוכחי. אם החלון כבר פתוח יותר מחצי דקה — פותחים חלון חדש (כ-6 דקות),
     // כדי שהקוד לא ימות באמצע ההקלדה.
-    if (Date.now() - (this.qrSince || 0) > 30_000) {
+    // ניסיון קודם שלא הושלם משאיר זהות זמנית, ולכן כל ניסיון מתחיל מזהות נקייה. מספר שכבר מקושר (account) לא נמחק לעולם.
+    const old = this.sock.authState?.creds;
+    if (Date.now() - (this.qrSince || 0) > 30_000 || old?.me) {
       console.log(`[${this.id}] פותח חלון חיבור חדש לקוד`);
       this.state.status = "starting";
+      if (old && !old.account) { this.closeSocket(); fs.rmSync(authDirOf(this.id), { recursive: true, force: true }); }
       await this.start();
       const until = Date.now() + 20_000;
       while (this.state.status !== "qr" && Date.now() < until) await new Promise(r => setTimeout(r, 300));
@@ -502,6 +506,18 @@ export class WaSession {
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     this.state.lastEvent = "ממתין להקלדת הקוד בטלפון";
     return this.state.pairingCode;
+  }
+
+  /** בזמן קישור ראשון: רושם ליומן מה וואטסאפ עונה בכל שלב (סוג ההודעה בלבד, בלי תוכן ובלי מפתחות). */
+  traceLink(sock) {
+    let left = 60;
+    sock.ws.on("frame", (n) => {
+      if (sock !== this.sock || !n?.tag || sock.authState?.creds?.account && n.tag !== "stream:error" || left-- <= 0) return;
+      const kids = Array.isArray(n.content) ? n.content : [], a = n.attrs || {};
+      const kid = kids.map(k => k.tag + (k.attrs?.stage ? `:${k.attrs.stage}` : "") + (k.attrs?.code ? ` ${k.attrs.code} ${k.attrs.text || ""}` : "")).slice(0, 4).join(", ");
+      if (n.tag === "iq" && a.type === "result" && !kids.length) { if (this.state.pairingCode) console.log(`[${this.id}] [link] אישור מוואטסאפ`); return; }
+      console.log(`[${this.id}] [link] ${n.tag} ${a.type || ""} ${a.code || ""} ${kid}`);
+    });
   }
 
   /** ניתוק מוואטסאפ + מחיקת פרטי ההתחברות → QR חדש לסריקה */

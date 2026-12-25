@@ -160,7 +160,8 @@ const intl = (phone) => String(phone || "").replace(/\D/g, "").replace(/^0/, "97
 function systemSession(to) {
   const on = listTenants().filter(t => t.adminOwned || t.id === process.env.NOTIFY_TENANT || t.ownerNumber === "972542306016")
     .map(t => getSession(t.id)).filter(s => s?.sock && s.state.status === "connected");
-  return on.find(s => s.state.me !== to) || on[0] || null;
+  // קודי כניסה ואישורים יוצאים ממספר המערכת. המספר האישי של קטי הוא רק גיבוי, כשמספר המערכת מנותק או כשהוא הנמען
+  return on.find(s => s.state.me === "972542306016" && s.state.me !== to) || on.find(s => s.state.me !== to) || on[0] || null;
 }
 // קוד כניסה לוואטסאפ: ללקוח שנרשם, ולקטי עצמה (כניסת ניהול).
 app.post("/api/code", async (req, res) => {
