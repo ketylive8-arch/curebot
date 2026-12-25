@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, HOWTO } from "./smi.js";
+import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -313,7 +313,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 .curety b{color:var(--ink)}
 .bub.me{background:#C3E0F5;color:var(--ink)}
 .av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.mark{display:flex;align-items:center;gap:12px;font-size:22px}.mark img{height:56px;width:auto}
+.mark{display:flex;align-items:center;gap:12px;font-size:22px}${LOGO_CSS}.mark .lg{height:58px}
 .talk{margin-top:8px}.talk summary{cursor:pointer;font-weight:600;color:var(--gold-ink);padding:10px 0;min-height:44px}.talk>div{width:fit-content;max-width:86%;padding:9px 14px;border-radius:18px;margin:0 0 8px;background:var(--fill);overflow-wrap:anywhere;white-space:pre-wrap}.talk>.a{background:var(--brand-soft);margin-inline-start:auto}
 /* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
 #howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
@@ -332,7 +332,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#C5D2D
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark"><img src="/media/logo.png" alt="סמי" width="401" height="220"><div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
+  <div class="mark">${SMI_LOGO}<div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
@@ -623,10 +623,11 @@ function curety(text) {
   return '<div class="curety"><div class="face live" role="img" aria-label="סמי" style="background-image:url(' + SMI_SRC + ')"></div><p><b class="bname">סמי</b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
+if (matchMedia("(prefers-reduced-motion:reduce)").matches) AVATARS.smi.src = ${JSON.stringify(SMI_STILL)};
 const CURETY_SRC = "${CURETY}";
 const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="68" height="68"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
 const HOWTO = ${JSON.stringify(HOWTO)};
-const SMI_SRC = ${JSON.stringify(SMI_URI)};
+const SMI_SRC = matchMedia("(prefers-reduced-motion:reduce)").matches ? ${JSON.stringify(SMI_STILL)} : ${JSON.stringify(SMI_URI)};
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
 ${PAY_JS}

@@ -1,6 +1,6 @@
 // דף הנחיתה (/start) ומדיניות הפרטיות (/privacy) של SEGEV MARKETING. ההדגמה כתובה מראש, בלי AI ובלי עלות.
 // שפה עיצובית: בהיר ואפרפר, נגיעת תכלת, כותרות גדולות וקצרות, כפתורים בתלת מימד רך.
-import { SMI_IMG, SMI_AVATAR, SMI_VIDEO, HOWTO, LOGO, SMI_CSS } from "./smi.js";
+import { SMI_IMG, SMI_AVATAR, SMI_VIDEO, HOWTO, LOGO, LOGO_CSS, SMI_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays } from "./pay.js";
 import { EXPLAIN_CSS, EXPLAIN_HTML, EXPLAIN_JS } from "./explain.js";
 import { PRICE_ILS, MONTH_REPLIES, TRIAL_REPLIES } from "./billing.js";
@@ -23,7 +23,7 @@ const shell = (title, nonce, body) => `<!doctype html><html lang="he" dir="rtl">
 body{margin:0;font:400 19px/1.55 "Google Sans",Heebo,Arial,sans-serif;color:var(--ink);background:var(--paper)}
 .w{max-width:1120px;margin:0 auto;padding-inline:24px}a{color:var(--blue)}
 header{padding:20px 0}header .w{display:flex;justify-content:space-between;align-items:center}
-.lg{display:block;height:62px;width:auto}.try{display:inline-flex;align-items:center;gap:18px}.try>img{width:68px;height:68px}.enter{color:var(--ink);text-decoration:none;font-weight:500;padding:10px 4px}
+.try{display:inline-flex;align-items:center;gap:18px}.try img{width:72px;height:72px;border-radius:50%;border:2px solid #C9A24A}.enter{color:var(--ink);text-decoration:none;font-weight:500;padding:10px 4px}
 h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
 h1{font-size:clamp(54px,6.6vw,84px)}h1 span{display:block}h2{font-size:clamp(40px,5.4vw,68px)}
 .lead{font-size:clamp(20px,2vw,24px);line-height:1.45;color:var(--soft);max-width:24em;margin:24px 0 32px}
@@ -42,7 +42,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .howto{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;padding-block:104px}
 .see{background:#fff;padding-block:104px}.see>.w{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center}h3{font-size:28px;letter-spacing:-.02em;line-height:1.2;margin:0}.see h3+.lead{margin:12px 0 0}
 .cards{display:grid;gap:22px}.talk,.ping{border-radius:26px;padding:20px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 7px 0 #CBD6DD}.talk{display:grid;gap:9px}.t{max-width:86%;padding:10px 15px;border-radius:20px;font-size:17px;line-height:1.4}.t.q{background:#fff;justify-self:start}.t.a{background:var(--sky);justify-self:end}
-.ping{display:flex;gap:14px;background:#fff}.ping img{width:56px;height:56px}.ping span{display:block;font-size:17px;line-height:1.45;color:var(--soft)}
+.ping{display:flex;gap:14px;background:#fff}.ping img{width:56px;height:56px;border-radius:50%}.ping span{display:block;font-size:17px;line-height:1.45;color:var(--soft)}
 .four{padding-block:104px 0}.four ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;color:var(--soft)}.four li b{display:block;color:var(--ink);font-size:32px;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px}
 .start{background:#fff;padding-block:104px}.start ol{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:48px;counter-reset:n}
 .start li{counter-increment:n;color:var(--soft)}.start li::before{content:counter(n);display:grid;place-items:center;width:68px;height:68px;margin-bottom:22px;border-radius:22px;background:linear-gradient(#E6F5FB,#CDEAF5);box-shadow:0 6px 0 #A9CFDE;color:var(--edge);font-weight:700;font-size:30px}
@@ -58,9 +58,9 @@ details p{margin:0 0 24px;color:var(--soft);max-width:38em}
 .end{background:#fff;text-align:center;padding-block:112px}.end .try{margin-top:40px}.end .ask{display:block;margin-top:30px;font-size:18px}
 footer{padding:36px 0;color:var(--soft);font-size:16px}footer .w{display:flex;flex-wrap:wrap;gap:12px 28px}footer a{color:inherit}
 .text{padding-block:48px 80px}.text h1{font-size:clamp(44px,6vw,72px);margin-bottom:28px}.text li{margin-bottom:12px;max-width:44em}
-@media(max-width:860px){.lg{height:52px}.howto,.see>.w,.four ul{grid-template-columns:1fr}.howto,.see{padding-block:80px}.four{padding-block:80px 0}.try{gap:12px}.try>img{width:56px;height:56px}.try .cta{padding-inline:26px}.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start ol{grid-template-columns:1fr;gap:40px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
+@media(max-width:860px){.home .lg{height:54px}.howto,.see>.w,.four ul{grid-template-columns:1fr}.howto,.see{padding-block:80px}.four{padding-block:80px 0}.try{gap:12px}.try img{width:60px;height:60px}.try .cta{padding-inline:26px}.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start ol{grid-template-columns:1fr;gap:40px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta,.chip,summary::after{transition:none}}
-${SMI_CSS}${EXPLAIN_CSS}${PAY_CSS}
+${SMI_CSS}${LOGO_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
 <header><div class="w"><a class="home" href="/">${LOGO}</a><a class="enter" href="/login">כניסה ללקוחות</a></div></header>
 ${body}
