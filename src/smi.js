@@ -2,6 +2,7 @@
 // סמי חיה ותלת מימדית: גזורה מהסצנה האחרונה בסרטון, בולטת מעיגול תכלת, על רקע שקוף. למי שביקש בטלפון בלי תנועה מוצגת אותה תמונה, עומדת.
 export const SMI_STILL = "/media/sami-3d-still.webp", SMI_URI = "/media/sami-3d.webp";
 export const SMI_IMG = `<picture><source media="(prefers-reduced-motion:reduce)" srcset="${SMI_STILL}"><img src="${SMI_URI}" alt="" width="264" height="264"></picture>`;
+// לוח ההבעות הרשמי: הרפרנס היחיד לדמות. הסמי החיה נשארת רק בתוך הלוגו.
 // הבעות הפנים של סמי. face = עיגול קטן, pose = דמות עם המחווה (אצבע, יד פתוחה).
 export const FACES = { listen: "מקשיבה", focus: "מתרכזת", answer: "עונה ללקוח", pass: "מעבירה לבעל העסק", remind: "מזכירה לבעל העסק", done: "משימה בוצעה" };
 export const face = (k, cls = "") => `<img class="sf ${cls}" src="/media/face-${k}.webp" alt="" width="160" height="160">`;
@@ -11,11 +12,9 @@ export const FACE_JS = `const setFace=(el,k,kind="face")=>{if(!el||el.dataset.k=
 export const FACE_CSS = `.sf{display:block;border-radius:50%}.swap{animation:swapf .35s cubic-bezier(.2,1.4,.5,1)}@keyframes swapf{from{transform:scale(.86) rotate(-4deg)}}@media(prefers-reduced-motion:reduce){.swap{animation:none}}`;
 export const SLOGAN = "אתם לא תוכלו בלעדיי";
 export const SLOGAN_EN = "You won't manage without me";
-// הלוגו: SMI בזהב, ומתחתיו תמיד הסלוגן.
-export const logo = (slogan, dir) => `<span class="lg" role="img" aria-label="SMI. ${slogan}">${SMI_IMG}<span class="wm"><img src="/media/wordmark.png" alt="" width="448" height="200"><span dir="${dir}">${slogan}</span></span></span>`;
-export const LOGO = logo(SLOGAN, "rtl");
-export const LOGO_CSS = `picture{display:contents}.lg{display:flex;direction:ltr;align-items:center;gap:3px;height:62px}.lg picture img{height:112%;width:auto;aspect-ratio:1}.vlogo{position:absolute!important;inset:12px 14px auto auto;z-index:1;height:28px;width:auto;padding:7px 14px;box-sizing:content-box;border-radius:14px;background:rgba(255,255,255,.94);pointer-events:none}.film{position:relative}.wm{display:grid;justify-items:start;gap:4px}.wm img{height:32px;width:auto;display:block}.wm span{font-size:13px;line-height:1;font-weight:500;letter-spacing:0;color:#1D2F3A;white-space:nowrap}a:has(>.lg){text-decoration:none}`;
-export const SMI_AVATAR = SMI_IMG;
+// הלוגו: SMI באנגלית בלבד, בלי עברית בתוכו. הסלוגן מופיע בדפים עצמם.
+export const LOGO = `<span class="lg" role="img" aria-label="SMI">${SMI_IMG}<img class="wm" src="/media/wordmark.png" alt="" width="448" height="200"></span>`;
+export const LOGO_CSS = `picture{display:contents}.lg{display:flex;direction:ltr;align-items:center;gap:3px;height:62px}.lg picture img{height:112%;width:auto;aspect-ratio:1}.vlogo{position:absolute!important;inset:12px 14px auto auto;z-index:1;height:28px;width:auto;padding:7px 14px;box-sizing:content-box;border-radius:14px;background:rgba(255,255,255,.94);pointer-events:none}.film{position:relative}.lg .wm{height:38px;width:auto;display:block}a:has(>.lg){text-decoration:none}`;
 export const HOWTO = '<div class="film"><video controls playsinline preload="none" poster="/media/howto.jpg" src="/media/howto.mp4" aria-label="סרטון הדרכה: מתחילים עם סמי בשלושה צעדים"></video></div>';
 export const SMI_VIDEO = '<div class="film"><video controls playsinline preload="none" poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"></div>';
 

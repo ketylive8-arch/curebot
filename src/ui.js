@@ -3,7 +3,7 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
+import { HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
@@ -327,6 +327,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
 .meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
 .meet .btn{position:absolute;inset-inline-start:16px;bottom:12px}
+.wait1{display:grid;justify-items:center;gap:16px;padding:64px 0;font-weight:500}.help{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 16px;font-size:16px}
 .guide{display:flex;align-items:center;gap:14px;margin:0 0 20px}
 .guide img{flex:0 0 88px;width:88px;height:88px}
 /* סמי מגיעה כבר גזורה עם העיגול שלה, אז בלי מסגרת ובלי חיתוך */
@@ -344,8 +345,8 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
   <div class="mark">${SMI_LOGO}<div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
-<main id="main" tabindex="-1"><div class="spin" role="status" aria-label="טוען"></div></main>
-<p style="text-align:center;margin:24px 16px;font-size:16px">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
+<main id="main" tabindex="-1"><div class="wait1" role="status"><img src="/media/face-focus.webp" alt="" width="120" height="120">סמי בודק, עוד רגע</div></main>
+<p class="help"><img src="/media/face-listen.webp" alt="" width="48" height="48">תמיכה במייל: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>
 <div class="sr" aria-live="polite" id="live"></div>
 ${POP_HTML}
 
@@ -438,7 +439,7 @@ function renderJoin() {
       '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
       '<h1 class="center">' + (forBot ? "בוט שעונה ללקוחות שלכם בוואטסאפ" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
       '<p class="lead center" style="margin-inline:auto">' + (forBot ? "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
-      '<form id="jf" class="card" novalidate>' + guide("", "jsay") +
+      '<form id="jf" class="card" novalidate>' + guide("", "jsay", "listen") +
         '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>מה אתם מציעים</li><li>איך לענות</li></ol>' +
         '<div data-step="0">' +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
@@ -531,7 +532,7 @@ function renderJoin() {
       const v = (id) => document.getElementById(id).value;
       const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
       const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), utm: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.indexOf("utm_") === 0)), terms: document.getElementById("jt").checked } });
-      main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!") +
+      main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!", "", "done") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
           ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים תוך 10 שעות ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
@@ -639,12 +640,11 @@ function curety(text) {
   return '<div class="curety"><div class="face live" role="img" aria-label="סמי" style="background-image:url(' + SMI_SRC + ')"></div><p><b class="bname">סמי</b><span id="cur">' + text + "</span></p></div>";
 }
 const AVATARS = ${JSON.stringify(AVATARS)};
-if (matchMedia("(prefers-reduced-motion:reduce)").matches) AVATARS.smi.src = ${JSON.stringify(SMI_STILL)};
 const CURETY_SRC = "${CURETY}";
-const guide = (text, id = "") => '<div class="guide"><img src="' + SMI_SRC + '" alt="" width="88" height="88"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
+const guide = (text, id = "", look = "answer") => '<div class="guide"><img src="/media/face-' + look + '.webp" alt="" width="88" height="88"><p' + (id ? ' id="' + id + '" aria-live="polite"' : "") + ">" + text + "</p></div>";
 const HOWTO = ${JSON.stringify(HOWTO)};
 const PLAN_Q = location.pathname === "/sami" ? "bot" : new URLSearchParams(location.search).get("plan"); // /sami הוא הקישור הקצר ששולחים ללקוחות
-const SMI_SRC = matchMedia("(prefers-reduced-motion:reduce)").matches ? ${JSON.stringify(SMI_STILL)} : ${JSON.stringify(SMI_URI)};
+const SMI_SRC = AVATARS.smi.src; // הבעת "עונה ללקוח" מלוח ההבעות
 const PAY_LOGO = ${JSON.stringify(LOGO)};
 const PLAN_PAYS = ${JSON.stringify(planPays())};
 ${PAY_JS}
@@ -657,7 +657,7 @@ function lookOf(t, p) {
   const src = a.indexOf("data:") === 0 ? a : a === "curety" && own ? CURETY_SRC : (AVATARS[a] || AVATARS[suggestFor(p)]).src;
   return { src: src, name: p.botName || (own ? "קיורטי" : a === "smi" ? "סמי" : "העוזרת שלך") };
 }
-// הבעת הפנים של סמי לפי מה שקורה עכשיו. ריק = סמי החיה מהלוגו.
+// הבעת הפנים של סמי לפי מה שקורה עכשיו. ריק = עונה ללקוח.
 let MOOD = "", LOOK = null;
 function mood(k) { MOOD = k; if (LOOK) dress(LOOK); else { const f = document.querySelector(".curety .face"); if (f) f.style.backgroundImage = 'url("' + (k ? "/media/face-" + k + ".webp" : SMI_SRC) + '")'; } }
 ${FACE_JS}
@@ -885,7 +885,7 @@ async function renderConn(id) {
     const hist = '<h3 class="sub-h">היסטוריית חיובים וחשבוניות</h3>' + (r.history.length ? '<ul class="hist">' + r.history.map(x => { const [l, n] = line(x), i = inv(x); return "<li><time>" + day(x.at) + "</time><span>" + l + "</span><b>" + (n ? '<bdi dir="ltr">' + (n < 0 ? "-" : "") + nis(Math.abs(n)) + "</bdi>" : "") + "</b>" + (i ? '<span class="inv">' + i + "</span>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="muted" style="margin:0">עוד לא היו חיובים.</p>') +
       (isAdmin || !r.history.some(x => x.type === "paid" || x.type === "renew") ? "" : '<p class="muted" style="margin:10px 0 0;font-size:15px">חסרה חשבונית? כתבו אל <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>');
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
-      (isAdmin ? '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" : b.open && b.used >= b.limit * 0.8 ? '<p style="margin:0 0 10px">מתקרבים לגבול השימוש. נשארו ' + (b.limit - b.used).toLocaleString("he-IL") + " תשובות.</p>" : "") +
+      (isAdmin ? '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" : b.state === "canceled" ? "" : '<p style="margin:0 0 10px">סמי ענה ' + b.used.toLocaleString("he-IL") + " מתוך " + b.limit.toLocaleString("he-IL") + " תשובות." + (b.open && b.used >= b.limit * 0.8 ? " אתם מתקרבים לגבול." : "") + "</p>") +
       '<dl class="facts">' + facts.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" +
       (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + "\u00a0₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
       (r.todo ? isAdmin ? '<div class="cancelbox"><h3>לטיפול שלך</h3><p>' + esc(r.todo.text) + '.</p><button class="btn btn-gold" type="button" id="todoBtn">טופל</button></div>' : "<p>" + (r.todo.stop === "all" ? "אנחנו עוצרים את הוראת הקבע. " : "") + (r.todo.refund ? "החזר בטיפול: <b>" + nis(r.todo.refund) + "</b>." : "") + "</p>" : "") +
@@ -1280,7 +1280,7 @@ async function renderConn(id) {
     const hs = t.hubspot || {};
     const steps = '<ol style="margin:8px 0 12px;padding-inline-start:20px;line-height:1.7">' +
       '<li>פותחים חשבון חינמי ב-<a href="https://www.hubspot.com/products/crm" target="_blank" rel="noopener">HubSpot</a> (או נכנסים לחשבון קיים).</li>' +
-      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: Sami.</li>' +
+      '<li>בהגדרות (⚙️) ← <b>Integrations</b> ← <b>Private Apps</b> ← <b>Create a private app</b>, שם: SMI.</li>' +
       '<li>בלשונית <b>Scopes</b> מסמנים: <code>crm.objects.contacts.read</code> ו-<code>crm.objects.contacts.write</code> ← <b>Create app</b>.</li>' +
       '<li>מעתיקים את ה-<b>Access token</b> ומדביקים כאן.</li></ol>';
     h.innerHTML = hs.connected

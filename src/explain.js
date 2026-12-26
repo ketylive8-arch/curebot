@@ -32,7 +32,7 @@ const DEMOS_EN = {
 };
 const WORDS = {
   he: { aria: "הדגמה: כך סמי עונה ללקוחות", kinds: "סוג העסק", now: "סמי עונה עכשיו", sub: "הודעה אליכם, עם המספר ומה שנכתב", say: ["לקוחה שואלת בוואטסאפ.", "סמי עונה לפי מה שכתבתם על העסק.", "כשצריך אתכם, אתם מקבלים הודעה."], stop: "לעצור את ההדגמה", go: "להפעיל את ההדגמה" },
-  en: { aria: "Demo: how Sami answers customers", kinds: "Type of business", now: "Sami is answering", sub: "A message to you, with the number and what they wrote", say: ["A customer asks on WhatsApp.", "Sami answers from what you wrote about your business.", "When you're needed, you get a message."], stop: "Stop the demo", go: "Play the demo" }
+  en: { aria: "Demo: how SMI answers customers", kinds: "Type of business", now: "SMI is answering", sub: "A message to you, with the number and what they wrote", say: ["A customer asks on WhatsApp.", "SMI answers from what you wrote about your business.", "When you're needed, you get a message."], stop: "Stop the demo", go: "Play the demo" }
 };
 
 export const EXPLAIN_CSS = `
