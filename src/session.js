@@ -10,6 +10,7 @@ import QRCode from "qrcode";
 import fs from "fs";
 import path from "path";
 import crypto from "node:crypto";
+import { pinoSafe } from "./logsafe.js";
 import { createBrain } from "./brain.js";
 import { transcribe } from "./transcribe.js";
 import { supervisorEnabled, forwardToSupervisor } from "./supervisor.js";
@@ -33,7 +34,7 @@ const makeWASocket = baileys.default || baileys;
 // חייב להיות ייבוא בשם: תחת ESM הפונקציה לא קיימת על ה-default (זה מה ששבר את כל השליחות).
 const genId = generateMessageIDV2;
 if (typeof genId !== "function") throw new Error("generateMessageIDV2 missing from Baileys");
-const log = pino({ level: "warn" });
+const log = pino({ level: "warn", hooks: { logMethod(args, method) { return method.apply(this, pinoSafe(args)); } } });
 // לוגר לכל חיבור: כשוואטסאפ לא מוצאת מפתח לפענוח רשימת אנשי הקשר — תופסים את מזהה המפתח
 // ומבקשים אותו מהטלפון (כמו שוואטסאפ ווב עושה). כך ספר הטלפונים נטען בלי שום פעולה מצד הבעלים.
 function sessionLogger(onMissingKey) {
@@ -46,7 +47,7 @@ function sessionLogger(onMissingKey) {
           const m = blob.match(/failed to find key \\?"([A-Za-z0-9+/=]+)\\?"/);
           if (m) onMissingKey(m[1]);
         } catch { /* ignore */ }
-        return method.apply(this, args);
+        return method.apply(this, pinoSafe(args));
       }
     }
   });
@@ -69,6 +70,8 @@ const shortDelay = (text) => Math.min(6500, 1800 + text.length * 22 + Math.rando
 const DEBOUNCE_MS = Number(process.env.DEBOUNCE_MS ?? 12000); // מחכים שהאדם יסיים לכתוב (כמה הודעות ברצף = תשובה אחת)
 const MAX_PER_CHAT_10MIN = Number(process.env.MAX_PER_CHAT_10MIN || 6);
 const MAX_PER_HOUR = Number(process.env.MAX_PER_HOUR || 40);
+// לקוחות של סמי: אדם אחד (או בוט אחר) לא יכול לגמור לעסק את כל השימוש ביום אחד.
+const MAX_PER_CHAT_DAY = Number(process.env.MAX_PER_CHAT_DAY || 30);
 // מזהי כל ההודעות שהבוטים של המערכת שלחו (מכל החיבורים). כשבוט של חיבור אחד שולח לחיבור
 // אחר (התראה לבעלים, תשובה להודעת בדיקה) — הבוט שמקבל לא עונה לו. כך אין שיחת בוט-מול-בוט.
 const BOT_SENT = new Set();
@@ -145,6 +148,7 @@ export class WaSession {
     this.nudged = new Map();       // jid → מתי ענינו לתמונה בלי מילים (פעם בשעה לכל היותר)
     this.leads = new Map();        // פניות אחרונות: מי, מאיפה, מה קרה — בזיכרון בלבד, 48 שעות
     this.pending = new Map();      // הודעות שמחכות שהאדם יסיים לכתוב
+    this.dayTimes = new Map(); this.dayTold = new Map(); // שיחה → תשובות ביממה (לקוחות של סמי)
     this.replyTimes = new Map();   // שיחה → זמני התשובות (הגבלת קצב לשיחה)
     this.hourly = [];              // זמני כל התשובות בשעה האחרונה
     this.cooldown = new Map();     // שיחה → עד מתי הבוט עוצר בה (אחרי הצפה/לולאה)
@@ -304,7 +308,7 @@ export class WaSession {
         this.everConnected = true;
         this.markLinked();
         this.downSince = 0;
-        console.log(`[${this.id}] מחובר כ-${this.state.me}`);
+        console.log(`[${this.id}] מחובר (…${String(this.state.me || "").slice(-3)})`);
         setTimeout(() => { if (sock === this.sock) this.fetchContactsOnce(sock); }, 15000);
         // בדיקת שליחה אמיתית (רק כשמוגדר SELFTEST_TO): הודעה אחת לצ'אט "אני" של החיבור הראשי,
         // פעם אחת להפעלה — מוכיחה בשטח שהשליחה עובדת, בלי לפנות לאף אדם אחר.
@@ -519,6 +523,7 @@ export class WaSession {
     console.log(`[${this.id}] מבקש קוד חיבור למספר …${d.slice(-3)}`);
     const raw = await this.sock.requestPairingCode(d, easyCode());
     const code = String(raw).replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    this.state.pairTo = d;
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     this.state.lastEvent = "ממתין להקלדת הקוד בטלפון";
     return this.state.pairingCode;
@@ -546,7 +551,7 @@ export class WaSession {
       }
       if (stage === "refresh_code") { // הטלפון לא קיבל את הקוד: הקוד הזה כבר לא יעבוד
         this.state.pairingCode = null;
-        this.state.pairNote = "החיבור לא הושלם, והקוד הקודם כבר לא תקף. לוחצים שוב על ״קבלת קוד״ ומקלידים את הקוד החדש.";
+        this.state.pairNote = "החיבור לא הושלם, והקוד הקודם כבר לא תקף. הדרך הכי בטוחה עכשיו היא סריקה: פותחים את הדף הזה במחשב וסורקים עם הטלפון של העסק. אפשר גם ללחוץ שוב על ״קבלת קוד״ ולהקליד את הקוד החדש.";
       }
       const kid = kids.map(k => k.tag + (k.attrs?.stage ? `:${k.attrs.stage}` : "") + (k.attrs?.code ? ` ${k.attrs.code} ${k.attrs.text || ""}` : "")).slice(0, 4).join(", ");
       if (n.tag === "iq" && a.type === "result" && !kids.length) { if (this.state.pairingCode) console.log(`[${this.id}] [link] אישור מוואטסאפ`); return; }
@@ -574,7 +579,7 @@ export class WaSession {
         console.log(`[${this.id}] ✉️ נשלחה תשובה ל…${String(t).split("@")[0].slice(-3)} (${String(payload?.text || "").length} תווים)`);
         return t;
       }
-      catch (e) { lastErr = e; console.error(`[${this.id}] שליחה ל-${t} נכשלה: ${e.message}`); }
+      catch (e) { lastErr = e; console.error(`[${this.id}] שליחה ל…${String(t).split("@")[0].slice(-3)} נכשלה: ${e.message}`); }
     }
     throw lastErr || new Error("send failed");
   }
@@ -810,6 +815,17 @@ export class WaSession {
       this.brain.flag(convKey.split("@")[0], "הבוט עצר שיחה מהירה מדי (אולי בוט אחר) — כדאי להציץ", false, "human");
       return COOLDOWN_REASON;
     }
+    if (this.tenant?.billing) {
+      const day = (this.dayTimes.get(convKey) || []).filter(t => now - t < 24 * 3600 * 1000);
+      this.dayTimes.set(convKey, day);
+      if (day.length >= MAX_PER_CHAT_DAY) {
+        if (!this.dayTold.has(convKey) || now - this.dayTold.get(convKey) > 24 * 3600 * 1000) {
+          this.dayTold.set(convKey, now);
+          this.brain.flag(convKey.split("@")[0], "אותו אדם כתב היום הרבה מאוד הודעות, וסמי הפסיק לענות לו עד מחר. כדאי לענות בעצמכם", false, "human");
+        }
+        return "אותו אדם קיבל היום הרבה תשובות, וסמי ימשיך איתו מחר";
+      }
+    }
     if (this.hourly.length >= MAX_PER_HOUR) return `הגיע למקסימום ${MAX_PER_HOUR} תשובות בשעה (הגנה מחסימה)`;
     return "";
   }
@@ -860,6 +876,7 @@ export class WaSession {
     const nowT = Date.now();
     this.hourly.push(nowT);
     this.replyTimes.set(convKey, [...(this.replyTimes.get(convKey) || []), nowT]);
+    if (this.tenant?.billing) this.dayTimes.set(convKey, [...(this.dayTimes.get(convKey) || []), nowT]);
     this.trackLead(replyJid, phoneDigits || jid.split("@")[0], { status: "answered", reason: undefined });
 
     this.addTalk(replyJid, [false, text.trim()], [true, out.reply]);

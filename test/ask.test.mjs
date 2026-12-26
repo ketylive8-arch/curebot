@@ -19,4 +19,10 @@ for (const part of ["972521112233", "יש חניה לנכים?", "אבדוק ו�
 assert.equal(c.s.view().leads[0].talk.length, 4);
 const k = await run(true, "0507654321", "972521112244");
 assert.equal(k.own.length, 0, "Kety's own bots behave as before");
+// איש קשר אחד לא גומר לעסק את כל השימוש ביום אחד
+const day = (n) => Array(n).fill(Date.now() - 3600 * 1000), one = "972521112233@s.whatsapp.net";
+c.s.tenant.billing = { since: Date.now(), used: 0 };
+c.s.dayTimes.set(one, day(29)); assert.equal(c.s.rateReason(one), "");
+c.s.dayTimes.set(one, day(30)); assert.match(c.s.rateReason(one), /מחר/); assert.equal(c.s.rateReason("972521119999@s.whatsapp.net"), "", "others still get answers");
+k.s.dayTimes.set(one, day(99)); assert.equal(k.s.rateReason(one), "", "Kety's own bots are not limited");
 console.log("ask.test: ok"); process.exit(0);

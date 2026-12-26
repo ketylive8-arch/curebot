@@ -35,7 +35,7 @@ export async function transcribe(msg, logger) {
 
     const data = await res.json();
     const text = (data.text || "").trim();
-    console.log(`[stt] תומלל: "${text.slice(0, 60)}..."`);
+    console.log(`[stt] תומלל (${text.length} תווים)`);
     return text || null;
   } catch (e) {
     console.error("[stt] תמלול נכשל:", e.message);

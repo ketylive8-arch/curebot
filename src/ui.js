@@ -3,12 +3,17 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
-import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS } from "./smi.js";
+import { SMI_URI, SMI_STILL, HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
 import { AVATARS, SUGGEST_CLIENT } from "./avatars.js";
 
 const SUGGEST_SRC = SUGGEST_CLIENT;
+const SUB_CSS = `.facts{margin:16px 0 0;display:grid;gap:0}.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--hair)}.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:500}
+.sub-h{font-size:20px;margin:28px 0 10px}.hist{list-style:none;margin:0;padding:0}.hist li{display:grid;grid-template-columns:7.2em 1fr auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}.hist .inv{grid-column:2/-1;font-size:15px}.hist time{color:var(--muted);font-size:15px}
+.tip{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border-radius:20px;background:#E9F6FB}.tip img{flex:0 0 64px;width:64px;height:64px}.tip p{margin:0;line-height:1.45}.tip .btn{margin-top:8px}
+.donebox{display:flex;align-items:center;gap:18px}.donebox img{width:96px;height:auto}
+@media(max-width:520px){.hist li{grid-template-columns:1fr auto}.hist time{grid-column:1/-1}.hist .inv{grid-column:1/-1}}`;
 export function page({ nonce, tenantHint = "", mode = "" }) {
   return `<!doctype html>
 <html lang="he" dir="rtl">
@@ -313,7 +318,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
 .curety b{color:var(--ink)}
 .bub.me{background:#CDEEF6;color:var(--ink)}
 .av[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
-.mark{display:flex;align-items:center;gap:12px;font-size:22px}${LOGO_CSS}${POP_CSS}.mark .lg{height:58px}
+.mark{display:flex;align-items:center;gap:12px;font-size:22px}${LOGO_CSS}${POP_CSS}${FACE_CSS}${SUB_CSS}.mark .lg{height:58px}
 .talk{margin-top:8px}.talk summary{cursor:pointer;font-weight:600;color:var(--gold-ink);padding:10px 0;min-height:44px}.talk>div{width:fit-content;max-width:86%;padding:9px 14px;border-radius:18px;margin:0 0 8px;background:var(--fill);overflow-wrap:anywhere;white-space:pre-wrap}.talk>.a{background:var(--brand-soft);margin-inline-start:auto}
 /* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
 #howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
@@ -370,6 +375,7 @@ async function api(path, opts = {}) {
 
 const STATUS = {
   connected:    ["ok",   "מחובר ועונה"],
+  paused:       ["bad",  "מחובר, אבל לא עונה"],
   qr:           ["wait", "הוואטסאפ לא מחובר"],
   starting:     ["wait", "מתחבר…"],
   disconnected: ["bad",  "מנותק — מתחבר מחדש"],
@@ -548,7 +554,7 @@ function renderJoin() {
 
 // ── מנהלת: כל החיבורים ──
 async function renderHome() {
-  where("אזור הניהול"); stop(); logoutBtn.hidden = false;
+  where("אזור הניהול"); stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
   // פרטי כל חיבור. בחיבור של לקוח השרת מחזיר רק מצב ומספרים, בלי תוכן שיחות.
   const load = async () => {
     const { tenants } = await api("/api/tenants");
@@ -583,13 +589,15 @@ async function renderHome() {
     const on = all.filter(live1), wait = all.filter(d => !live1(d));
     const ok = on.filter(d => d.status.status === "connected").length, paying = all.filter(pays);
     el("cur").textContent = wait.length ? "יש עסק שמחכה לאישור שלך." : ok < on.length ? "יש עסק שהוואטסאפ שלו לא מחובר." : "הכול מחובר ואני עונה לפניות.";
+    mood(wait.length || ok < on.length ? "remind" : "done");
     el("bNums").innerHTML = [[ok + " מתוך " + on.length, "מחוברים"], [on.reduce((n, d) => n + (d.status.handled || 0), 0), "הודעות נענו מאז ההפעלה"], [paying.length, "מנויים משלמים"], [paying.reduce((n, d) => n + (d.tenant.plan?.price || 0), 0).toLocaleString("he-IL") + " ₪", "הכנסה חודשית"]]
       .map(([n, l]) => "<div><b>" + n + "</b><span>" + l + "</span></div>").join("");
     const todo = [];
-    const push = (d, text, label) => todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> " + text + '</span><button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '/set">' + label + "</button></li>");
+    const push = (d, text, label) => todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> " + text + '</span><button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '/pay">' + label + "</button></li>");
     wait.forEach(d => todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> נרשם ומחכה לאישור שלך</span>" + '<button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '">לאישור</button></li>'));
     on.forEach(d => { const b = d.tenant.billing;
       if (b?.claimedAt && !b.canceled) push(d, "דיווח ששילם. צריך לבדוק ולאשר", "לתשלום");
+      if (b?.todo) push(d, "שינה אמצעי תשלום, ויש מה לטפל ב-Grow", "לטיפול");
       if (b?.canceled && ((b.canceled.refund && !b.canceled.refunded) || (b.canceled.card && !b.canceled.refunded))) push(d, "ביטל, וצריך לטפל בהחזר", "לטיפול");
       if (d.status.status !== "connected" && !b?.canceled) todo.push('<li><span><b>' + esc(d.tenant.name) + "</b> לא מחובר לוואטסאפ</span>" + '<button class="btn btn-primary" data-go="' + esc(d.tenant.id) + '">לחיבור</button></li>'); });
     el("bTodo").innerHTML = todo.length ? '<section class="card todo"><h2>מחכה לך</h2><ul>' + todo.join("") + "</ul></section>" : "";
@@ -649,12 +657,17 @@ function lookOf(t, p) {
   const src = a.indexOf("data:") === 0 ? a : a === "curety" && own ? CURETY_SRC : (AVATARS[a] || AVATARS[suggestFor(p)]).src;
   return { src: src, name: p.botName || (own ? "קיורטי" : a === "smi" ? "סמי" : "העוזרת שלך") };
 }
+// הבעת הפנים של סמי לפי מה שקורה עכשיו. ריק = סמי החיה מהלוגו.
+let MOOD = "", LOOK = null;
+function mood(k) { MOOD = k; if (LOOK) dress(LOOK); else { const f = document.querySelector(".curety .face"); if (f) f.style.backgroundImage = 'url("' + (k ? "/media/face-" + k + ".webp" : SMI_SRC) + '")'; } }
+${FACE_JS}
 function dress(look) {
   const face = document.querySelector(".curety .face");
   if (!face) return;
-  const live = look.src === SMI_SRC;
+  const live = look.src === SMI_SRC; const src = live && MOOD ? "/media/face-" + MOOD + ".webp" : look.src;
+  LOOK = look;
   face.classList.toggle("live", live);
-  face.style.backgroundImage = 'url("' + look.src + '")';
+  face.style.backgroundImage = 'url("' + src + '")';
   face.setAttribute("aria-label", look.name);
   document.querySelector(".curety .bname").textContent = look.name;
 }
@@ -702,10 +715,10 @@ function wireCopy(root) {
 
 // ── מסך חיבור ──
 async function renderConn(id) {
-  stop(); logoutBtn.hidden = false;
+  stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
   const isAdmin = me.role === "admin";
   where(isAdmin ? "אזור הניהול" : "האזור האישי");
-  const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["set", "הגדרות"]];
+  const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["pay", "מנוי ותשלומים"], ["set", "הגדרות"]];
   main.innerHTML =
     (isAdmin ? '<a class="btn btn-link back" href="#/">→ חזרה למסך הראשי</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
@@ -715,7 +728,7 @@ async function renderConn(id) {
         VIEWS.map(([k, label]) => '<button role="tab" id="v-' + k + '" aria-controls="view-' + k + '" data-view="' + k + '">' + label + "</button>").join("") +
       "</nav><div>" +
       '<div class="view" id="view-home" role="tabpanel" aria-labelledby="v-home">' +
-        '<section class="card" id="hero" aria-live="polite"></section>' +
+        '<div id="stopNote"></div><section class="card" id="hero" aria-live="polite"></section>' +
         '<details class="card section" id="howto"><summary><b>סרטון קצר: מתחילים עם סמי</b></summary>' + HOWTO + "</details>" +
         '<section class="section"><div class="stats" id="stats"></div></section>' +
         '<section class="card section" id="flagsBox"><h2>דורש את תשומת לבך</h2><div id="flags"></div></section>' +
@@ -728,6 +741,7 @@ async function renderConn(id) {
         '<section class="card" id="hubBox"><h2>HubSpot</h2><div id="hub"></div></section>' +
         '<section class="card section" id="crmBox"><h2>מערכת CRM אחרת</h2><div id="crm"></div></section>' +
       "</div>" +
+      '<div class="view" id="view-pay" role="tabpanel" aria-labelledby="v-pay"></div>' +
       '<div class="view" id="view-set" role="tabpanel" aria-labelledby="v-set">' +
         '<section class="card"><h2>הגדרות</h2><div id="sets"></div></section>' +
         '<section class="card section" id="planBox" hidden><h2>המסלול ומערכת הלידים</h2><div id="planInfo"></div></section>' +
@@ -751,12 +765,14 @@ async function renderConn(id) {
     const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
     next.focus(); next.click();
   };
+  document.getElementById("v-pay").hidden = true; // נפתחת רק כשיש מנוי של סמי
   const wanted = location.hash.split("/")[3];
   showView(VIEWS.some(([k]) => k === wanted) ? wanted : "home");
   let lastStatus = null, first = true;
   const openTalks = new Set();
   // בטלפון אי אפשר לסרוק את המסך של עצמו — לכן בטלפון נפתחים על "חיבור עם קוד".
-  let heroTab = matchMedia("(max-width: 640px)").matches ? "code" : "scan";
+  const onPhone = matchMedia("(max-width: 640px)").matches;
+  let heroTab = onPhone ? "code" : "scan", payState = "";
 
   async function refresh() {
     let d;
@@ -766,6 +782,7 @@ async function renderConn(id) {
     if (first) dress(lookOf(t, t.profile || { kind: "business" }));
     document.getElementById("nm").textContent = t.name;
     const pending = t.approved === false;
+    if (payState && s.status === "connected") s.status = "paused"; // המנוי נעצר: הוואטסאפ מחובר, וסמי לא עונה
     document.getElementById("st").innerHTML = (pending ? '<span class="pill wait"><i aria-hidden="true"></i>ממתין לאישור</span>' : pill(s.status)) + (s.me ? ' <span class="muted" style="margin-inline-start:10px">' + esc(phone(s.me)) + "</span>" : "");
     // במצב סריקה לא מציירים מחדש (כדי לא למחוק מה שמקלידים) — רק מחליפים את תמונת ה-QR.
     const img = document.querySelector("#hero img.qr");
@@ -818,27 +835,64 @@ async function renderConn(id) {
   }
 
   async function renderSubscription(t) {
-    const el = document.getElementById("planInfo");
-    document.querySelector("#planBox h2").textContent = "המנוי שלך";
+    const el = document.getElementById("planInfo"), url = "/api/billing/" + encodeURIComponent(id);
+    document.querySelector("#planBox h2").textContent = isAdmin ? "המנוי של הלקוח" : "המנוי שלך";
     if (t.approved === false) { el.innerHTML = '<p class="muted" style="margin:0">תקופת הניסיון מתחילה אחרי אישור החשבון.</p>'; return; }
-    let r; try { r = await api("/api/billing/" + encodeURIComponent(id)); } catch (e) { el.textContent = e.message; return; }
+    let r; try { r = await api(url); } catch (e) { el.textContent = e.message; return; }
     const b = r.billing;
-    if (!b) { el.textContent = ""; return; }
-    if (!b.open) document.getElementById("view-home").prepend(document.getElementById("planBox")); // הבוט עצר: התשלום ראשון. אחרת החיבור ראשון
-    const date = new Date(b.until).toLocaleDateString("he-IL");
+    if (!b) { el.textContent = ""; document.getElementById("v-pay").hidden = true; return; }
+    const day = (n) => new Date(n).toLocaleDateString("he-IL"), nis = (n) => (Number.isInteger(n) ? n : n.toFixed(2)) + "\u00a0₪";
+    const date = day(b.until), NAME = { card: "כרטיס אשראי", bit: "ביט", paypal: "PayPal" };
     const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם לגבול השימוש והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
+    // הבוט עצר: אומרים את זה גם במסך הראשון, ופותחים ישר את התשלומים
+    const wasOpen = !payState; payState = b.open ? "" : b.state;
+    if (wasOpen !== !payState) setTimeout(refresh);
+    document.getElementById("stopNote").innerHTML = b.open ? "" : '<div class="card tip" style="margin-bottom:16px"><img src="/media/face-remind.webp" alt="" width="64" height="64"><div><p><b>' + esc(text) + '.</b></p><button class="btn btn-primary" type="button" id="toPay">למנוי ולתשלום</button></div></div>';
+    if (!b.open) { mood("remind"); document.getElementById("toPay").onclick = () => showView("pay"); if (!isAdmin && wasOpen && !wanted && b.state !== "canceled") showView("pay"); }
+    else if (!wasOpen) mood("");
+    const auto = b.auto && b.state !== "canceled" && b.state !== "past_due";
+    const cardWaits = r.swap || (b.state === "active" && !b.auto && r.method === "card"); // בחרו אשראי ועוד לא שילמו שם
+    const payable = !(b.state === "active" || (b.auto && b.state === "cap")) || cardWaits;
+    const facts = [["סטטוס", b.state === "trial" ? "ניסיון חינם" : b.state === "active" ? "פעיל" : b.state === "canceled" ? "בוטל" : "לא פעיל"]];
+    if (b.state !== "canceled") {
+      facts.push(["החיוב הבא", b.state === "past_due" ? r.gross + " ₪, עכשיו" : auto ? date + ", " + r.gross + " ₪, יורד לבד מהכרטיס" : b.state === "trial" ? date + ", " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "active" ? date + ", " + r.gross + " ₪, לא יורד לבד" : r.gross + " ₪, כשתבחרו להמשיך"]);
+      facts.push(["אמצעי תשלום", r.method ? NAME[r.method] + (auto ? ", הוראת קבע חודשית" : cardWaits ? ", מחכה לתשלום הראשון" : "") : "עוד לא נבחר"]);
+    }
+    const has = { card: r.cardUrl, bit: r.bitUrl || r.bit, paypal: /paypal/i.test(r.payUrl || "") && r.payUrl };
+    const only = cardWaits ? ["card"] : ["card", "bit", "paypal"];
+    const payLink = (m) => !has[m] || !only.includes(m) ? "" : m === "bit"
+      ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="bit, תשלום">' + PAY_LOGO.bit + "</button>"
+      : '<a class="pay ' + m + '" data-via="' + m + '" href="' + esc(has[m]) + '" target="_blank" rel="noopener" aria-label="' + (m === "card" ? "אשראי, הוראת קבע חודשית" : "PayPal, תשלום") + '">' + PAY_LOGO[m] + "</a>";
+    const payBox = !payable ? "" : has.card || has.bit || r.payUrl
+      ? '<h3 class="sub-h">' + (r.swap ? "תשלום עם הכרטיס החדש" : "לתשלום: " + r.gross + " ₪ לחודש") + "</h3>" +
+        (r.swap ? "<p>פותחים הוראת קבע חדשה עם הכרטיס החדש. את הישנה אנחנו עוצרים, ועל הימים שכבר שילמתם תקבלו החזר.</p>" : cardWaits ? "<p>התשלום באשראי מתחיל היום, ועל הימים שכבר שילמתם תקבלו החזר.</p>" : '<p style="margin:0">לוחצים על דרך התשלום:</p>') +
+        '<div class="pays">' + payLink("card") + payLink("bit") + payLink("paypal") + (r.payUrl && !has.paypal && !cardWaits ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
+        (has.bit && !cardWaits ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
+        "<p>" + (cardWaits ? "" : has.card ? "באשראי זו הוראת קבע שמתחדשת כל חודש. בביט וב-PayPal משלמים כל חודש מחדש, וכותבים בהערה את שם העסק.<br>" : "בהערה לתשלום כותבים את שם העסק. ") + 'אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" +
+        (r.swap ? ' <button class="btn btn-ghost" type="button" data-method="keep">להישאר עם הכרטיס הקיים</button>' : "")
+      : '<p class="muted">לתשלום כתבו אל segevmkg@gmail.com</p>';
+    // הוספה, החלפה והסרה. מוצג רק מה שבאמת עובד כרגע.
+    const others = Object.keys(NAME).filter(m => has[m] && !(m === r.method && m !== "card"));
+    const methodBox = isAdmin || b.state === "canceled" ? "" : '<h3 class="sub-h">אמצעי תשלום</h3>' +
+      "<p>" + (auto ? "הכרטיס מחויב כל חודש דרך Grow. פרטי הכרטיס שמורים אצלם ולא אצלנו." : r.method ? "נבחר: " + NAME[r.method] + "." : "עוד לא בחרתם איך לשלם.") + "</p>" +
+      '<div class="row"><button class="btn btn-ghost" type="button" id="mChange" aria-expanded="false" aria-controls="mPick">' + (r.method ? "החלפה" : "הוספת אמצעי תשלום") + "</button>" + (r.method ? '<button class="btn btn-ghost" type="button" id="mRemove">הסרה</button>' : "") + "</div>" +
+      '<div id="mPick" hidden><p style="margin:14px 0 0">במה תרצו לשלם?</p><div class="pays">' + others.map(m => '<button type="button" class="pay ' + m + '" data-method="' + m + '" aria-label="' + NAME[m] + '">' + (m === "card" && r.method === "card" ? "<span>כרטיס אחר</span>" : PAY_LOGO[m]) + "</button>").join("") + "</div>" +
+        '<p class="muted" style="margin:0;font-size:15px">' + (auto ? "במעבר לביט או ל-PayPal הכרטיס מוסר, והמנוי נשאר פעיל עד " + date + ". " : "") + "רק באשראי החיוב יורד לבד כל חודש. בביט וב-PayPal תקבלו תזכורת ותשלמו בעצמכם.</p></div>" +
+      '<div id="mAsk" class="cancelbox" hidden><p><b>להסיר את אמצעי התשלום?</b> ' + (auto ? "לא תחויבו יותר, וסמי ימשיך לענות עד " + date + "." : "הימים ששילמתם עליהם נשארים.") + '</p><div class="row"><button class="btn btn-danger" type="button" data-method="">כן, להסיר</button><button class="btn btn-ghost" type="button" id="mNo">להשאיר</button></div></div>';
+    const VIA = (x) => x.via ? NAME[x.via] : "";
+    const line = (x) => ({ paid: ["תשלום" + (x.via ? ", " + VIA(x) : ""), x.amount], renew: ["חיוב חודשי, כרטיס אשראי", x.amount], failed: ["חיוב באשראי שלא עבר", 0], cancel: ["ביטול המנוי", 0], refund: ["החזר", -x.amount], method: [x.via ? "אמצעי תשלום חדש: " + VIA(x) : "אמצעי התשלום הוסר", 0] }[x.type] || [x.type, 0]);
+    const inv = (x) => (x.invoice ? /^https:/.test(x.invoice) ? '<a href="' + esc(x.invoice) + '" target="_blank" rel="noopener">לחשבונית</a>' : "חשבונית " + esc(x.invoice) : "") + (isAdmin && ["paid", "renew", "refund"].includes(x.type) ? ' <button class="btn btn-link" type="button" data-inv="' + x.id + '">' + (x.invoice ? "שינוי" : "צירוף חשבונית") + "</button>" : "");
+    const hist = '<h3 class="sub-h">היסטוריית חיובים וחשבוניות</h3>' + (r.history.length ? '<ul class="hist">' + r.history.map(x => { const [l, n] = line(x), i = inv(x); return "<li><time>" + day(x.at) + "</time><span>" + l + "</span><b>" + (n ? '<bdi dir="ltr">' + (n < 0 ? "-" : "") + nis(Math.abs(n)) + "</bdi>" : "") + "</b>" + (i ? '<span class="inv">' + i + "</span>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="muted" style="margin:0">עוד לא היו חיובים.</p>') +
+      (isAdmin || !r.history.some(x => x.type === "paid" || x.type === "renew") ? "" : '<p class="muted" style="margin:10px 0 0;font-size:15px">חסרה חשבונית? כתבו אל <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>');
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
       (isAdmin ? '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" : b.open && b.used >= b.limit * 0.8 ? '<p style="margin:0 0 10px">מתקרבים לגבול השימוש. נשארו ' + (b.limit - b.used).toLocaleString("he-IL") + " תשובות.</p>" : "") +
-      (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + " ₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
-      (b.state === "active" || (b.auto && b.state === "cap") ? "" : r.cardUrl || r.payUrl || r.bit || r.bitUrl ? '<p style="margin:0;flex-basis:100%"><b>לתשלום: ' + r.gross + ' ₪ לחודש</b><br>לוחצים על דרך התשלום:</p><div class="pays" style="flex-basis:100%">' +
-        (r.cardUrl ? '<a class="pay card" data-via="card" href="' + esc(r.cardUrl) + '" target="_blank" rel="noopener" aria-label="אשראי, הוראת קבע חודשית">' + PAY_LOGO.card + "</a>" : "") +
-        (r.bitUrl || r.bit ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="bit, תשלום">' + PAY_LOGO.bit + "</button>" : "") +
-        (r.payUrl ? /paypal/i.test(r.payUrl) ? '<a class="pay paypal" data-via="paypal" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener" aria-label="PayPal, תשלום">' + PAY_LOGO.paypal + "</a>" : '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
-        (r.bitUrl || r.bit ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
-        '<p style="margin:0;flex-basis:100%">' + (r.cardUrl ? "באשראי זו הוראת קבע שמתחדשת כל חודש. בביט וב-PayPal משלמים כל חודש מחדש, וכותבים בהערה את שם העסק.<br>" : "בהערה לתשלום כותבים את שם העסק. ") + 'אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p><button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>" : '<p class="muted" style="margin:0">לתשלום כתבו אל segevmkg@gmail.com</p>') +
-      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + " ₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : "לא שילמתם, אז אין חיוב.") + (b.auto ? " הוראת הקבע באשראי תיעצר." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
-      (!isAdmin ? "" : b.auto && b.state !== "past_due" && b.state !== "canceled" ? '<div style="margin-top:10px"><button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button></div>' :
-        '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px"><button class="btn btn-gold" type="button" data-paid="card">שילמה באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="">שילמה בביט או ב-PayPal: 30 יום</button></div>');
+      '<dl class="facts">' + facts.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" +
+      (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + "\u00a0₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
+      (r.todo ? isAdmin ? '<div class="cancelbox"><h3>לטיפול שלך</h3><p>' + esc(r.todo.text) + '.</p><button class="btn btn-gold" type="button" id="todoBtn">טופל</button></div>' : "<p>" + (r.todo.stop === "all" ? "אנחנו עוצרים את הוראת הקבע. " : "") + (r.todo.refund ? "החזר בטיפול: <b>" + nis(r.todo.refund) + "</b>." : "") + "</p>" : "") +
+      payBox + methodBox + hist +
+      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + "\u00a0₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : b.paid ? "אין ימים מלאים להחזר, ולא יהיו חיובים נוספים." : "לא שילמתם, אז אין חיוב.") + (b.auto ? " הוראת הקבע באשראי תיעצר." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> הבוט יפסיק לענות ללקוחות מיד.</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
+      (!isAdmin ? "" : '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">' + (auto ? (r.swap ? '<button class="btn btn-gold" type="button" data-paid="card">הכרטיס החדש חויב</button>' : "") + '<button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button>' :
+        '<button class="btn btn-gold" type="button" data-paid="card">שילמו באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="bit">שילמו בביט: 30 יום</button><button class="btn btn-gold" type="button" data-paid="paypal">שילמו ב-PayPal: 30 יום</button>') + "</div>");
     const cb = document.getElementById("cancelBtn");
     if (cb) {
       const ask = document.getElementById("cancelAsk"), yes = document.getElementById("cancelYes");
@@ -847,17 +901,23 @@ async function renderConn(id) {
       document.getElementById("cancelNo").onclick = () => flip(false);
       yes.onclick = async () => {
         yes.disabled = true;
-        try { await api("/api/billing/" + encodeURIComponent(id) + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
+        try { await api(url + "/cancel", { method: "POST", body: {} }); say("המנוי בוטל"); renderSubscription(t); }
         catch (e) { say(e.message); yes.disabled = false; }
       };
     }
-    const rb = document.getElementById("refBtn");
-    if (rb) rb.onclick = async () => {
-      if (!confirm(b.card ? "לאשר שהוראת הקבע נעצרה ב-Grow" + (b.refund ? " ושהכסף הוחזר" : "") + "?" : "לאשר שהכסף הוחזר ללקוח?")) return;
-      rb.disabled = true;
-      try { const x = await api("/api/tenants/" + encodeURIComponent(id) + "/refunded", { method: "POST", body: {} }); say("סומן שטופל"); renderSubscription(x.tenant); }
-      catch (e) { say(e.message); rb.disabled = false; }
-    };
+    const mc = document.getElementById("mChange"), mr = document.getElementById("mRemove");
+    if (mc) {
+      const pick = document.getElementById("mPick"), ask = document.getElementById("mAsk");
+      mc.onclick = () => { pick.hidden = !pick.hidden; ask.hidden = true; mc.setAttribute("aria-expanded", !pick.hidden); };
+      if (mr) mr.onclick = () => { ask.hidden = false; pick.hidden = true; mc.setAttribute("aria-expanded", false); document.getElementById("mNo").focus(); };
+      document.getElementById("mNo").onclick = () => { ask.hidden = true; (mr || mc).focus(); };
+    }
+    el.querySelectorAll("[data-method]").forEach(x => x.onclick = async () => {
+      const m = x.dataset.method;
+      x.disabled = true;
+      try { await api(url + "/method", { method: "POST", body: { method: m } }); say(m === "" ? "אמצעי התשלום הוסר" : m === "keep" ? "נשארים עם הכרטיס הקיים" : m === "card" ? "עכשיו משלמים עם הכרטיס" : "נשמר: " + NAME[m]); await renderSubscription(t); const f = document.getElementById("mChange"); if (f) f.focus(); }
+      catch (e) { say(e.message); x.disabled = false; }
+    });
     const bb = document.getElementById("bitBtn");
     if (bb) bb.onclick = () => { const x = document.getElementById("bitBox"); x.hidden = !x.hidden; bb.setAttribute("aria-expanded", !x.hidden); };
     let via = "";
@@ -865,25 +925,33 @@ async function renderConn(id) {
     const cl = document.getElementById("claimBtn");
     if (cl) cl.onclick = async () => {
       cl.disabled = true;
-      try { await api("/api/billing/" + encodeURIComponent(id) + "/claim", { method: "POST", body: { via } }); cl.textContent = "דיווחתם ששילמתם ✓"; say("קיבלנו. הבוט יופעל אחרי בדיקת התשלום."); }
+      try { await api(url + "/claim", { method: "POST", body: { via } }); cl.textContent = "דיווחתם ששילמתם ✓"; say(b.open ? "קיבלנו. נבדוק את התשלום ונעדכן כאן." : "קיבלנו. הבוט יופעל אחרי בדיקת התשלום."); }
       catch (e) { say(e.message); cl.disabled = false; }
     };
-    const admin = (btn, ask, path, body, done) => { btn.onclick = async () => {
+    const admin = (btn, ask, path, body, done) => { if (btn) btn.onclick = async () => {
       if (!confirm(ask)) return;
       btn.disabled = true;
       try { const x = await api("/api/tenants/" + encodeURIComponent(id) + path, { method: "POST", body }); say(done); renderSubscription(x.tenant); }
       catch (e) { say(e.message); btn.disabled = false; }
     }; };
+    const byId = (x) => document.getElementById(x);
     el.querySelectorAll("[data-paid]").forEach(x => admin(x, "לאשר שהתשלום נכנס?", "/paid", { via: x.dataset.paid }, "המנוי הופעל"));
-    const fb = document.getElementById("failBtn");
-    if (fb) admin(fb, "החיוב לא עבר? הבוט יפסיק לענות עד שהלקוח ישלם.", "/card-failed", {}, "סומן שהחיוב נכשל");
+    admin(byId("refBtn"), b.card ? "לאשר שהוראת הקבע נעצרה ב-Grow" + (b.refund ? " ושהכסף הוחזר" : "") + "?" : "לאשר שהכסף הוחזר ללקוח?", "/refunded", {}, "סומן שטופל");
+    admin(byId("todoBtn"), "לאשר שזה טופל?", "/todo-done", {}, "סומן שטופל");
+    admin(byId("failBtn"), "החיוב לא עבר? הבוט יפסיק לענות עד שהלקוח ישלם.", "/card-failed", {}, "סומן שהחיוב נכשל");
+    el.querySelectorAll("[data-inv]").forEach(x => x.onclick = async () => {
+      const v = prompt("מדביקים קישור לחשבונית, או מספר חשבונית:");
+      if (v === null) return;
+      try { const y = await api("/api/tenants/" + encodeURIComponent(id) + "/invoice", { method: "POST", body: { row: x.dataset.inv, invoice: v } }); say("החשבונית נשמרה"); renderSubscription(y.tenant); }
+      catch (e) { say(e.message); }
+    });
   }
 
   function renderPlan(t, leads) {
     const box = document.getElementById("planBox");
     if (!t.plan) { box.hidden = true; return; }
     box.hidden = false;
-    if (t.plan.id === "bot") { document.getElementById("howto").before(box); return renderSubscription(t); }
+    if (t.plan.id === "bot") { document.getElementById("view-pay").append(box); document.getElementById("v-pay").hidden = false; return renderSubscription(t); }
     const tg = t.target || {};
     let h = '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b> · עד " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" + (t.plan.trial ? ' · <span class="pill ok"><i aria-hidden="true"></i>תקופת ניסיון, ללא תשלום</span>' : "") + "</p>" +
       (tg.sectors?.length ? '<p style="margin:0 0 12px">לידים מתחומים: ' + esc(tg.sectors.join(", ")) + (tg.regions ? " · אזור: " + esc(tg.regions) : "") + "</p>" : "");
@@ -910,6 +978,7 @@ async function renderConn(id) {
   function renderPending(t) {
     const hero = document.getElementById("hero");
     const c = t.contact || {};
+    mood(isAdmin ? "remind" : "listen");
     document.getElementById("cur").textContent = isAdmin ? "העסק הזה מחכה לאישור שלך." : "עוד לא אישרו את החשבון. בינתיים אפשר ללמד אותי על העסק.";
     hero.innerHTML = isAdmin
       ? "<h2>עסק חדש ממתין לאישור שלך</h2>" +
@@ -926,7 +995,7 @@ async function renderConn(id) {
     document.getElementById("approve").onclick = async (e) => {
       e.target.disabled = true;
       try { await api("/api/tenants/" + encodeURIComponent(id) + "/approve", { method: "POST", body: {} }); await renderConn(id); say("החשבון אושר");
-        main.querySelector(".conn-head").insertAdjacentHTML("afterend", '<div class="card" id="okd" style="margin:16px 0"><b>החשבון אושר ✓</b><p class="muted" style="margin:4px 0 0">עכשיו העסק נכנס לאזור שלו עם מספר הטלפון ומחבר את הוואטסאפ.</p></div>'); }
+        main.querySelector(".conn-head").insertAdjacentHTML("afterend", '<div class="card donebox" id="okd" style="margin:16px 0"><img src="/media/pose-done.webp" alt="" width="360" height="520"><div><b>החשבון אושר ✓</b><p class="muted" style="margin:4px 0 0">עכשיו העסק נכנס לאזור שלו עם מספר הטלפון ומחבר את הוואטסאפ.</p></div></div>'); }
       catch (er) { document.getElementById("aperr").textContent = er.message; e.target.disabled = false; }
     };
     document.getElementById("reject").onclick = async () => {
@@ -938,7 +1007,8 @@ async function renderConn(id) {
 
   function renderHero(s) {
     const hero = document.getElementById("hero");
-    document.getElementById("cur").textContent = s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
+    mood(payState ? "remind" : s.status === "connected" ? "" : s.status === "qr" ? "remind" : "focus");
+    document.getElementById("cur").textContent = s.status === "paused" ? "הוואטסאפ מחובר, אבל אני לא עונה עד שהמנוי יחודש." : s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       const film = document.getElementById("howto"); // עוד לא מחובר: סרטון ההדרכה פתוח מראש
       if (!film.dataset.seen) { film.dataset.seen = "1"; film.open = true; film.querySelector("b").textContent = "איך מחברים? סרטון קצר"; }
@@ -947,12 +1017,13 @@ async function renderConn(id) {
         '<p style="margin:0 0 12px">החשבון מאושר. סמי יתחיל לענות רק אחרי שמחברים את המספר של העסק. עושים את זה פעם אחת, עם הטלפון של העסק ביד.</p>' +
         '<p class="hint" style="margin:0 0 14px"><b>לפני שמחברים:</b> החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.</p>' +
         '<div class="tabs" role="tablist" aria-label="דרך החיבור">' +
-          '<button role="tab" id="t-code" aria-controls="p-code">בטלפון בלבד — עם קוד</button>' +
-          '<button role="tab" id="t-scan" aria-controls="p-scan">ממחשב — סריקת QR</button>' +
+          '<button role="tab" id="t-scan" aria-controls="p-scan">סריקה ממחשב (מומלץ)</button>' +
+          '<button role="tab" id="t-code" aria-controls="p-code">קוד, כשיש רק טלפון</button>' +
         "</div>" +
         '<div id="p-code" role="tabpanel" aria-labelledby="t-code">' +
+          '<div class="tip"><img src="/media/face-answer.webp" alt="" width="64" height="64"><div><p><b>יש לידכם מחשב, טאבלט או עוד טלפון?</b> סריקה קלה יותר, ולא צריך להקליד קוד.</p><button class="btn btn-ghost" type="button" id="toScan">לחיבור בסריקה</button></div></div>' +
           '<ol class="steps">' +
-          "<li><span>כתבו כאן את מספר הוואטסאפ שרוצים לחבר, ולחצו <b>קבלת קוד</b>.</span></li>" +
+          "<li><span>כתבו כאן את מספר הוואטסאפ שרוצים לחבר, ולחצו <b>קבלת קוד</b>. ממשיכים בטלפון של אותו מספר.</span></li>" +
           "<li><span>בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
           "<li><span>למטה במסך הסריקה: <b>״קישור באמצעות מספר טלפון במקום זאת״</b> — והקלידו את הקוד.</span></li></ol>" +
           '<form id="pf" class="row" style="margin-top:12px" novalidate><label class="sr" for="pph">מספר הוואטסאפ לחיבור</label>' +
@@ -963,8 +1034,8 @@ async function renderConn(id) {
         '<div id="p-scan" role="tabpanel" aria-labelledby="t-scan"><div class="hero">' +
           '<img class="qr" src="' + s.qrDataUrl + '" alt="קוד QR לחיבור וואטסאפ — סרקו אותו מהטלפון">' +
           '<div><ol class="steps">' +
-          "<li><span>פתחו את הדף הזה במחשב או בטאבלט.</span></li>" +
-          "<li><span>בטלפון, בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
+          "<li><span>פתחו את הדף הזה במחשב, בטאבלט או בטלפון אחר: <b><bdi>" + esc(location.host) + "/login</bdi></b>. נכנסים שם עם אותו מספר טלפון.</span></li>" +
+          "<li><span>בטלפון של העסק, בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
           "<li><span>כוונו את הטלפון לקוד שעל המסך. זהו — הסוכן מתחיל לענות.</span></li></ol>" +
           '<p class="muted" style="font-size:14px;margin:8px 0 0">הקוד מתחדש לבד כל כמה שניות.</p></div></div></div>';
       const tabs = { code: ["t-code", "p-code"], scan: ["t-scan", "p-scan"] };
@@ -978,7 +1049,7 @@ async function renderConn(id) {
         }
       };
       document.getElementById("t-code").onclick = () => show("code");
-      document.getElementById("t-scan").onclick = () => show("scan");
+      document.getElementById("t-scan").onclick = document.getElementById("toScan").onclick = () => show("scan");
       hero.querySelector(".tabs").onkeydown = (e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const k = heroTab === "code" ? "scan" : "code"; show(k); document.getElementById(tabs[k][0]).focus(); }
       };
@@ -990,10 +1061,12 @@ async function renderConn(id) {
         btn.disabled = true; err.textContent = "";
         try {
           const r = await api("/api/tenants/" + encodeURIComponent(id) + "/pair", { method: "POST", body: { phone: document.getElementById("pph").value } });
-          const pc = document.getElementById("pcode"); pc.dataset.code = r.code; pc.innerHTML = codeBox(r.code); document.getElementById("perr").textContent = ""; say("הקוד מוכן: " + r.code.split("").join(" "));
+          const pc = document.getElementById("pcode"); pc.dataset.code = r.code; pc.innerHTML = codeBox(r.code, document.getElementById("pph").value); document.getElementById("perr").textContent = ""; say("הקוד מוכן: " + r.code.split("").join(" "));
         } catch (er) { err.textContent = er.message; }
         finally { btn.disabled = false; }
       };
+    } else if (s.status === "paused") {
+      hero.innerHTML = '<h2 style="margin:0 0 4px">הוואטסאפ מחובר, וסמי מחכה</h2><p class="muted" style="margin:0">המספר ' + esc(phone(s.me)) + " נשאר מחובר. סמי תחזור לענות כשהמנוי יחודש, ולא צריך לחבר מחדש.</p>";
     } else if (s.status === "connected") {
       hero.innerHTML = '<div class="center"><div class="big-ok" aria-hidden="true">✓</div><h2 style="margin:16px 0 4px">מחובר ועונה</h2>' +
         '<p class="muted" style="margin:0">הסוכן עונה עכשיו לפניות שמגיעות ל-' + esc(phone(s.me)) + ".</p></div>";
@@ -1168,13 +1241,13 @@ async function renderConn(id) {
   function showCode(s) {
     const box = document.getElementById("pcode"), err = document.getElementById("perr");
     if (!box || document.querySelector("#pf button")?.disabled) return;
-    if ((box.dataset.code || "") !== (s.pairingCode || "")) { box.dataset.code = s.pairingCode || ""; box.innerHTML = s.pairingCode ? codeBox(s.pairingCode) : ""; }
+    if ((box.dataset.code || "") !== (s.pairingCode || "")) { box.dataset.code = s.pairingCode || ""; box.innerHTML = s.pairingCode ? codeBox(s.pairingCode, s.pairTo) : ""; }
     if (err && s.pairNote) err.textContent = s.pairNote;
   }
-  function codeBox(code) {
+  function codeBox(code, num) {
     return '<div class="secret center" style="margin-top:14px"><div>הקוד להקלדה בוואטסאפ</div>' +
       '<code class="codebig" style="direction:ltr">' + esc(code) + "</code>" +
-      '<div class="muted" style="font-size:14px">מקלידים משמאל לימין, בדיוק כמו כאן. הקוד מתאים לניסיון אחד ולכמה דקות. לניסיון נוסף לוחצים שוב "קבלת קוד".</div></div>';
+      '' + (num ? '<p style="margin:0 0 8px"><b>מקלידים רק בוואטסאפ של <bdi>' + esc(phone(String(num).replace(/\\D/g, "").replace(/^0/, "972"))) + "</bdi></b>. בוואטסאפ של מספר אחר החיבור ייכשל.</p>" : "") + '<div class="muted" style="font-size:14px">מקלידים משמאל לימין, בדיוק כמו כאן. הקוד מתאים לניסיון אחד ולכמה דקות. לניסיון נוסף לוחצים שוב "קבלת קוד".</div></div>';
   }
 
   function renderSettings(t, ai, isPrivate) {

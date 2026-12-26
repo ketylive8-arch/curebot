@@ -3,20 +3,21 @@
 //  קטי (מנהלת) רואה ומנהלת את כל החיבורים; כל משתמש/ת נכנס/ת בקישור + קוד
 //  ורואה רק את החיבור שלו/ה. כל חיבור = מספר וואטסאפ אחד בסריקת QR.
 // ============================================================
+import "./logsafe.js"; // חייב להיות ראשון: מנקה את היומנים ממפתחות וממספרים
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText } from "./billing.js";
-import { landing, privacy } from "./landing.js";
+import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
+import { landing, privacy, SITE_URL } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
-import { diagnoseClaude } from "./claude.js";
+import { diagnoseClaude, onCost } from "./claude.js";
 import { sanitizeProfile } from "./business.js";
 import { mayIssue, issue, revoke, redeem } from "./codes.js";
 import { generateDraft } from "./generate.js";
@@ -50,14 +51,6 @@ function scheduleCatchup() {
 // יציבות: שגיאה בודדת של Baileys/הצפנה לא מפילה את כל השרת.
 process.on("uncaughtException", (e) => console.error("[server] uncaughtException:", e?.message || e));
 process.on("unhandledRejection", (e) => console.error("[server] unhandledRejection:", e?.message || e));
-
-// השתקת רעש ענק של libsignal שמעמיס על מכונה של 512MB.
-const _log = console.log.bind(console);
-console.log = (...a) => {
-  const f = typeof a[0] === "string" ? a[0] : "";
-  if (/^(Closing session|Opening session|SessionEntry|\s*(baseKey|remoteIdentityKey|ephemeralKeyPair|rootKey|chainKey|_chains|currentRatchet|indexInfo|pendingPreKey|registrationId|previousCounter)\b)/.test(f) || /<Buffer /.test(f)) return;
-  _log(...a);
-};
 
 const PORT = process.env.PORT || 3000;
 // כל חיבור צורך זיכרון, לכן התקרה נגזרת מזיכרון השרת: 512MB ≈ עד 6, ‏2GB ≈ עד 60. שדרוג השרת מעלה אותה לבד.
@@ -130,6 +123,13 @@ app.get(["/join", "/sami"], (req, res) => sendPage(req, res, "", "join"));
 const sendHtml = (res, html) => { res.set("Cache-Control", "no-store"); res.type("html").send(html); };
 app.use("/media", express.static(new URL("./media", import.meta.url).pathname, { maxAge: "1d", index: false })); // סמי: התמונה והסרטון
 app.get("/start", (_req, res) => sendHtml(res, landing({ nonce: res.locals.nonce })));
+app.get("/en", (_req, res) => sendHtml(res, landing({ nonce: res.locals.nonce, lang: "en" })));
+// למנועי חיפוש: רק הדפים הציבוריים.
+app.get("/robots.txt", (_req, res) => res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /u/\nDisallow: /tasks\nDisallow: /login\nSitemap: ${SITE_URL}/sitemap.xml\n`));
+app.get("/sitemap.xml", (_req, res) => {
+  const alt = `<xhtml:link rel="alternate" hreflang="he" href="${SITE_URL}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_URL}/en"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}/en"/>`;
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>${SITE_URL}/</loc>${alt}</url><url><loc>${SITE_URL}/en</loc>${alt}</url><url><loc>${SITE_URL}/privacy</loc></url></urlset>`);
+});
 app.get("/privacy", (_req, res) => sendHtml(res, privacy({ nonce: res.locals.nonce })));
 
 app.get("/u/:id", (req, res) => {
@@ -307,9 +307,27 @@ async function sendTrialReminders() {
 }
 setInterval(() => sendTrialReminders().catch(e => console.error("[billing]", e.message)), 30 * 60 * 1000).unref();
 
+// הודעה ללקוח ב-80% מגבול השימוש וכשהוא נגמר, כדי שהעצירה לא תפתיע. בשעות היום בלבד.
+async function sendUsageNotices() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(Date.now()));
+  if (hour < 8 || hour >= 21) return;
+  for (const { t, level, s } of usageDue()) {
+    const from = systemSession(t.ownerNumber);
+    if (!from) return console.error("[billing] אין מספר מחובר להודעת שימוש");
+    try {
+      await from.send(`${t.ownerNumber}@s.whatsapp.net`, { text: usageText(t, level, s) });
+      markWarned(t.id, level);
+      if (level === 100) tellKety(`${t.name} הגיע לגבול השימוש וסמי הפסיק לענות אצלו. הלקוח קיבל הודעה.`);
+    } catch (e) { console.error(`[billing] הודעת שימוש ל-${t.id} נכשלה:`, e.message); }
+  }
+}
+setInterval(() => sendUsageNotices().catch(e => console.error("[billing]", e.message)), 10 * 60 * 1000).unref();
+// כל הלקוחות יחד: כשהעלות המשוערת של היום עוברת את הסף, קטי מקבלת הודעה אחת. שום דבר לא נעצר לבד.
+onCost.alert = (usd, n) => tellKety(`שימי לב: היום סמי עבר ${usd.toFixed(2)} דולר על תשובות (${n} פניות לבינה המלאכותית, הערכה). כדאי לבדוק את היתרה ב-Claude ומי הלקוח שמשתמש הרבה.`);
+
 // קטי מסמנת שהתשלום של העסק נכנס.
 app.post("/api/tenants/:id/paid", requireAdmin, (req, res) => {
-  const tenant = markPaid(req.params.id, req.body?.via === "card" ? "card" : "");
+  const tenant = markPaid(req.params.id, ["card", "bit", "paypal"].includes(req.body?.via) ? req.body.via : "");
   if (!tenant) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   res.json({ tenant });
 });
@@ -322,12 +340,22 @@ function cardRound() {
   const at = (t) => `${process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || ""}/#/c/${t.id}`;
   for (const t of renewCards()) tellKety(`חודש חדש התחיל ל-${t.name}. לבדוק ב-Grow שהחיוב של ${PRICE_ILS} ₪ עבר. אם לא עבר, ללחוץ "החיוב נכשל":\n${at(t)}`);
   for (const t of cardsToStop()) tellKety(`${t.name} ביטל, והטיפול עוד לא סומן. לעצור את הוראת הקבע ב-Grow${t.billing.canceled.refund ? ` ולהחזיר ${t.billing.canceled.refund.toFixed(2)} ₪` : ""}, ואז ללחוץ "טופל":\n${at(t)}`);
+  for (const t of todosDue()) tellKety(`${t.name}: ${todoText(t.billing.todo)}. בסיום ללחוץ "טופל":\n${at(t)}`);
 }
 setInterval(cardRound, 30 * 60 * 1000).unref();
+const todoText = (d) => [d.stop === "all" ? "לעצור את הוראת הקבע ב-Grow" : d.stop === "old" ? "לוודא שנשארה ב-Grow רק הוראת קבע אחת, החדשה" : "", d.refund ? `להחזיר ${d.refund.toFixed(2)} ₪` : ""].filter(Boolean).join(", ו");
 // קטי מסמנת שההחזר הועבר, והלקוח רואה את זה באזור שלו.
 app.post("/api/tenants/:id/refunded", requireAdmin, (req, res) => {
   const c = getTenant(req.params.id)?.billing?.canceled;
   if (!(c?.refund || c?.card) || !markRefunded(req.params.id)) return res.status(400).json({ error: "אין כאן החזר לסימון" });
+  res.json({ tenant: publicTenant(getTenant(req.params.id)) });
+});
+app.post("/api/tenants/:id/todo-done", requireAdmin, (req, res) => {
+  if (!todoDone(req.params.id)) return res.status(400).json({ error: "אין כאן מה לסמן" });
+  res.json({ tenant: publicTenant(getTenant(req.params.id)) });
+});
+app.post("/api/tenants/:id/invoice", requireAdmin, (req, res) => {
+  if (!setInvoice(req.params.id, req.body?.row, req.body?.invoice)) return res.status(400).json({ error: "מדביקים קישור שמתחיל ב-https, או מספר חשבונית" });
   res.json({ tenant: publicTenant(getTenant(req.params.id)) });
 });
 app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
@@ -340,7 +368,16 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
   const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, cardUrl: CARD_URL, gross: PRICE_ILS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt });
+  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, cardUrl: CARD_URL, gross: PRICE_ILS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt,
+    method: t?.billing?.via === "card" ? "card" : t?.billing?.method || "", swap: !!t?.billing?.swap, history: [...(t?.billing?.history || [])].reverse(), todo: t?.billing?.todo ? { stop: t.billing.todo.stop, refund: t.billing.todo.refund, ...(req.who.role === "admin" && { text: todoText(t.billing.todo) }) } : null });
+});
+// הלקוח מוסיף, מחליף או מסיר אמצעי תשלום. הסרה לא נוגעת בימים ששולמו.
+app.post("/api/billing/:id/method", requireTenantAccess, (req, res) => {
+  const r = setMethod(req.params.id, String(req.body?.method ?? ""));
+  if (!r) return res.status(400).json({ error: "אי אפשר לשנות אמצעי תשלום במנוי הזה" });
+  const t = getTenant(req.params.id);
+  if (r.stop) tellKety(`${t.name} (${t.ownerNumber}) הסיר את כרטיס האשראי. המנוי נשאר עד סוף החודש ששולם.\nלעצור את הוראת הקבע ב-Grow, אחרת הוא ימשיך להיות מחויב. בסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}`);
+  res.json({ ok: true });
 });
 app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
   const r = cancelBilling(req.params.id);
@@ -369,7 +406,7 @@ app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
   // פרטיות: על חיבור של מישהו אחר, המנהלת מקבלת רק סטטוס ומונים — בלי תוכן הודעות ובלי מספרי פונים.
   const isPrivateForViewer = req.who.role === "admin" && !t.adminOwned;
   const status = isPrivateForViewer
-    ? { status: full.status, me: full.me || null, lastEvent: full.lastEvent, qrDataUrl: full.qrDataUrl, pairingCode: full.pairingCode, pairNote: full.pairNote, handled: full.handled || 0, activeChats: full.activeChats || 0 }
+    ? { status: full.status, me: full.me || null, lastEvent: full.lastEvent, qrDataUrl: full.qrDataUrl, pairingCode: full.pairingCode, pairNote: full.pairNote, pairTo: full.pairTo, handled: full.handled || 0, activeChats: full.activeChats || 0 }
     : full;
   const leads = (!isPrivateForViewer && t.b2b && !t.b2b.error) ? { url: B2B_URL, email: t.b2b.email, password: t.b2b.password } : null;
   res.json({ tenant: publicTenant(t), status, private: isPrivateForViewer, ai: aiState(), leads });
@@ -414,6 +451,7 @@ app.post("/api/tenants/:id/resume", requireTenantAccess, (req, res) => {
 app.post("/api/tenants/:id/generate", requireTenantAccess, requireApproved, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
+  if (t.billing && req.who.role !== "admin" && (blockReason(t) || !mayTry(t.id))) return res.status(403).json({ error: blockReason(t) || "יצרתם הרבה טיוטות היום. אפשר להמשיך מחר." });
   const p = sanitizeProfile(req.body?.profile || {}, t.profile);
   if (!(p.about || "").trim() && !(p.businessType || "").trim()) {
     return res.status(400).json({ error: "קודם כתבי במשפט-שניים מה העסק עושה (או את סוג העסק)" });
@@ -424,12 +462,22 @@ app.post("/api/tenants/:id/generate", requireTenantAccess, requireApproved, asyn
 // "בדיקת תשובה": מקלידים הודעה כמו לקוח/ה ורואים מה הבוט יענה — בלי לשלוח בוואטסאפ.
 // אפשר לבדוק גם טיוטה של פרופיל לפני שמירה. כל בדיקה מתחילה שיחה חדשה ולא נשמרת.
 const previewChats = new Map();
+// בדיקות וטיוטות עולות כסף ולא נספרות בגבול השימוש, ולכן יש להן מכסה יומית לכל לקוח.
+const TRY_PER_DAY = Number(process.env.TRY_PER_DAY || 40), tries = new Map();
+function mayTry(id, day = new Date().toDateString()) {
+  const r = tries.get(id)?.day === day ? tries.get(id) : { day, n: 0 };
+  tries.set(id, r);
+  return ++r.n <= TRY_PER_DAY;
+}
 app.post("/api/tenants/:id/preview", requireTenantAccess, requireApproved, async (req, res) => {
   const t = getTenant(req.params.id);
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   const text = String(req.body?.text || "").trim().slice(0, 1000);
   if (!text) return res.status(400).json({ error: "כתבי הודעה לבדיקה" });
   const profile = req.body?.profile ? sanitizeProfile(req.body.profile, t.profile) : t.profile;
+  const why = blockReason(t);
+  if (why && req.who.role !== "admin") return res.status(403).json({ error: `${why}, ולכן אי אפשר לבדוק תשובות כרגע.` });
+  if (t.billing && req.who.role !== "admin" && !mayTry(t.id)) return res.status(429).json({ error: "בדקתם הרבה תשובות היום. אפשר להמשיך מחר." });
   const key = `${t.id}:${req.who.role}`;
   if (req.body?.reset || !previewChats.has(key)) {
     const holder = { p: profile };
@@ -492,7 +540,7 @@ app.post("/api/tenants/:id/reset-code", requireAdmin, (req, res) => {
 app.delete("/api/tenants/:id", requireAdmin, async (req, res) => {
   const b = getTenant(req.params.id)?.billing;
   if (!getTenant(req.params.id)) return res.status(404).json({ error: "החיבור לא נמצא" });
-  if ((b?.via === "card" && !b.canceled) || (b?.canceled?.card && !b.canceled.refunded)) return res.status(409).json({ error: "ללקוח יש הוראת קבע פעילה. קודם מבטלים את המנוי, אחרת הוא ימשיך להיות מחויב." });
+  if ((b?.via === "card" && !b.canceled) || (b?.canceled?.card && !b.canceled.refunded) || b?.todo?.stop === "all") return res.status(409).json({ error: "ללקוח יש הוראת קבע פעילה. קודם מבטלים את המנוי, אחרת הוא ימשיך להיות מחויב." });
   await dropSession(req.params.id);
   removeTenant(req.params.id);
   res.json({ ok: true });

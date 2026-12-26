@@ -26,7 +26,7 @@ export async function forwardToSupervisor(text, { voice = false } = {}) {
       body: JSON.stringify(body)
     });
     if (!res.ok) {
-      console.error(`[supervisor] העברה למפקח נכשלה: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+      console.error(`[supervisor] העברה למפקח נכשלה: HTTP ${res.status}`);
       return false;
     }
     console.log("[supervisor] הודעה מקטי הועברה למפקח");

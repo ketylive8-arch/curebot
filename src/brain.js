@@ -209,7 +209,7 @@ export async function diagnoseOpenAI() {
       body: JSON.stringify({ model: MODEL, max_tokens: 1, messages: [{ role: "user", content: "hi" }] })
     });
     if (r.ok) { ai.downUntil = 0; console.log("[diag] ✅ OpenAI פעיל — יש קרדיט"); }
-    else { const b = await r.text(); tripBreaker(`${r.status} ${b}`); console.log(`[diag] OpenAI: HTTP ${r.status} | ${b.slice(0, 160)}`); }
+    else { const b = await r.text(); tripBreaker(`${r.status} ${b}`); console.log(`[diag] OpenAI: HTTP ${r.status}`); }
   } catch (e) { console.log("[diag] OpenAI שגיאה:", e.message); }
 }
 

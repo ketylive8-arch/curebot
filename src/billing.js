@@ -45,7 +45,7 @@ export function billingState(t, now = Date.now()) {
 /** החזר יחסי בביטול: המחיר × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
 export function refundOf(t, now = Date.now()) {
   const b = t?.billing;
-  if (b?.via === "card" && b.periodStart && !b.canceled) { // הוראת קבע: לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
+  if (b?.periodStart && !b.canceled) { // הוראת קבע (גם אחרי שהכרטיס הוסר): לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
     const total = Math.round((b.paidUntil - b.periodStart) / DAY);
     if (total <= 0) return { days: 0, amount: 0 };
     const used = Math.min(total, Math.max(1, Math.ceil((now - b.periodStart) / DAY)));
@@ -69,6 +69,13 @@ export function reminderDue(t, now = Date.now()) {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
   const end = b.paidUntil || b.since + TRIAL_DAYS * DAY;
   return now >= end - DAY && now < end && hour >= 9 && hour < 20;
+}
+/** הודעה ללקוח שמתקרב לגבול השימוש (80) או הגיע אליו (100). */
+export function usageText(t, level, s, payUrl = PAYMENT_URL) {
+  const hi = `היי ${t.contact?.name || ""}, כאן סמי.`, date = new Date(s.until).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" });
+  if (level < 100) return `${hi} עבדתי הרבה ${s.paid ? "החודש" : "בימי הניסיון"} אצל ${t.name}, ואנחנו מתקרבים לגבול השימוש. נשארו ${(s.limit - s.used).toLocaleString("he-IL")} תשובות עד ${date}.\nכשנגיע לגבול אפסיק לענות. אין חיוב נוסף.`;
+  if (!s.paid) return `${hi} ניצלתם את כל השימוש של ימי הניסיון ב-${t.name}, ולכן הפסקתי לענות ללקוחות.\nכדי שאמשיך עכשיו: ${PRICE_ILS} ₪ לחודש, ומבטלים מתי שרוצים.\n${payLines(payUrl)}`;
+  return `${hi} הגענו לגבול השימוש החודשי ב-${t.name}, ולכן הפסקתי לענות ללקוחות. לא חויבתם בתוספת.\n${s.auto ? `אחזור לענות ב-${date}, כשיתחיל חודש חדש.` : "כדי שאמשיך עכשיו, אפשר לשלם על חודש נוסף באזור האישי."}\nצריכים יותר? כתבו לנו: segevmkg@gmail.com`;
 }
 const payLines = (payUrl) => [
   CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,

@@ -15,6 +15,8 @@ export const BIT_QR = BIT_URL ? qrSvg(BIT_URL) : "";
 
 const CARD_ICON = '<svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M1 8.5h30" stroke="currentColor" stroke-width="4"/><path d="M6 17h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bit</bdi>", paypal: "<bdi>Pay<i>Pal</i></bdi>" };
+const LOGO_EN = { ...LOGO, card: CARD_ICON + "<span>Card</span>" };
+const WITH_EN = { card: "by card, as a monthly standing order,", bit: "with Bit", paypal: "with PayPal" };
 const WITH = { card: "באשראי, בהוראת קבע חודשית,", bit: "בביט", paypal: "ב-PayPal" };
 
 export const PAY_CSS = `
@@ -34,5 +36,5 @@ export const PAY_CSS = `
 @media(prefers-reduced-motion:reduce){.pays .pay{transition:none}}`;
 
 // האייקונים שמתחת לכל תוכנית
-export const planPays = (methods = payMethods()) => methods.length ? `<div class="pays" role="group" aria-label="אמצעי תשלום">${methods.map(m => `<button type="button" class="pay ${m}" data-pay="${WITH[m]}" aria-expanded="false" aria-label="${{ card: "אשראי", bit: "bit", paypal: "PayPal" }[m]}, אמצעי תשלום">${LOGO[m]}</button>`).join("")}</div><p class="paynote" aria-live="polite">משלמים רק אחרי 4 ימי הניסיון.</p>` : "";
-export const PAY_JS = `document.addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(!b)return;const g=b.parentElement;g.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-expanded",x===b));g.nextElementSibling.textContent="נרשמים, מנסים 4 ימים, ואז משלמים "+b.dataset.pay+" מתוך האזור האישי. מבטלים מתי שרוצים.";});`;
+export const planPays = (methods = payMethods(), en = false) => methods.length ? `<div class="pays" role="group" aria-label="${en ? "Payment methods" : "אמצעי תשלום"}">${methods.map(m => `<button type="button" class="pay ${m}" data-pay="${(en ? WITH_EN : WITH)[m]}" aria-expanded="false" aria-label="${{ card: en ? "Card" : "אשראי", bit: "bit", paypal: "PayPal" }[m]}, ${en ? "payment method" : "אמצעי תשלום"}">${(en ? LOGO_EN : LOGO)[m]}</button>`).join("")}</div><p class="paynote" aria-live="polite">${en ? "You only pay after the 4 trial days." : "משלמים רק אחרי 4 ימי הניסיון."}</p>` : "";
+export const PAY_JS = `document.addEventListener("click",e=>{const b=e.target.closest("[data-pay]");if(!b)return;const g=b.parentElement;g.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-expanded",x===b));g.nextElementSibling.textContent=document.documentElement.lang==="en"?"Sign up, try it for 4 days, then pay "+b.dataset.pay+" from your account. Cancel any time.":"נרשמים, מנסים 4 ימים, ואז משלמים "+b.dataset.pay+" מתוך האזור האישי. מבטלים מתי שרוצים.";});`;
