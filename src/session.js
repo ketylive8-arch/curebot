@@ -316,7 +316,8 @@ export class WaSession {
         this.reconnectAttempts = 0;
         this.loginFails = 0;
         this.everConnected = true;
-        this.markLinked();
+        if (fresh && !this.tenant?.adminOwned) dropRecent(this.id); // טלפון חדש: שאריות של טלפון קודם לא נשארות בחשבון
+        this.markLinked(fresh);
         this.downSince = 0;
         console.log(`[${this.id}] מחובר (…${String(this.state.me || "").slice(-3)})`);
         setTimeout(() => { if (sock === this.sock) this.fetchContactsOnce(sock); }, 15000);
@@ -551,10 +552,10 @@ export class WaSession {
   }
 
   /** סימון בדיסק שהמספר היה מחובר (גם לשומר, אחרי הפעלה מחדש). בחיבור הראשון בלבד — הודעה ללקוח שהוא מחובר. */
-  markLinked() {
-    const mark = linkedMark(this.id), first = !fs.existsSync(mark);
+  markLinked(fresh = false) {
+    const mark = linkedMark(this.id), was = fs.existsSync(mark) ? fs.readFileSync(mark, "utf8") : "", first = !was || (fresh && was !== this.state.me);
     startTrial(this.id);
-    try { fs.writeFileSync(mark, String(Date.now())); } catch { return; }
+    try { fs.writeFileSync(mark, String(this.state.me || Date.now())); } catch { return; }
     if (first && this.tenant?.contact) onFirstLink.send?.(this.tenant, this.state.me);
   }
 
