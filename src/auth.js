@@ -45,7 +45,7 @@ function parseCookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie || "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* עוגייה פגומה: מתעלמים */ }
   }
   return out;
 }
@@ -75,9 +75,17 @@ export function login(code, tenantId) {
   const c = String(code || "").trim();
   if (!c) return null;
   if (ADMIN_CODE && eqCode(c, ADMIN_CODE)) return { role: "admin" };
+  // קוד אישי הוא 6 ספרות: אחרי יותר מדי ניחושים מכל הכתובות יחד הוא נעצר, והכניסה נשארת עם קוד לוואטסאפ.
+  const now = Date.now();
+  if (now > guesses.until) guesses = { n: 0, until: now + 15 * 60 * 1000 };
+  if (guesses.n >= MAX_GUESSES) return null;
   const t = findByCode(c.replace(/\s/g, ""), tenantId || undefined);
+  if (!t) guesses.n++;
   return t ? { role: "tenant", t: t.id } : null;
 }
+
+const MAX_GUESSES = 60;
+let guesses = { n: 0, until: 0 };
 
 // הגבלת ניסיונות כניסה: 8 ניסיונות כושלים ל-15 דקות לכל כתובת IP.
 const attempts = new Map();
@@ -89,11 +97,13 @@ export function loginAllowed(ip) {
 }
 export function loginFailed(ip) {
   const now = Date.now();
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (now > v.until) attempts.delete(k);
   const a = attempts.get(ip);
   if (!a || now > a.until) attempts.set(ip, { n: 1, until: now + 15 * 60 * 1000 });
   else a.n++;
 }
-export function loginOk(ip) { attempts.delete(ip); }
+/** רק כניסת מנהלת מאפסת את המונה. אחרת לקוח עם קוד משלו היה מאפס ומנחש בלי סוף. */
+export function loginOk(ip, who) { if (who?.role === "admin") attempts.delete(ip); }
 
 export const requireAdmin = (req, res, next) =>
   req.who?.role === "admin" ? next() : res.status(401).json({ error: "נדרשת כניסת מנהלת" });

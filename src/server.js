@@ -99,7 +99,7 @@ app.get("/", (req, res) => {
   // תאימות לקישור הישן (?key=...) — נכנסים ומנקים את הקוד מהכתובת.
   if (req.query.key) {
     const who = loginAllowed(ipOf(req)) ? login(req.query.key) : null;
-    if (who?.role === "admin") { loginOk(ipOf(req)); setSession(res, who); return res.redirect(302, "/"); }
+    if (who?.role === "admin") { loginOk(ipOf(req), who); setSession(res, who); return res.redirect(302, "/"); }
     loginFailed(ipOf(req));
     return res.redirect(302, "/login");
   }
@@ -146,7 +146,7 @@ app.get("/u/:id", (req, res) => {
   // קישור כניסה ישיר: /u/<id>?c=<קוד> — נכנסים ומנקים את הקוד מהכתובת.
   if (req.query.c && ID_RE.test(id)) {
     const who = loginAllowed(ipOf(req)) ? login(req.query.c, id) : null;
-    if (who) { loginOk(ipOf(req)); setSession(res, who); return res.redirect(302, "/"); }
+    if (who) { loginOk(ipOf(req), who); setSession(res, who); return res.redirect(302, "/"); }
     loginFailed(ipOf(req));
   }
   sendPage(req, res, id);
@@ -160,15 +160,15 @@ app.post("/api/login", (req, res) => {
   const phone = String(req.body?.phone || "");
   const who = phone ? redeem(intl(phone), req.body?.code) : login(req.body?.code, tenantId);
   if (!who) { loginFailed(ip); return res.status(401).json({ error: "הקוד לא נכון. בדקו ונסו שוב, או בקשו קוד חדש." }); }
-  loginOk(ip);
+  loginOk(ip, who);
   setSession(res, who);
   res.json({ ok: true, role: who.role });
 });
 const intl = (phone) => String(phone || "").replace(/\D/g, "").replace(/^0/, "972");
 /** המספרים של המערכת בלבד. אף פעם לא שולחים מהוואטסאפ של לקוח. */
 function systemSession(to) {
-  const on = listTenants().filter(t => t.adminOwned || t.id === process.env.NOTIFY_TENANT || t.ownerNumber === "972542306016")
-    .map(t => getSession(t.id)).filter(s => s?.sock && s.state.status === "connected");
+  // מספר המערכת מזוהה לפי הוואטסאפ שמחובר בפועל. מספר שלקוח הקליד בהגדרות לא נותן לו שום הרשאה.
+  const on = listTenants().map(t => ({ t, s: getSession(t.id) })).filter(({ t, s }) => s?.sock && s.state.status === "connected" && (t.adminOwned || t.id === process.env.NOTIFY_TENANT || s.state.me === "972542306016")).map(x => x.s);
   // קודי כניסה ואישורים יוצאים ממספר המערכת. המספר האישי של קטי הוא רק גיבוי, כשמספר המערכת מנותק או כשהוא הנמען
   return on.find(s => s.state.me === "972542306016" && s.state.me !== to) || on.find(s => s.state.me !== to) || on[0] || null;
 }
@@ -632,6 +632,13 @@ app.use((req, res) => {
   res.status(404);
   if (req.method === "GET" && !req.path.startsWith("/api/") && req.accepts(["json", "html"]) === "html") return sendHtml(res, notFound({ nonce: res.locals.nonce }));
   res.json({ error: "לא נמצא" });
+});
+
+// בקשה פגומה: תשובה קצרה, בלי פרטים פנימיים.
+app.use((err, _req, res, _next) => {
+  const code = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (code === 500) console.error("[server] שגיאה בבקשה:", err.message);
+  if (!res.headersSent) res.status(code).json({ error: code === 413 ? "הקובץ גדול מדי" : "בקשה לא תקינה" });
 });
 
 app.listen(PORT, () => {

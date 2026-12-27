@@ -13,6 +13,10 @@ export async function transcribe(msg, logger) {
     return null;
   }
 
+  // הקלטה ענקית לא יורדת לשרת: היא תופסת זיכרון ועולה כסף.
+  const a = (msg?.message?.ephemeralMessage?.message || msg?.message)?.audioMessage;
+  if (Number(a?.fileLength || 0) > 16e6 || Number(a?.seconds || 0) > 600) { console.log("[stt] הקלטה ארוכה מדי, לא מתומללת"); return null; }
+
   try {
     // Baileys מחזיר Buffer של קובץ ogg/opus
     const buffer = await downloadMediaMessage(msg, "buffer", {}, { logger });
