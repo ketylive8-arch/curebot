@@ -445,7 +445,10 @@ app.post("/api/tenants/:id/pair", requireTenantAccess, requireApproved, async (r
   const s = getSession(req.params.id);
   if (!s) return res.status(404).json({ error: "החיבור לא נמצא" });
   try { res.json({ code: await s.pairingCode(req.body?.phone) }); }
-  catch (e) { res.status(400).json({ error: e.message || "לא הצלחתי ליצור קוד, נסי שוב" }); }
+  catch (e) {
+    console.log(`[${req.params.id}] קוד חיבור לא נוצר (${s.state.status}): ${String(e.message || "").replace(/\d[\d-]{6,}(?=\d{3})/g, "…")}`);
+    res.status(400).json({ error: e.message || "לא הצלחתי ליצור קוד, נסי שוב" });
+  }
 });
 
 // "החזר את הבוט לשיחה" — אחרי שיצא ממנה (ענית בעצמך) או נעצר (הצפה).

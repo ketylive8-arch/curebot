@@ -255,6 +255,7 @@ export class WaSession {
 
   async start() {
     this.stopped = false;
+    clearTimeout(this.retryTimer); // פתיחה חדשה מבטלת ניסיון ישן שמחכה, אחרת הוא היה סוגר את חלון החיבור באמצע
     this.closeSocket();
     if (!this.fuTimer) {
       this.fuTimer = setInterval(() => this.runFollowups().catch(e => console.error(`[${this.id}] תזכורות:`, e.message)), 15 * 60 * 1000);
@@ -378,12 +379,14 @@ export class WaSession {
         if (loggedOut) {
           // פרטי ההתחברות כבר לא תקפים — מוחקים ומתחילים חיבור חדש (QR חדש), אוטומטית.
           try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
-          setTimeout(() => this.start().catch(e => console.error(`[${this.id}]`, e.message)), 1500);
+          this.retryTimer = setTimeout(() => this.start().catch(e => console.error(`[${this.id}]`, e.message)), 1500);
           return;
         }
-        this.reconnectAttempts++;
-        const wait = Math.min(30000, 2000 * this.reconnectAttempts);
-        setTimeout(() => this.start().catch(e => console.error(`[${this.id}]`, e.message)), wait);
+        // בזמן קישור לא ממתינים: אחרי הקלדת הקוד הטלפון מחכה לשרת, וכשחלון נסגר צריך קוד חדש מיד.
+        const linking = code === DisconnectReason.restartRequired || (wasQr && Date.now() - (this.qrSince || 0) > 20_000);
+        this.reconnectAttempts = linking ? 0 : this.reconnectAttempts + 1;
+        const wait = linking ? 500 : Math.min(30000, 2000 * this.reconnectAttempts);
+        this.retryTimer = setTimeout(() => this.start().catch(e => console.error(`[${this.id}]`, e.message)), wait);
       }
     });
 
@@ -502,6 +505,7 @@ export class WaSession {
 
   async stop() {
     this.stopped = true;
+    clearTimeout(this.retryTimer);
     this.closeSocket();
     this.state.status = "stopped";
     this.state.lastEvent = "החיבור נעצר";
@@ -520,13 +524,12 @@ export class WaSession {
     if (mine && d !== mine && (!t.adminOwned || this.wrongNumber(d, true))) throw new Error(`החשבון הזה שייך למספר ${local(mine)}, והקוד יכול לחבר רק אותו. כל מספר מתחבר בחשבון שלו.`);
     if (this.state.status === "wrong") throw new Error("קודם לוחצים על ״ניתוק וחיבור המספר הנכון״");
     if (this.state.status === "connected") throw new Error("החיבור הזה כבר מחובר");
-    if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
     // קוד חיבור קשור לחלון החיבור הנוכחי. אם החלון כבר פתוח יותר מחצי דקה — פותחים חלון חדש (כ-6 דקות),
     // כדי שהקוד לא ימות באמצע ההקלדה.
     this.state.pairingCode = null; this.state.pairNote = "";
     // ניסיון קודם שלא הושלם משאיר זהות זמנית, ולכן כל ניסיון מתחיל מזהות נקייה. מספר שכבר מקושר (account) לא נמחק לעולם.
-    const old = this.sock.authState?.creds;
-    if (Date.now() - (this.qrSince || 0) > 30_000 || old?.me) {
+    const old = this.sock?.authState?.creds;
+    if (this.state.status !== "qr" || !this.sock || Date.now() - (this.qrSince || 0) > 30_000 || old?.me) {
       console.log(`[${this.id}] פותח חלון חיבור חדש לקוד`);
       this.state.status = "starting";
       if (old && !old.account) { this.closeSocket(); fs.rmSync(authDirOf(this.id), { recursive: true, force: true }); }

@@ -18,6 +18,11 @@ let r = await run({}, 1000); ok(r.code === "ABCD-1234" && r.starts === 0 && r.ke
 r = await run({ me: { id: "x" } }, 1000); ok(r.starts === 1 && !r.kept, "second attempt starts from a clean identity");
 r = await run({ me: { id: "x" } }, 60000); ok(r.starts === 1 && !r.kept, "old window starts from a clean identity");
 r = await run({ me: { id: "x" }, account: { details: "x" } }, 60000); ok(r.starts === 1 && r.kept, "a linked number is never erased");
+{ // בקשת קוד בהפסקה שבין שני חלונות פותחת חלון חדש, ולא נדחית
+  const g = new WaSession(id); let starts = 0; g.start = async () => { starts++; g.sock = mk({}); g.state.status = "qr"; g.qrSince = Date.now(); };
+  g.state.status = "disconnected"; g.sock = null;
+  ok(await g.pairingCode("0530000000") === "ABCD-1234" && starts === 1, "a code asked for between two windows opens a new window");
+}
 const s = new WaSession(id), sock = mk({}), out = [], log = console.log; s.sock = sock; s.traceLink(sock); s.state.pairingCode = "ABCD-1234";
 console.log = (...a) => out.push(a.join(" "));
 sock.ws.emit("frame", { tag: "notification", attrs: { type: "link_code_companion_reg" }, content: [{ tag: "link_code_companion_reg", attrs: { stage: "primary_hello" }, content: [{ tag: "primary_identity_pub", attrs: {}, content: Buffer.from("SECRET") }] }] });
