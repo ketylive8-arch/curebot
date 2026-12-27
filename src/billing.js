@@ -16,7 +16,7 @@ export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? p
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
-  features: [`${TRIAL_DAYS} ימים חינם, ${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "סמי עונה ללקוחות יום ולילה", "בלי התחייבות"]
+  features: [`${TRIAL_DAYS} ימים חינם, ללא התחייבות`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, "סמי עונה ללקוחות יום ולילה", "מבטלים בכל רגע"]
 };
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;

@@ -4,7 +4,7 @@
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
 import { KNOW } from "./landing.js";
-import { SINGLE_PLAN, TRIAL_DAYS, TRIAL_REPLIES, PRICE_ILS } from "./billing.js";
+import { SINGLE_PLAN, TRIAL_DAYS, PRICE_ILS } from "./billing.js";
 import { HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
@@ -444,7 +444,7 @@ function renderJoin() {
   main.innerHTML =
     '<div class="login join two">' +
       '<h1 class="center">' + (forBot ? "${TRIAL_DAYS} ימים חינם עם סמי" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
-      '<p class="lead center" style="margin-inline:auto">' + (forBot ? "${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
+      '<p class="lead center" style="margin-inline:auto">' + (forBot ? "ללא התחייבות. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
       '<form id="jf" class="card" novalidate>' + guide("", "jsay", "listen") +
         '' + '<ol class="prog" id="prog">' + ORDER.map(n => "<li>" + STEP_NAMES[n] + "</li>").join("") + '</ol><p class="hint" id="jleft" style="margin:0 0 18px"></p>' +
         '<div data-step="0">' +
@@ -530,7 +530,7 @@ function renderJoin() {
     leadUi();
     if (botOnly()) {
       document.querySelector("#jf").closest(".login").querySelector("h1").textContent = "${TRIAL_DAYS} ימים חינם עם סמי";
-      document.querySelector("#jf").closest(".login").querySelector(".lead").textContent = "${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך.";
+      document.querySelector("#jf").closest(".login").querySelector(".lead").textContent = "ללא התחייבות. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך.";
       document.getElementById("je").closest(".field").querySelector(".hint").textContent = "רק למקרה שלא נצליח להשיג אתכם בוואטסאפ, ולתשובות תמיכה.";
     }
   }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
@@ -896,7 +896,7 @@ async function renderConn(id) {
     const hist = '<h3 class="sub-h">היסטוריית חיובים וחשבוניות</h3>' + (r.history.length ? '<ul class="hist">' + r.history.map(x => { const [l, n] = line(x), i = inv(x); return "<li><time>" + day(x.at) + "</time><span>" + l + "</span><b>" + (n ? '<bdi dir="ltr">' + (n < 0 ? "-" : "") + nis(Math.abs(n)) + "</bdi>" : "") + "</b>" + (i ? '<span class="inv">' + i + "</span>" : "") + "</li>"; }).join("") + "</ul>" : '<p class="muted" style="margin:0">עוד לא היו חיובים.</p>') +
       (isAdmin || !r.history.some(x => x.type === "paid" || x.type === "renew") ? "" : '<p class="muted" style="margin:10px 0 0;font-size:15px">חסרה חשבונית? כתבו אל <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p>');
     el.innerHTML = '<p style="margin:0 0 6px"><span class="pill ' + (b.open ? "ok" : "bad") + '"><i aria-hidden="true"></i>' + esc(text) + "</span></p>" +
-      (isAdmin ? '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" : b.state === "canceled" ? "" : '<p style="margin:0 0 10px">סמי ענה ' + b.used.toLocaleString("he-IL") + " מתוך " + b.limit.toLocaleString("he-IL") + " תשובות." + (b.open && b.used >= b.limit * 0.8 ? " אתם מתקרבים לגבול." : "") + "</p>") +
+      (isAdmin ? '<p style="margin:0 0 10px">' + b.used.toLocaleString("he-IL") + (b.state === "canceled" ? "" : " מתוך " + b.limit.toLocaleString("he-IL")) + " תשובות</p>" : b.state === "canceled" ? "" : '<p style="margin:0 0 10px">סמי ענה ' + b.used.toLocaleString("he-IL") + " תשובות." + (b.open && b.used >= b.limit * 0.8 ? " אתם מתקרבים לגבול השימוש ההוגן." : "") + "</p>") +
       '<dl class="facts">' + facts.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" +
       (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + "\u00a0₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
       (r.todo ? isAdmin ? '<div class="cancelbox"><h3>לטיפול שלך</h3><p>' + esc(r.todo.text) + '.</p><button class="btn btn-gold" type="button" id="todoBtn">טופל</button></div>' : "<p>" + (r.todo.stop === "all" ? "אנחנו עוצרים את הוראת הקבע. " : "") + (r.todo.refund ? "החזר בטיפול: <b>" + nis(r.todo.refund) + "</b>." : "") + "</p>" : "") +
