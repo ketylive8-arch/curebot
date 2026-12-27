@@ -1,6 +1,6 @@
-// מנוי הבוט: 4 ימי ניסיון, ואז תשלום חודשי. חל רק על חיבורים עם billing (נרשמים במסלול "bot") —
+// מנוי הבוט: 7 ימי ניסיון שנספרים מהחיבור לוואטסאפ, ואז תשלום חודשי. חל רק על חיבורים עם billing (נרשמים במסלול "bot") —
 // חיבורים קיימים לא מושפעים.
-export const TRIAL_DAYS = 4;
+export const TRIAL_DAYS = 7;
 export const TRIAL_REPLIES = 100;
 export const MONTH_REPLIES = 1200;
 export const PAID_DAYS = 30;
@@ -16,10 +16,11 @@ export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? p
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
-  features: [`${TRIAL_DAYS} ימי ניסיון בחינם`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, "סמי עונה ללקוחות יום ולילה", "בלי התחייבות"]
+  features: [`${TRIAL_DAYS} ימים חינם, ${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, `עד ${MONTH_REPLIES.toLocaleString("he-IL")} תשובות בחודש`, "סמי עונה ללקוחות יום ולילה", "בלי התחייבות"]
 };
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
+// since: 0 = אושר ועוד לא חיבר וואטסאפ. ימי הניסיון מתחילים בחיבור הראשון.
 export const newBilling = (now = Date.now()) => ({ since: now, used: 0, paidUntil: 0 });
 
 /** החודש ה-n אחרי תאריך העוגן, באותו יום בחודש (או ביום האחרון שלו), כמו שהוראת קבע מחויבת. */
@@ -35,6 +36,7 @@ export function billingState(t, now = Date.now()) {
   if (!b) return null; // לא במנוי — בלי הגבלה
   if (b.canceled) return { state: "canceled", paid: false, until: b.canceled.at, used: b.used, limit: b.used, open: false, refund: b.canceled.refund, refunded: !!b.canceled.refunded, card: !!b.canceled.card };
   const paid = b.paidUntil > 0;
+  if (!paid && !b.since) return { state: "ready", paid, until: 0, used: b.used, limit: TRIAL_REPLIES, auto: false, open: true };
   const until = paid ? b.paidUntil : b.since + TRIAL_DAYS * DAY;
   const limit = paid ? MONTH_REPLIES : TRIAL_REPLIES;
   const auto = b.via === "card";
@@ -60,7 +62,7 @@ export const blockReason = (t, now) => {
   return s.state === "past_due" ? "החיוב החודשי לא עבר" : s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם לגבול השימוש" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
 };
 
-/** תזכורת אחת ביום השלישי לניסיון, בשעות היום בישראל (ביום הרביעי הוא נסגר). */
+/** תזכורת אחת ביום האחרון של הניסיון, בשעות היום בישראל. */
 export function reminderDue(t, now = Date.now()) {
   const b = t?.billing;
   if (!b || b.canceled || t.approved === false) return false;

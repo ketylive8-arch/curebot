@@ -3,6 +3,8 @@
 //  נגישות: עברית RTL, תוויות לכל שדה, מתגים עם role="switch", פוקוס בולט,
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
+import { KNOW } from "./landing.js";
+import { SINGLE_PLAN, TRIAL_DAYS, TRIAL_REPLIES, PRICE_ILS } from "./billing.js";
 import { HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
@@ -251,7 +253,7 @@ select{appearance:none;-webkit-appearance:none;background:#fff linear-gradient(4
 .todo{margin-bottom:20px}.todo ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}.todo li{display:flex;justify-content:space-between;align-items:center;gap:12px}
 @media(max-width:620px){.summary.four{flex-wrap:wrap}.summary.four div{flex:1 0 50%;box-sizing:border-box;border-inline-start:0}}
 #where{font-size:15px;font-weight:600}
-.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.prog{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:0 0 20px;padding:0;list-style:none}
 .prog li{border-top:4px solid var(--fill-2);padding-top:6px;font-size:14px;font-weight:600;color:var(--muted)}
 .prog li.on{border-color:var(--brand);color:var(--ink)}
 .stepnav{display:flex;gap:10px;margin-top:8px}
@@ -322,7 +324,9 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
 .talk{margin-top:8px}.talk summary{cursor:pointer;font-weight:600;color:var(--gold-ink);padding:10px 0;min-height:44px}.talk>div{width:fit-content;max-width:86%;padding:9px 14px;border-radius:18px;margin:0 0 8px;background:var(--fill);overflow-wrap:anywhere;white-space:pre-wrap}.talk>.a{background:var(--brand-soft);margin-inline-start:auto}
 /* הרשמה וכניסה: סמי חיה מתוך הסרטון, ומלווה כל שלב */
 #howto summary{cursor:pointer;font-size:18px;min-height:44px;display:list-item;align-content:center}.film{width:min(100%,320px);margin:18px auto 0;border-radius:24px;overflow:hidden}.film video{display:block;width:100%;aspect-ratio:9/16}
-.join{max-width:560px;margin:0 auto}.join h1{margin-top:26px}
+.join{max-width:560px;margin:0 auto}.join h1{margin-top:8px}.join.two .meet{margin-top:34px}
+.join{margin-top:0!important}.join .lead{margin-block:6px 16px;font-size:17px}.join h1{font-size:clamp(30px,4vw,40px)}.join .guide{margin-bottom:12px}.join .guide img{width:60px;height:60px;flex-basis:60px}.join .guide p{padding:9px 16px}.join .prog{margin-bottom:8px}.join #jleft{margin-bottom:12px!important}.join .card{margin-top:0;padding-top:18px}
+.warn{margin:0 0 16px;padding:10px 16px;border-radius:16px;box-shadow:0 0 0 1.5px var(--frame);font-size:16px}.warn summary{cursor:pointer;min-height:24px}.warn p{margin:10px 0 0}
 .meet{position:relative;height:310px;border-radius:32px;overflow:hidden;background:#D3EDF7;box-shadow:0 0 0 6px #fff,0 0 0 7.5px var(--frame),0 14px 0 #C3D6DF,0 36px 44px -16px rgba(38,66,84,.35)}
 .meet video{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .meet.full{height:auto}.meet.full video{height:auto;aspect-ratio:9/16;object-position:center}.meet.full .btn{display:none}
@@ -334,7 +338,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
 [style*="sami-3d"]{border:0!important;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;background-position:center!important;background-size:contain!important}
 .guide p{margin:0;background:var(--brand-soft);border-radius:22px;border-start-start-radius:6px;padding:12px 18px;font-weight:500}
 .login:not(.join){margin-top:28px}.login .guide{justify-content:center}.login:not(.join)>.guide p{background:#fff}
-@media(min-width:900px){.join.two{max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:20px 56px;align-items:start}.join.two .meet{height:auto;grid-row:1/9;position:sticky;top:96px}.join.two .meet video{aspect-ratio:9/16;height:auto}.join.two>:not(.meet){grid-column:2}.join h1{margin-top:0}}
+@media(min-width:900px){.join.two{max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:20px 56px;align-items:start}.join.two .meet{height:auto;margin-top:0;grid-area:1/1/9;position:sticky;top:96px}.join.two .meet video{aspect-ratio:9/16;height:auto}.join.two>:not(.meet){grid-column:2}.join h1{margin-top:0}}
 /* מובייל: לשוניות בשורות שלמות, כותרת שלא נשברת */
 @media(max-width:620px){.side{display:flex!important;flex-flow:row wrap;gap:10px}.side button{flex:1 1 28%;min-height:52px;padding-inline:8px;font-size:15px;white-space:normal}header .bar{gap:8px;padding-inline:14px}.mark{gap:8px}.pays{gap:8px}.pays .pay{flex:1 1 0;min-width:0;padding:0 8px}#where{display:none}}
 </style>
@@ -431,21 +435,24 @@ const GOALS = ["לקבוע תור או פגישה", "למכור או לקבל ה
 const TONES = ["חם ואישי", "קצר וענייני", "רשמי ומקצועי"];
 const pick = (i, list, cur) => '<select id="' + i + '">' + [...new Set([...list, ...(cur ? [cur] : [])])].map(x => '<option' + (x === cur ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select>";
 // ── הרשמה: קישור אחד לכל עסק ──
+// כשיש מסלול אחד אין מה לבחור, ולכן אין שלב בחירה: שלושה שלבים, כמו שהדף מבטיח.
+const STEP_NAMES = ["העסק", "מסלול", "מה אתם מציעים", "איך לענות"], ORDER = ${JSON.stringify(SINGLE_PLAN ? [0, 2, 3] : [0, 1, 2, 3])}, KNOW = ${JSON.stringify(KNOW)};
 function renderJoin() {
-  stop(); logoutBtn.hidden = true;
+  stop(); logoutBtn.hidden = true; document.body.dataset.pop = "off";
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, forBot = PLAN_Q === "bot";
   main.innerHTML =
     '<div class="login join two">' +
-      '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
-      '<h1 class="center">' + (forBot ? "בוט שעונה ללקוחות שלכם בוואטסאפ" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
-      '<p class="lead center" style="margin-inline:auto">' + (forBot ? "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
+      '<h1 class="center">' + (forBot ? "${TRIAL_DAYS} ימים חינם עם סמי" : "לקוחות חדשים לעסק שלך, כל יום") + "</h1>" +
+      '<p class="lead center" style="margin-inline:auto">' + (forBot ? "${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך." : 'בוחרים מסלול, מגדירים אילו לקוחות אתם מחפשים, ואחרי אישור המערכת מאתרת בשבילכם לידים כל יום. במסלולים המתקדמים גם הבוט עונה בוואטסאפ, 24 שעות ביממה.') + "</p>" +
       '<form id="jf" class="card" novalidate>' + guide("", "jsay", "listen") +
-        '<ol class="prog" id="prog"><li>העסק</li><li>מסלול</li><li>מה אתם מציעים</li><li>איך לענות</li></ol>' +
+        '' + '<ol class="prog" id="prog">' + ORDER.map(n => "<li>" + STEP_NAMES[n] + "</li>").join("") + '</ol><p class="hint" id="jleft" style="margin:0 0 18px"></p>' +
         '<div data-step="0">' +
+        '<details class="warn"><summary><b>חשוב לדעת:</b> החיבור אינו רשמי, ולכן וואטסאפ יכולה להגביל או לחסום מספר. <u>מה עושים אם זה קורה</u></summary><p>' + KNOW + "</p></details>" +
         '<div class="field"><label for="jb">שם העסק</label><input id="jb" type="text" autocomplete="organization" maxlength="60" required></div>' +
         '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
-        '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">המספר שהבוט יענה בו. לשם גם יישלחו אלייך התראות.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
+        '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">סמי יענה במספר הזה. לשם נשלח גם את קוד הכניסה ואת הודעת האישור.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
         '<div class="field"><label for="je">מייל<span class="hint">אליו נפתח לכם את מערכת הלידים.</span></label><input id="je" type="email" autocomplete="email" maxlength="120" required></div>' +
+        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שסמי יענה בשם העסק ללקוחות שכותבים לי בוואטסאפ, ושתשלחו לי בוואטסאפ את קוד הכניסה והודעות על המנוי שלי. <a href="/terms" target="_blank" rel="noopener">תנאי שימוש</a> · <a href="/privacy" target="_blank" rel="noopener">פרטיות</a></span></label>' +
         "</div>" +
         '<div data-step="1">' +
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
@@ -466,48 +473,51 @@ function renderJoin() {
         '<div class="field"><label for="jx">מה אסור לסמי להגיד? (לא חובה)<span class="hint">למשל: לא להבטיח הנחות, לא לתת מחיר לפני שיחה.</span></label><textarea id="jx" rows="2" maxlength="1200"></textarea></div>' +
         '<div class="field"><label for="jh">שעות פעילות (לא חובה)</label><input id="jh" type="text" maxlength="80" placeholder="א׳-ה׳ 9:00-18:00"></div>' +
         '<div class="sr" aria-hidden="true"><label for="jw">אתר</label><input id="jw" type="text" tabindex="-1" autocomplete="off"></div>' +
-        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שסמי יענה בשם העסק ללקוחות שכותבים לי בוואטסאפ, ושתשלחו לי בוואטסאפ את קוד הכניסה והודעות על המנוי שלי. <a href="/privacy" target="_blank" rel="noopener">תנאים ופרטיות</a></span></label>' +
         "</div>" +
         '<div class="stepnav"><button class="btn btn-ghost" type="button" id="jback">חזרה</button><button class="btn btn-primary" type="button" id="jnext">המשך</button><button class="btn btn-primary" type="submit" id="jsend">הרשמה</button></div>' +
         '<div class="err" id="jerr" role="alert"></div>' +
       "</form>" +
+      '<div class="meet" id="meet"><video id="mv" playsinline muted' + (calm ? "" : " autoplay") + ' poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"><button class="btn btn-primary" type="button" id="mplay">לשמוע את סמי</button></div>' +
       '<p class="muted center" style="margin-top:20px">כבר רשומים? <a href="/login">כניסה</a></p>' +
     "</div>";
   const f = document.getElementById("jf");
   let step = 0;
   const NEED = [["jb", "jn", "jp", "je"], [], ["jy", "jv", "js"], []];
-  const botOnly = () => (f.querySelector("input[name=plan]:checked") || {}).value === "bot";
+  const botOnly = () => ORDER.length === 3 || (f.querySelector("input[name=plan]:checked") || {}).value === "bot";
   const leadUi = () => {
     const bot = botOnly();
     ["js", "jr"].forEach(i => document.getElementById(i).closest(".field").hidden = bot);
     NEED[2] = bot ? ["jy", "jv"] : ["jy", "jv", "js"];
   };
-  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "ארבעה ימים בחינם, ואתם לא תוכלו בלעדיי.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
+  const GUIDE = ["היי, אני סמי. ספרו לי מי אתם.", "שבעה ימים בחינם, ואתם לא תוכלו בלעדיי.", "מה אתם מציעים? מזה אני עונה ללקוחות.", "ואיך תרצו שאענה?"];
   const mv = document.getElementById("mv");
   mv.muted = true; if (!calm) mv.play().catch(() => {});
   document.getElementById("mplay").onclick = () => { document.getElementById("meet").classList.add("full"); mv.controls = true; mv.muted = false; mv.currentTime = 0; mv.play().catch(() => {}); mv.focus(); };
   const showStep = (n) => {
     step = n;
+    const at = ORDER.indexOf(n), last = at === ORDER.length - 1;
+    document.getElementById("jleft").textContent = "שלב " + (at + 1) + " מתוך " + ORDER.length + (at ? "" : ", בערך 3 דקות") + ". אחר כך: אישור עד 10 שעות וחיבור הוואטסאפ.";
     document.getElementById("jsay").textContent = GUIDE[n];
     if (n && matchMedia("(max-width:899px)").matches) { mv.pause(); ["#meet", "h1", ".lead"].forEach(s => main.querySelector(s).hidden = true); }
     f.querySelectorAll("[data-step]").forEach(d => d.hidden = +d.dataset.step !== n);
-    document.querySelectorAll("#prog li").forEach((li, i) => { li.className = i <= n ? "on" : ""; if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+    document.querySelectorAll("#prog li").forEach((li, i) => { li.className = i <= at ? "on" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
     document.getElementById("jback").hidden = n === 0;
-    document.getElementById("jnext").hidden = n === 3;
-    document.getElementById("jsend").hidden = n !== 3;
+    document.getElementById("jnext").hidden = last;
+    document.getElementById("jsend").hidden = !last;
     document.getElementById("jerr").textContent = "";
   };
   const next = () => {
     const err = document.getElementById("jerr");
     const empty = NEED[step].map(i => document.getElementById(i)).find(el => !el.value.trim());
     if (empty) { err.textContent = "חסר: " + empty.labels[0].firstChild.textContent; empty.focus(); return; }
+    if (step === 0 && !document.getElementById("jt").checked) { err.textContent = "צריך לאשר את התנאים כדי להמשיך"; document.getElementById("jt").focus(); return; }
     if (step === 1 && !f.querySelector("input[name=plan]:checked")) { err.textContent = "בחרו מסלול"; return; }
-    showStep(step + 1); window.scrollTo(0, 0);
+    showStep(ORDER[ORDER.indexOf(step) + 1]); window.scrollTo(0, 0);
     const first = f.querySelector('[data-step="' + step + '"] :is(input,select)'); if (first) first.focus();
   };
   f.addEventListener("change", () => { document.getElementById("jerr").textContent = ""; leadUi(); });
   document.getElementById("jnext").onclick = next;
-  document.getElementById("jback").onclick = () => showStep(step - 1);
+  document.getElementById("jback").onclick = () => showStep(ORDER[ORDER.indexOf(step) - 1]);
   showStep(0);
   const pre = PLAN_Q;
   api("/api/plans").then(r => {
@@ -518,9 +528,9 @@ function renderJoin() {
         "<ul>" + p.features.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></label>" + PLAN_PAYS + "</div>").join("");
     leadUi();
     if (botOnly()) {
-      document.querySelector("#jf").closest(".login").querySelector("h1").textContent = "בוט שעונה ללקוחות שלכם בוואטסאפ";
-      document.querySelector("#jf").closest(".login").querySelector(".lead").textContent = "4 ימי ניסיון, בלי התחייבות. נרשמים, מספרים על העסק, ואחרי אישור מחברים את הוואטסאפ.";
-      document.getElementById("je").closest(".field").querySelector(".hint").textContent = "לשם נחזור אליכם.";
+      document.querySelector("#jf").closest(".login").querySelector("h1").textContent = "${TRIAL_DAYS} ימים חינם עם סמי";
+      document.querySelector("#jf").closest(".login").querySelector(".lead").textContent = "${TRIAL_REPLIES} תשובות, בלי כרטיס אשראי. אחר כך ${PRICE_ILS} ₪ לחודש, רק אם תבחרו להמשיך.";
+      document.getElementById("je").closest(".field").querySelector(".hint").textContent = "רק למקרה שלא נצליח להשיג אתכם בוואטסאפ, ולתשובות תמיכה.";
     }
   }).catch(() => { document.getElementById("plans").innerHTML = '<legend>בחרו מסלול</legend><div class="err">לא הצלחנו לטעון את המסלולים. רעננו את הדף.</div>'; });
   f.onsubmit = async (e) => {
@@ -530,12 +540,12 @@ function renderJoin() {
     btn.disabled = true; err.textContent = "";
     try {
       const v = (id) => document.getElementById(id).value;
-      const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
+      const plan = ORDER.length === 3 ? "bot" : (f.querySelector("input[name=plan]:checked") || {}).value || "";
       const r = await api("/api/signup", { method: "POST", body: { business: v("jb"), name: v("jn"), phone: v("jp"), email: v("je"), plan, businessType: v("jy"), sectors: v("js"), regions: v("jr"), about: v("ja"), profile: { services: v("jv"), audience: v("ju"), goal: v("jg"), tone: v("jo"), avoid: v("jx"), hours: v("jh"), bookingLink: v("jl") }, website: v("jw"), utm: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.indexOf("utm_") === 0)), terms: document.getElementById("jt").checked } });
       main.innerHTML = '<div class="login join"><div class="card">' + guide("נעים להכיר!", "", "done") +
         "<h1>נרשמת בהצלחה</h1>" +
         (r.tenant.plan?.id === "bot"
-          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים תוך 10 שעות ושולחים לכם הודעה בוואטסאפ. מהרגע הזה מתחילים 4 ימי הניסיון.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות ללקוחות.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
+          ? '<p style="margin:0 0 6px"><b>מה קורה עכשיו?</b></p><ol style="margin:0;padding-inline-start:22px"><li>אנחנו בודקים שזה עסק אמיתי, מאשרים תוך 10 שעות ושולחים לכם הודעה בוואטסאפ.</li><li>נכנסים לאזור האישי ומחברים את הוואטסאפ.</li><li>סמי מתחיל לענות, ורק מהרגע הזה נספרים ${TRIAL_DAYS} הימים חינם.</li></ol><p style="margin:14px 0 0"><b>צריכים עזרה?</b> כתבו לנו: <a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a></p><p style="margin:14px 0 0"><b>איך נכנסים בפעם הבאה?</b> עם מספר הוואטסאפ שלכם. הקוד נשלח אליכם בכל כניסה, אז אין מה לזכור.</p>'
           : '<p style="margin:0">בחרתם במסלול <b>' + esc(r.tenant.plan?.name || "") + '</b>. החשבון ממתין לאישור. ברגע שיאושר, נפתחת לכם מערכת הלידים והיא מתחילה לאתר לקוחות כל בוקר. אפשר גם לחבר את הוואטסאפ, והבוט יענה בו.</p>' +
             secretBlock({ ...r, tenant: { name: "פרטי הכניסה שלך" } }).replace("שלחי את הקישור למי שיחבר את הוואטסאפ שלו.", "שמרו את הקישור ואת הקוד, איתם נכנסים בפעם הבאה.")) +
         '<div class="row" style="margin-top:16px"><button class="btn btn-primary" id="go">לאזור האישי שלי</button></div>' +
@@ -584,7 +594,7 @@ async function renderHome() {
     if (b.canceled) return "המנוי בוטל";
     if (b.pastDue) return "החיוב באשראי נכשל";
     if (b.paidUntil) return (b.paidUntil > Date.now() ? "שולם עד " : "התשלום הסתיים ב-") + date(b.paidUntil);
-    return "ניסיון מ-" + date(b.since); };
+    return b.since ? "ניסיון מ-" + date(b.since) : "אושר, עוד לא חיבר וואטסאפ"; };
   const pays = (d) => { const b = d.tenant.billing; return !!b && !b.canceled && !b.pastDue && b.paidUntil > Date.now(); };
   function draw() {
     const on = all.filter(live1), wait = all.filter(d => !live1(d));
@@ -837,13 +847,13 @@ async function renderConn(id) {
   async function renderSubscription(t) {
     const el = document.getElementById("planInfo"), url = "/api/billing/" + encodeURIComponent(id);
     document.querySelector("#planBox h2").textContent = isAdmin ? "המנוי של הלקוח" : "המנוי שלך";
-    if (t.approved === false) { el.innerHTML = '<p class="muted" style="margin:0">תקופת הניסיון מתחילה אחרי אישור החשבון.</p>'; return; }
+    if (t.approved === false) { el.innerHTML = '<p class="muted" style="margin:0">${TRIAL_DAYS} הימים חינם מתחילים כשהוואטסאפ מחובר, אחרי אישור החשבון.</p>'; return; }
     let r; try { r = await api(url); } catch (e) { el.textContent = e.message; return; }
     const b = r.billing;
     if (!b) { el.textContent = ""; document.getElementById("v-pay").hidden = true; return; }
     const day = (n) => new Date(n).toLocaleDateString("he-IL"), nis = (n) => (Number.isInteger(n) ? n : n.toFixed(2)) + "\u00a0₪";
     const date = day(b.until), NAME = { card: "כרטיס אשראי", bit: "ביט", paypal: "PayPal" };
-    const text = { trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם לגבול השימוש והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
+    const text = { ready: "${TRIAL_DAYS} הימים חינם יתחילו כשתחברו את הוואטסאפ", trial: "תקופת ניסיון עד " + date, active: "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם לגבול השימוש והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     // הבוט עצר: אומרים את זה גם במסך הראשון, ופותחים ישר את התשלומים
     const wasOpen = !payState; payState = b.open ? "" : b.state;
     if (wasOpen !== !payState) setTimeout(refresh);
@@ -853,9 +863,9 @@ async function renderConn(id) {
     const auto = b.auto && b.state !== "canceled" && b.state !== "past_due";
     const cardWaits = r.swap || (b.state === "active" && !b.auto && r.method === "card"); // בחרו אשראי ועוד לא שילמו שם
     const payable = !(b.state === "active" || (b.auto && b.state === "cap")) || cardWaits;
-    const facts = [["סטטוס", b.state === "trial" ? "ניסיון חינם" : b.state === "active" ? "פעיל" : b.state === "canceled" ? "בוטל" : "לא פעיל"]];
+    const facts = [["סטטוס", b.state === "ready" ? "מחכה לחיבור הוואטסאפ" : b.state === "trial" ? "ניסיון חינם" : b.state === "active" ? "פעיל" : b.state === "canceled" ? "בוטל" : "לא פעיל"]];
     if (b.state !== "canceled") {
-      facts.push(["החיוב הבא", b.state === "past_due" ? r.gross + " ₪, עכשיו" : auto ? date + ", " + r.gross + " ₪, יורד לבד מהכרטיס" : b.state === "trial" ? date + ", " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "active" ? date + ", " + r.gross + " ₪, לא יורד לבד" : r.gross + " ₪, כשתבחרו להמשיך"]);
+      facts.push(["החיוב הבא", b.state === "past_due" ? r.gross + " ₪, עכשיו" : auto ? date + ", " + r.gross + " ₪, יורד לבד מהכרטיס" : b.state === "ready" ? "אחרי ${TRIAL_DAYS} הימים חינם, " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "trial" ? date + ", " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "active" ? date + ", " + r.gross + " ₪, לא יורד לבד" : r.gross + " ₪, כשתבחרו להמשיך"]);
       facts.push(["אמצעי תשלום", r.method ? NAME[r.method] + (auto ? ", הוראת קבע חודשית" : cardWaits ? ", מחכה לתשלום הראשון" : "") : "עוד לא נבחר"]);
     }
     const has = { card: r.cardUrl, bit: r.bitUrl || r.bit, paypal: /paypal/i.test(r.payUrl || "") && r.payUrl };
@@ -986,7 +996,7 @@ async function renderConn(id) {
         (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b>" + (t.plan.leads ? " · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" : "") + " · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
         (c.source ? '<p style="margin:0 0 6px">הגיעו מ: <b>' + esc(c.source) + "</b></p>" : "") +
         (t.target ? '<p style="margin:0 0 6px">רוצים לקוחות מ: ' + esc((t.target.sectors || []).join(", ")) + (t.target.regions ? " · אזור: " + esc(t.target.regions) : "") + "</p>" : "") +
-        '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור מתחילים 4 ימי הניסיון, והלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
+        '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור הלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
       : '<div class="center"><div class="spin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">החשבון ממתין לאישור</h2>' +
         '<p class="muted" style="margin:0">האישור מגיע תוך 10 שעות, ואז יופיע כאן החיבור לוואטסאפ. בינתיים אפשר למלא בלשונית ״מה סמי יודע על העסק״ את המוצרים, המחירים וההנחיות.</p></div>';
@@ -1066,7 +1076,7 @@ async function renderConn(id) {
         finally { btn.disabled = false; }
       };
     } else if (s.status === "paused") {
-      hero.innerHTML = '<h2 style="margin:0 0 4px">הוואטסאפ מחובר, וסמי מחכה</h2><p class="muted" style="margin:0">המספר ' + esc(phone(s.me)) + " נשאר מחובר. סמי תחזור לענות כשהמנוי יחודש, ולא צריך לחבר מחדש.</p>";
+      hero.innerHTML = '<h2 style="margin:0 0 4px">הוואטסאפ מחובר, וסמי מחכה</h2><p class="muted" style="margin:0">המספר ' + esc(phone(s.me)) + " נשאר מחובר. סמי יחזור לענות כשהמנוי יחודש, ולא צריך לחבר מחדש.</p>";
     } else if (s.status === "connected") {
       hero.innerHTML = '<div class="center"><div class="big-ok" aria-hidden="true">✓</div><h2 style="margin:16px 0 4px">מחובר ועונה</h2>' +
         '<p class="muted" style="margin:0">הסוכן עונה עכשיו לפניות שמגיעות ל-' + esc(phone(s.me)) + ".</p></div>";

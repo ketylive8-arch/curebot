@@ -13,8 +13,8 @@ import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
-import { landing, privacy, SITE_URL } from "./landing.js";
+import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
+import { landing, privacy, terms, notFound, SITE_URL } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude, onCost } from "./claude.js";
@@ -128,9 +128,18 @@ app.get("/en", (_req, res) => sendHtml(res, landing({ nonce: res.locals.nonce, l
 app.get("/robots.txt", (_req, res) => res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /u/\nDisallow: /tasks\nDisallow: /login\nSitemap: ${SITE_URL}/sitemap.xml\n`));
 app.get("/sitemap.xml", (_req, res) => {
   const alt = `<xhtml:link rel="alternate" hreflang="he" href="${SITE_URL}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE_URL}/en"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}/en"/>`;
-  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>${SITE_URL}/</loc>${alt}</url><url><loc>${SITE_URL}/en</loc>${alt}</url><url><loc>${SITE_URL}/privacy</loc></url></urlset>`);
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>${SITE_URL}/</loc>${alt}</url><url><loc>${SITE_URL}/en</loc>${alt}</url><url><loc>${SITE_URL}/privacy</loc></url><url><loc>${SITE_URL}/terms</loc></url></urlset>`);
 });
 app.get("/privacy", (_req, res) => sendHtml(res, privacy({ nonce: res.locals.nonce })));
+app.get("/terms", (_req, res) => sendHtml(res, terms({ nonce: res.locals.nonce })));
+// כתובות שאנשים מגיעים אליהן מקישור ישן, מהעתקה או מגוגל. תגיות הקמפיין נשמרות.
+const JOIN_PATHS = ["/onboarding", "/signup", "/register", "/trial"];
+app.get(["/app", ...JOIN_PATHS], (req, res) => {
+  const q = new URLSearchParams([...new URL(req.originalUrl, SITE_URL).searchParams].filter(([k]) => k.startsWith("utm_")));
+  const join = JOIN_PATHS.includes(req.path.replace(/\/$/, "")) || JOIN_PATHS.some(p => String(req.query.next || "").startsWith(p));
+  if (join) q.set("plan", "bot");
+  res.redirect(302, (join ? "/join" : req.who ? "/" : "/login") + (q.size ? "?" + q : ""));
+});
 
 app.get("/u/:id", (req, res) => {
   const id = String(req.params.id);
@@ -167,7 +176,7 @@ function systemSession(to) {
 onFirstLink.send = (t, me) => {
   const s = systemSession(t.ownerNumber);
   if (!s) return console.error("[link] אין מספר מערכת מחובר להודעה ללקוח");
-  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
+  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.${getTenant(t.id)?.billing?.paidUntil ? "" : ` ${TRIAL_DAYS} הימים חינם מתחילים עכשיו.`}\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
     .then(() => console.log(`[link] הודעת "מחובר" נשלחה ללקוח ${t.id}`))
     .catch(e => console.error("[link] הודעת \"מחובר\" ללקוח נכשלה:", e.message));
 };
@@ -274,7 +283,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר ו-4 ימי הניסיון התחילו.\nנשאר צעד אחד: לחבר את הוואטסאפ. בלי זה סמי עוד לא עונה.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד 4 ימים, ואתם לא תוכלו בלעדיי.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nנשאר צעד אחד: לחבר את הוואטסאפ. כשהוא מחובר סמי מתחיל לענות, ו-${TRIAL_DAYS} הימים חינם מתחילים.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד ${TRIAL_DAYS} ימים, ואתם לא תוכלו בלעדיי.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);
@@ -615,7 +624,11 @@ app.post("/tasks/:id", (req, res) => {
   t ? res.json({ ok: true }) : res.status(404).json({ error: "לא נמצאה משימה" });
 });
 
-app.use((_req, res) => res.status(404).json({ error: "לא נמצא" }));
+app.use((req, res) => {
+  res.status(404);
+  if (req.method === "GET" && !req.path.startsWith("/api/") && req.accepts(["json", "html"]) === "html") return sendHtml(res, notFound({ nonce: res.locals.nonce }));
+  res.json({ error: "לא נמצא" });
+});
 
 app.listen(PORT, () => {
   console.log(`[server] פועל על פורט ${PORT}`);

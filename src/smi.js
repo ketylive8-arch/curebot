@@ -15,7 +15,7 @@ export const SLOGAN_EN = "You won't manage without me";
 // הלוגו: SMI באנגלית בלבד, בלי עברית בתוכו. הסלוגן מופיע בדפים עצמם.
 export const LOGO = `<span class="lg" role="img" aria-label="SMI">${SMI_IMG}<img class="wm" src="/media/wordmark.png" alt="" width="448" height="200"></span>`;
 export const LOGO_CSS = `picture{display:contents}.lg{display:flex;direction:ltr;align-items:center;gap:3px;height:62px}.lg picture img{height:112%;width:auto;aspect-ratio:1}.vlogo{position:absolute!important;inset:12px 14px auto auto;z-index:1;height:28px;width:auto;padding:7px 14px;box-sizing:content-box;border-radius:14px;background:rgba(255,255,255,.94);pointer-events:none}.film{position:relative}.lg .wm{height:38px;width:auto;display:block}a:has(>.lg){text-decoration:none}`;
-export const HOWTO = '<div class="film"><video controls playsinline preload="none" poster="/media/howto.jpg" src="/media/howto.mp4" aria-label="סרטון הדרכה: מתחילים עם סמי בשלושה צעדים"></video></div>';
+export const HOWTO = '<div class="film"><video controls playsinline preload="none" poster="/media/howto.jpg?v=7" src="/media/howto.mp4?v=7" aria-label="סרטון הדרכה: מתחילים עם סמי בשלושה צעדים"></video></div>';
 export const SMI_VIDEO = '<div class="film"><video controls playsinline preload="none" poster="/media/poster.jpg" src="/media/smi.mp4" aria-label="סרטון: הכירו את סמי"></video><img class="vlogo" src="/media/wordmark.png" alt="" width="448" height="200"></div>';
 
 export const SMI_CSS = `.smi{border:0;background:none;padding:0;cursor:pointer;width:170px;flex:0 0 170px;border-radius:24px}
@@ -29,15 +29,15 @@ export const SMI_CSS = `.smi{border:0;background:none;padding:0;cursor:pointer;w
 // מה שמופיע כששולחים קישור בוואטסאפ: שם, משפט ותמונה. וואטסאפ דורש כתובת מלאה לתמונה.
 export const SITE_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "https://curebot-whatsapp.onrender.com").replace(/\/$/, "");
 export const share = ({ locale, title, text, path }) => `<meta property="og:site_name" content="SMI"><meta property="og:type" content="website"><meta property="og:locale" content="${locale}"><meta property="og:url" content="${SITE_URL}${path}"><meta property="og:title" content="${title}"><meta property="og:description" content="${text}"><meta property="og:image" content="${SITE_URL}/media/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
-export const SHARE = share({ locale: "he_IL", title: "SMI | סמי עונה ללקוחות שלכם בוואטסאפ", text: `${SLOGAN}. 4 ימי ניסיון בחינם, בלי כרטיס אשראי.`, path: "/" });
+export const SHARE = share({ locale: "he_IL", title: "SMI | סמי עונה ללקוחות שלכם בוואטסאפ", text: `${SLOGAN}. 7 ימים חינם, 100 תשובות, בלי כרטיס אשראי.`, path: "/" });
 
-// סמי קופצת לרגע מהצד עם הסלוגן, ונעלמת לבד. לא חוסמת לחיצות, ולא מופיעה בזמן שמקלידים או צופים בסרטון.
+// סמי קופצת לרגע מהצד עם הסלוגן, ונעלמת לבד. לא חוסמת לחיצות, לא מופיעה בטלפון (שם היא הסתירה טקסט), ולא בזמן שמקלידים או צופים בסרטון.
 export const POP_CSS = `.pop{position:fixed;inset-inline-end:14px;bottom:20px;z-index:8;display:flex;align-items:flex-end;gap:8px;pointer-events:none;transform:translateY(calc(100% + 40px));opacity:0;visibility:hidden;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .25s,visibility 0s .7s}
 .pop.on{transform:none;opacity:1;visibility:visible;transition-delay:0s}
 .pop .popf{width:104px;height:auto;filter:drop-shadow(0 12px 12px rgba(38,66,84,.28));transform-origin:50% 100%}.pop.on .popf{animation:popwave 1.5s ease-in-out .5s 3}
 .pop p{margin:0 0 66px;max-width:190px;background:#fff;color:#1D2F3A;font-weight:700;font-size:18px;line-height:1.3;padding:12px 18px;border-radius:22px;border-end-end-radius:6px;box-shadow:0 0 0 1.5px #D9B45B,0 14px 24px -8px rgba(38,66,84,.35)}
-body:has(.stick:not([hidden])) .pop{bottom:104px}
 @keyframes popwave{25%{transform:rotate(-6deg) translateY(-6px)}75%{transform:rotate(6deg) translateY(-3px)}}
+@media(max-width:860px){.pop{display:none}}
 @media(min-width:861px){.pop{bottom:28px!important;inset-inline-end:28px}.pop .popf{width:140px}}
 @media(prefers-reduced-motion:reduce){.pop{transition:none}.pop.on .popf{animation:none}}`;
 export const POP_HTML = `<div class="pop" id="pop" aria-hidden="true"><p></p><img class="popf" src="/media/pose-answer.webp" alt="" width="360" height="520"></div>`;

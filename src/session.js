@@ -21,7 +21,7 @@ import { handleCommand, ownerContext, OWNER_SYSTEM, ownerSystemFor, localManageR
 import { clinicCommand, clinicOn, clinicOff, clinicState, clinicMarkTold, CLINIC_REPLY, CLINIC_CRISIS_LINE, CRISIS_RE } from "./clinic.js";
 import { classifyMessage } from "./classify.js";
 import { blockReason } from "./billing.js";
-import { addReply, getTenant, listTenants, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
+import { addReply, startTrial, holdTrial, getTenant, listTenants, authDirOf, hubspotToken, setHubspotError, crmConfig, setCrmError } from "./tenants.js";
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
@@ -531,7 +531,8 @@ export class WaSession {
 
   /** סימון בדיסק שהמספר היה מחובר (גם לשומר, אחרי הפעלה מחדש). בחיבור הראשון בלבד — הודעה ללקוח שהוא מחובר. */
   markLinked() {
-    const mark = path.join(path.dirname(authDirOf(this.id)), "_was_linked"), first = !fs.existsSync(mark);
+    const mark = linkedMark(this.id), first = !fs.existsSync(mark);
+    startTrial(this.id);
     try { fs.writeFileSync(mark, String(Date.now())); } catch { return; }
     if (first && this.tenant?.contact) onFirstLink.send?.(this.tenant, this.state.me);
   }
@@ -1246,8 +1247,10 @@ const sessions = new Map();
 /** השרת קובע כאן איך נשלחת ללקוח ההודעה שהמספר שלו מחובר (ממספר המערכת). */
 export const onFirstLink = { send: null };
 export function getSession(id) { return sessions.get(id) || null; }
+const linkedMark = (id) => path.join(path.dirname(authDirOf(id)), "_was_linked");
 export async function startSession(id) {
   let s = sessions.get(id);
+  if (!s && !fs.existsSync(linkedMark(id))) holdTrial(id);
   if (!s) { s = new WaSession(id); sessions.set(id, s); }
   await s.start();
   return s;

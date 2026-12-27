@@ -2,10 +2,14 @@
 import { face } from "./smi.js";
 
 export const DEMOS = {
-  clinic: { label: "קליניקה", biz: "הקליניקה של דנה", chat: [
+  clinic: { label: "קוסמטיקה", biz: "הקליניקה של דנה", chat: [
     ["היי, כמה עולה טיפול פנים?", "היי, טיפול פנים עולה 280 ₪ ונמשך כשעה."],
     ["אפשר לקבוע לחמישי?", "כן. אפשר לבחור שעה בקישור לקביעת תור."],
     ["אפשר לדבר עם דנה?", "בטח. העברתי לדנה, והיא תחזור אלייך."]], note: "מיכל מבקשת לדבר איתך" },
+  therapy: { label: "טיפול", biz: "יעל, טיפול רגשי", chat: [
+    ["היי, כמה עולה פגישה ראשונה?", "היי, פגישה ראשונה עולה 350 ₪ ונמשכת 50 דקות."],
+    ["אפשר גם בזום?", "כן, בקליניקה או בזום. בוחרים שעה בקישור לקביעת תור."],
+    ["אפשר לדבר עם יעל לפני?", "בטח. העברתי ליעל, והיא תחזור אלייך."]], note: "נועה מבקשת לדבר איתך" },
   dental: { label: "רופא שיניים", biz: "המרפאה של ד״ר לוי", chat: [
     ["היי, כמה עולה ניקוי שיניים?", "היי, ניקוי אצל שיננית עולה 250 ₪."],
     ["איפה אתם נמצאים?", "ברחוב הדוגמה 12. יש חניה ליד."],
@@ -17,10 +21,14 @@ export const DEMOS = {
 };
 
 const DEMOS_EN = {
-  clinic: { label: "Clinic", biz: "Dana's clinic", chat: [
+  clinic: { label: "Beautician", biz: "Dana's clinic", chat: [
     ["Hi, how much is a facial?", "Hi, a facial is ₪280 and takes about an hour."],
     ["Can I book Thursday?", "Yes. You can pick a time on the booking link."],
     ["Can I talk to Dana?", "Of course. I've told Dana, and she'll get back to you."]], note: "Michal wants to talk to you" },
+  therapy: { label: "Therapist", biz: "Yael, therapist", chat: [
+    ["Hi, how much is a first session?", "Hi, a first session is ₪350 and takes 50 minutes."],
+    ["Can we do it on Zoom?", "Yes, at the clinic or on Zoom. You can pick a time on the booking link."],
+    ["Can I talk to Yael first?", "Of course. I've told Yael, and she'll get back to you."]], note: "Noa wants to talk to you" },
   dental: { label: "Dentist", biz: "Dr. Levi's practice", chat: [
     ["Hi, how much is a cleaning?", "Hi, a cleaning with our hygienist is ₪250."],
     ["Where are you?", "12 Example Street. There is parking nearby."],
@@ -37,7 +45,7 @@ const WORDS = {
 
 export const EXPLAIN_CSS = `
 .show{position:relative;width:min(100%,420px);margin:0 auto}
-.kinds{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+.kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}
 .phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1.5px #D9B45B,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
 .screen{border-radius:35px;background:#EEF3F6;overflow:hidden;display:flex;flex-direction:column;height:510px}
 .top{display:flex;align-items:center;gap:12px;background:#fff;padding:14px 18px;border-bottom:1px solid #E1E8EC}

@@ -4,17 +4,17 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++;
 const t0 = Date.UTC(2026, 11, 23), D = 86400000;
 ok(billingState({}, t0) === null && blockReason({}, t0) === "", "existing connections are not limited");
 const t = { billing: newBilling(t0) };
-ok(billingState(t, t0 + 3 * D).open, "trial open on day 4");
-ok(billingState(t, t0 + 4 * D).state === "trial_over", "trial stops after 4 days");
+ok(billingState(t, t0 + 6 * D).open, "trial open on day 7");
+ok(billingState(t, t0 + 7 * D).state === "trial_over", "trial stops after 7 days");
 ok(billingState({ billing: { ...t.billing, used: TRIAL_REPLIES } }, t0).state === "cap", "trial reply cap");
 const paid = { billing: { since: t0, used: 500, paidUntil: t0 + 30 * D } };
 ok(billingState(paid, t0 + 10 * D).open, "paid is open");
 ok(billingState({ billing: { ...paid.billing, used: MONTH_REPLIES } }, t0).state === "cap", "monthly cap");
 ok(billingState(paid, t0 + 31 * D).state === "expired", "paid expires");
 const at = (d, h) => t0 + d * D + (h - 2) * 3600000; // שעון ישראל בדצמבר: UTC+2
-ok(!reminderDue(t, at(2, 12)) && reminderDue(t, at(3, 12)), "reminder on day 3 only");
-ok(!reminderDue(t, at(3, 23)), "no reminder at night");
-ok(!reminderDue({ billing: { ...t.billing, reminded: 1 } }, at(3, 12)), "reminder sent once");
+ok(!reminderDue(t, at(5, 12)) && reminderDue(t, at(6, 12)), "reminder on the last day only");
+ok(!reminderDue(t, at(6, 23)), "no reminder at night");
+ok(!reminderDue({ billing: { ...t.billing, reminded: 1 } }, at(6, 12)), "reminder sent once");
 {
   const p = (x) => ({ billing: { ...t.billing, reminded: 1, paidUntil: at(31, 12), ...x } });
   ok(reminderDue(p(), at(31, 9)) && !reminderDue(p(), at(29, 12)) && !reminderDue(p(), at(32, 12)), "Bit / PayPal month: reminder on the last day only");
@@ -25,5 +25,5 @@ ok(refundOf(paid, t0 + 10 * D).amount === 232.67, "pro-rata refund after 10 days
 ok(refundOf(t, t0).amount === 0 && refundOf(paid, t0 + 31 * D).amount === 0, "no refund in trial or after expiry");
 const gone = { billing: { ...paid.billing, canceled: { at: t0, days: 20, refund: 235.21 } } };
 ok(!billingState(gone, t0 + D).open && blockReason(gone, t0 + D) === "המנוי בוטל", "cancel stops the bot at once");
-ok(!reminderDue({ billing: { ...t.billing, canceled: { at: t0 } } }, at(3, 12)), "no reminder after cancel");
+ok(!reminderDue({ billing: { ...t.billing, canceled: { at: t0 } } }, at(6, 12)), "no reminder after cancel");
 console.log(fail + " FAIL"); if (fail) process.exit(1);

@@ -184,7 +184,17 @@ export const isApproved = (t) => !!t && t.approved !== false;
 
 export function startBilling(id) {
   const t = getTenant(id);
-  if (t && !t.billing) { t.billing = newBilling(); save(tenants); }
+  if (t && !t.billing) { t.billing = newBilling(0); save(tenants); }
+}
+/** הוואטסאפ התחבר: מכאן נספרים ימי הניסיון. חיבור חוזר לא מתחיל אותם מחדש. */
+export function startTrial(id, now = Date.now()) {
+  const b = getTenant(id)?.billing;
+  if (b && !b.since && !b.paidUntil && !b.canceled) { b.since = now; save(tenants); }
+}
+/** מי שאושר לפני השינוי ועוד לא חיבר וואטסאפ אף פעם: הימים שלו לא נספרים. */
+export function holdTrial(id) {
+  const b = getTenant(id)?.billing;
+  if (b?.since && !b.paidUntil && !b.canceled && !b.used) { b.since = 0; delete b.reminded; save(tenants); }
 }
 export function markReminded(id) {
   const t = getTenant(id);
