@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConversationsTableOnly",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem"
+      ],
+      "Resource": "${table_arn}"
+    },
+    {
+      "Sid": "NoScansOrTableAdmin",
+      "Effect": "Deny",
+      "Action": ["dynamodb:Scan", "dynamodb:DeleteTable", "dynamodb:UpdateTable", "dynamodb:UpdateTimeToLive", "dynamodb:ExportTableToPointInTime"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "TableKeyViaDynamoDbOnly",
+      "Effect": "Allow",
+      "Action": ["kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt"],
+      "Resource": "${kms_key_arn}",
+      "Condition": { "StringEquals": { "kms:ViaService": "dynamodb.${region}.amazonaws.com" } }
+    },
+    {
+      "Sid": "OnlyFromOurVpc",
+      "Effect": "Deny",
+      "NotAction": ["kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": { "aws:SourceVpc": "${vpc_id}" },
+        "Bool": { "aws:ViaAWSService": "false" }
+      }
+    }
+  ]
+}
