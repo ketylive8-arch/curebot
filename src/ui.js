@@ -25,7 +25,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F4F6F8">
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>SMI | סמי עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
+<title>סמי, הבוט לעסקים | עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">

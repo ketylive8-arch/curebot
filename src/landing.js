@@ -34,7 +34,7 @@ const FAQ_EN = [
 ];
 const HE = {
   lang: "he", dir: "rtl", path: "/", locale: "he_IL", slogan: SLOGAN, faq: FAQ_HE,
-  title: "SMI | בוט וואטסאפ לעסקים: סמי עונה ללקוחות שלכם",
+  title: "סמי, הבוט לעסקים | עונה ללקוחות שלכם בוואטסאפ",
   desc: "סמי הוא בוט וואטסאפ בעברית לעסקים קטנים: קליניקות, רופאי שיניים, קוסמטיקאיות ומספרות. עונה ללקוחות יום ולילה ומעביר אליכם מה שחשוב. 7 ימים חינם, בלי כרטיס אשראי.",
   nav: [["#work", "איך זה עובד"], ["#film", "סרטון הדרכה"], ["#price", "מחיר"], ["#faq", "שאלות"]], enter: "כניסה<i> ללקוחות</i>", other: ["/en", "en", "English"],
   btn: "מתחילים 7 ימים חינם", buy: "הרשמה בלי כרטיס אשראי", watch: "לראות איך זה עובד", smi: "סמי, לחצו לעוד משפט", hi: "היי, אני סמי, הבוט שלכם.",
@@ -233,7 +233,7 @@ ${[
   ["החיבור לוואטסאפ", [KNOW, "לא שולחים דרך סמי דיוור או הודעות לא רצויות."]],
   ["באחריות בעל העסק", ["ליידע את הלקוחות שעונה להם בוט.", "לא לבקש מידע רפואי בצ׳אט.", "לחבר רק מספר ששייך לעסק."]]
 ].map(part).join("\n")}
-<p><a href="/privacy">מדיניות הפרטיות</a></p></main>`, { title: "SMI · תנאי שימוש", path: "/terms" });
+<p><a href="/privacy">מדיניות הפרטיות</a></p></main>`, { title: "סמי, הבוט לעסקים | תנאי שימוש", path: "/terms" });
 }
 export function notFound({ nonce }) {
   return shell(HE, nonce, `<main class="w text"><h1>הדף הזה לא קיים</h1><p>אולי הקישור ישן או נחתך בהעתקה.</p><p class="acts"><a class="cta" href="/join?plan=bot">${HE.btn}</a><a class="watch" href="/">לדף הבית</a><a class="watch" href="/login">כניסה ללקוחות</a></p></main>`, { title: "SMI · הדף לא נמצא", path: "/" });
@@ -294,5 +294,5 @@ export function privacy({ nonce }) {
 <div class="chapters">${POLICY.map(([h, list], i) => `<details${i ? "" : " open"}><summary><h2>${h}</h2></summary><ul>${list.map(x => `<li>${x}</li>`).join("")}</ul></details>`).join("\n")}</div>
 <section class="know" id="customers"><h2>כתבתם לעסק וענה לכם SMI Bot?</h2>
 <p>זו ההודעה הקצרה ללקוחות. בעלי עסקים יכולים להעתיק אותה לוואטסאפ, עם שם העסק שלהם.</p>
-<blockquote>היי, כאן העוזר הדיגיטלי של [שם העסק]. התשובות כאן נכתבות בבינה מלאכותית, וההודעות שלכם עוברות עיבוד כדי לענות לכם. את המערכת מפעילה Segev Marketing עבור העסק. נא לא לשלוח כאן מידע רפואי או פרטי תשלום. רוצים לדבר עם אדם? פשוט כתבו. מדיניות הפרטיות: ${SITE_URL}/privacy שאלות על פרטיות: segevmkg@gmail.com</blockquote></section></main>`, { title: "מדיניות פרטיות · SMI Bot מבית Segev Marketing", path: "/privacy" });
+<blockquote>היי, כאן העוזר הדיגיטלי של [שם העסק]. התשובות כאן נכתבות בבינה מלאכותית, וההודעות שלכם עוברות עיבוד כדי לענות לכם. את המערכת מפעילה Segev Marketing עבור העסק. נא לא לשלוח כאן מידע רפואי או פרטי תשלום. רוצים לדבר עם אדם? פשוט כתבו. מדיניות הפרטיות: ${SITE_URL}/privacy שאלות על פרטיות: segevmkg@gmail.com</blockquote></section></main>`, { title: "סמי, הבוט לעסקים | מדיניות פרטיות", path: "/privacy" });
 }
