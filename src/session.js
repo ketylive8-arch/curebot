@@ -25,7 +25,7 @@ import { addReply, startTrial, holdTrial, getTenant, listTenants, authDirOf, hub
 import { createCrm } from "./crm.js";
 import { createHubspot } from "./hubspot.js";
 import { CALENDLY as CALENDLY_LINK } from "./prompt.js";
-import { captureMessages, loadRecent, pickCatchupTargets } from "./catchup.js";
+import { captureMessages, loadRecent, pickCatchupTargets, dropRecent } from "./catchup.js";
 import { OUTREACH_TENANT, DAILY_CAP, OPTOUT_RE, loadOutreach, saveOutreach, fetchB2BLeads, pickOutreach, sentToday } from "./outreach.js";
 import { loadFollowups, saveFollowups, goodHour, followupText, FOLLOWUP_MS, NUDGE_MS, nudgeText } from "./followup.js";
 
@@ -273,7 +273,7 @@ export class WaSession {
       getMessage: async (key) => (key?.id && this.msgStore.get(key.id)) || undefined
     });
     this.sock = sock;
-    if (!auth.creds.account) this.traceLink(sock);
+    if (!auth.creds.account) { this.freshLink = true; this.traceLink(sock); } // נשאר דלוק גם אחרי ההפעלה מחדש שוואטסאפ דורשת בסוף הקישור
 
     sock.ev.on("creds.update", saveCreds);
     sock.ev.on("contacts.set", ({ contacts }) => this.registerContacts(contacts));
@@ -281,6 +281,7 @@ export class WaSession {
     sock.ev.on("contacts.update", (c) => this.registerContacts(c));
     // ההודעות של הימים האחרונים שוואטסאפ שולח בזמן הקישור — נשמרות להודעת המשך לפונים שלא נענו.
     sock.ev.on("messaging-history.set", ({ messages, syncType }) => {
+      if (this.wrongNumber(sock.user?.id?.split(":")[0], false) || this.state.status === "wrong") return;
       const n = captureMessages(this.id, messages);
       if (n) console.log(`[${this.id}] היסטוריה מהטלפון: ${n} הודעות פרטיות מהימים האחרונים נשמרו (סוג ${syncType ?? "?"})`);
     });
@@ -297,11 +298,20 @@ export class WaSession {
         this.state.lastEvent = "ממתין לסריקה";
       }
       if (connection === "open") {
+        const fresh = !!this.freshLink; this.freshLink = false;
         this.state.status = "connected";
         this.state.qrDataUrl = null;
         this.state.pairingCode = null;
         this.state.pairNote = "";
         this.state.me = sock.user?.id?.split(":")[0] || null;
+        this.reconnectAttempts = 0; this.loginFails = 0; this.downSince = 0;
+        if (this.wrongNumber(this.state.me, fresh)) {
+          // וואטסאפ של מספר אחר נסרק לתוך העסק הזה: לא עונים, לא שומרים הודעות, והמסך מבקש להחליף.
+          this.state.status = "wrong";
+          this.state.lastEvent = "חובר מספר של עסק אחר";
+          console.log(`[${this.id}] חובר מספר לא נכון (…${String(this.state.me).slice(-3)}) — לא עונה עד שיוחלף`);
+          return;
+        }
         this.state.lastEvent = "מחובר ועונה";
         this.reconnectAttempts = 0;
         this.loginFails = 0;
@@ -377,6 +387,7 @@ export class WaSession {
     });
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      if (this.state.status === "wrong") return;
       if (type === "notify") captureMessages(this.id, messages);
       for (const m of messages) {
         this.remember(m);
@@ -504,6 +515,9 @@ export class WaSession {
     if (!d) throw new Error("צריך להזין את מספר הוואטסאפ שרוצים לחבר");
     d = d.startsWith("972") ? d : "972" + d.replace(/^0/, "");
     if (!/^972\d{8,9}$/.test(d)) throw new Error("מספר הטלפון לא נראה תקין");
+    const t = this.tenant, mine = t?.ownerNumber;
+    if (mine && d !== mine && (!t.adminOwned || this.wrongNumber(d, true))) throw new Error(`החשבון הזה שייך למספר ${local(mine)}, והקוד יכול לחבר רק אותו. כל מספר מתחבר בחשבון שלו.`);
+    if (this.state.status === "wrong") throw new Error("קודם לוחצים על ״ניתוק וחיבור המספר הנכון״");
     if (this.state.status === "connected") throw new Error("החיבור הזה כבר מחובר");
     if (this.state.status !== "qr" || !this.sock) throw new Error("החיבור עוד מתכונן — נסי שוב בעוד כמה שניות");
     // קוד חיבור קשור לחלון החיבור הנוכחי. אם החלון כבר פתוח יותר מחצי דקה — פותחים חלון חדש (כ-6 דקות),
@@ -527,6 +541,13 @@ export class WaSession {
     this.state.pairingCode = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     this.state.lastEvent = "ממתין להקלדת הקוד בטלפון";
     return this.state.pairingCode;
+  }
+
+  /** האם המספר הזה לא שייך לעסק הזה: רשום בעסק אחר, או (בקישור חדש של לקוח) שונה מהמספר שנרשם. */
+  wrongNumber(me, fresh) {
+    const t = this.tenant;
+    if (!me || !t?.ownerNumber || me === t.ownerNumber) return false;
+    return listTenants().some(x => x.id !== this.id && x.ownerNumber === me) || (fresh && !t.adminOwned);
   }
 
   /** סימון בדיסק שהמספר היה מחובר (גם לשומר, אחרי הפעלה מחדש). בחיבור הראשון בלבד — הודעה ללקוח שהוא מחובר. */
@@ -562,11 +583,17 @@ export class WaSession {
 
   /** ניתוק מוואטסאפ + מחיקת פרטי ההתחברות → QR חדש לסריקה */
   async disconnect() {
+    const wrong = this.state.status === "wrong";
     try { await this.sock?.logout(); } catch { /* ignore */ }
     this.closeSocket();
     try { fs.rmSync(authDirOf(this.id), { recursive: true, force: true }); } catch { /* ignore */ }
     this.savedContacts.clear();
-    this.state = { ...this.state, status: "starting", qrDataUrl: null, pairingCode: null, me: null, lastEvent: "יוצר קוד QR חדש…" };
+    if (wrong) { // מה שהגיע מהמספר הלא נכון לא נשאר בחשבון הזה, והחיבור הראשון עוד לפנינו
+      dropRecent(this.id); this.leads.clear(); this.pending.clear();
+      try { fs.rmSync(linkedMark(this.id), { force: true }); } catch { /* ignore */ }
+      holdTrial(this.id);
+    }
+    this.state = { ...this.state, pairTo: null, pairNote: "", status: "starting", qrDataUrl: null, pairingCode: null, me: null, lastEvent: "יוצר קוד QR חדש…" };
     await this.start();
   }
 
@@ -1247,6 +1274,7 @@ const sessions = new Map();
 /** השרת קובע כאן איך נשלחת ללקוח ההודעה שהמספר שלו מחובר (ממספר המערכת). */
 export const onFirstLink = { send: null };
 export function getSession(id) { return sessions.get(id) || null; }
+const local = (n) => String(n || "").replace(/^972/, "0").replace(/^(\d{3})(\d+)$/, "$1-$2");
 const linkedMark = (id) => path.join(path.dirname(authDirOf(id)), "_was_linked");
 export async function startSession(id) {
   let s = sessions.get(id);

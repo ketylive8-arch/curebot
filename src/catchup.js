@@ -18,6 +18,7 @@ const textOf = (msg) => {
 };
 
 export function loadRecent(id) { try { return JSON.parse(fs.readFileSync(fileOf(id), "utf8")); } catch { return {}; } }
+export function dropRecent(id) { try { fs.rmSync(fileOf(id), { force: true }); } catch { /* ignore */ } }
 function saveRecent(id, data) {
   try { fs.mkdirSync(path.dirname(fileOf(id)), { recursive: true }); fs.writeFileSync(fileOf(id), JSON.stringify(data)); } catch { /* ignore */ }
 }

@@ -381,6 +381,7 @@ async function api(path, opts = {}) {
 const STATUS = {
   connected:    ["ok",   "מחובר ועונה"],
   paused:       ["bad",  "מחובר, אבל לא עונה"],
+  wrong:        ["bad",  "חובר מספר לא נכון"],
   qr:           ["wait", "הוואטסאפ לא מחובר"],
   starting:     ["wait", "מתחבר…"],
   disconnected: ["bad",  "מנותק — מתחבר מחדש"],
@@ -1018,7 +1019,7 @@ async function renderConn(id) {
   function renderHero(s) {
     const hero = document.getElementById("hero");
     mood(payState ? "remind" : s.status === "connected" ? "" : s.status === "qr" ? "remind" : "focus");
-    document.getElementById("cur").textContent = s.status === "paused" ? "הוואטסאפ מחובר, אבל אני לא עונה עד שהמנוי יחודש." : s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
+    document.getElementById("cur").textContent = s.status === "wrong" ? "חובר כאן מספר של עסק אחר, אז אני לא עונה." : s.status === "paused" ? "הוואטסאפ מחובר, אבל אני לא עונה עד שהמנוי יחודש." : s.status === "connected" ? "הכול מחובר ואני עונה לפניות. " + (isAdmin ? "" : "אתם לא תוכלו בלעדיי.") : s.status === "qr" ? "כדי שאתחיל לענות, צריך לחבר את הוואטסאפ." : "החיבור עולה, עוד רגע.";
     if (s.status === "qr" && s.qrDataUrl) {
       const film = document.getElementById("howto"); // עוד לא מחובר: סרטון ההדרכה פתוח מראש
       if (!film.dataset.seen) { film.dataset.seen = "1"; film.open = true; film.querySelector("b").textContent = "איך מחברים? סרטון קצר"; }
@@ -1037,7 +1038,7 @@ async function renderConn(id) {
           "<li><span>בוואטסאפ: <b>הגדרות</b> ← <b>מכשירים מקושרים</b> ← <b>קישור מכשיר</b>.</span></li>" +
           "<li><span>למטה במסך הסריקה: <b>״קישור באמצעות מספר טלפון במקום זאת״</b> — והקלידו את הקוד.</span></li></ol>" +
           '<form id="pf" class="row" style="margin-top:12px" novalidate><label class="sr" for="pph">מספר הוואטסאפ לחיבור</label>' +
-          '<input id="pph" type="tel" inputmode="tel" autocomplete="tel" placeholder="054-0000000" style="flex:1;min-width:190px">' +
+          '<input id="pph" type="tel" inputmode="tel" autocomplete="off" placeholder="054-0000000" value="' + esc(s.owner ? phone(s.owner) : "") + '" style="flex:1;min-width:190px">' +
           '<button class="btn btn-primary" type="submit">קבלת קוד</button></form>' +
           '<div class="err" id="perr" role="alert"></div><div id="pcode" aria-live="polite"></div>' +
         "</div>" +
@@ -1074,6 +1075,16 @@ async function renderConn(id) {
           const pc = document.getElementById("pcode"); pc.dataset.code = r.code; pc.innerHTML = codeBox(r.code, document.getElementById("pph").value); document.getElementById("perr").textContent = ""; say("הקוד מוכן: " + r.code.split("").join(" "));
         } catch (er) { err.textContent = er.message; }
         finally { btn.disabled = false; }
+      };
+    } else if (s.status === "wrong") {
+      hero.innerHTML = '<h2 style="margin:0 0 8px">חובר כאן מספר לא נכון</h2>' +
+        '<p style="margin:0 0 12px">החשבון הזה שייך למספר <b><bdi>' + esc(phone(s.owner)) + "</bdi></b>, אבל חובר אליו הוואטסאפ של <b><bdi>" + esc(phone(s.me)) + "</bdi></b>. סמי לא עונה כאן עד שמחליפים.</p>" +
+        '<p class="muted" style="margin:0 0 14px">לוחצים על הכפתור, ואז מחברים עם הטלפון של <bdi>' + esc(phone(s.owner)) + '</bdi>. השיחות של המספר השני יימחקו מהחשבון הזה. בטלפון עצמו לא נמחק כלום.</p>' +
+        '<button class="btn btn-primary" type="button" id="fixnum">ניתוק וחיבור המספר הנכון</button><div class="err" id="fixerr" role="alert"></div>';
+      document.getElementById("fixnum").onclick = async (e) => {
+        e.target.disabled = true;
+        try { await api("/api/tenants/" + encodeURIComponent(id) + "/disconnect", { method: "POST", body: {} }); lastStatus = null; say("נותק. עכשיו מחברים את המספר הנכון"); refresh(); }
+        catch (er) { document.getElementById("fixerr").textContent = er.message; e.target.disabled = false; }
       };
     } else if (s.status === "paused") {
       hero.innerHTML = '<h2 style="margin:0 0 4px">הוואטסאפ מחובר, וסמי מחכה</h2><p class="muted" style="margin:0">המספר ' + esc(phone(s.me)) + " נשאר מחובר. סמי יחזור לענות כשהמנוי יחודש, ולא צריך לחבר מחדש.</p>";

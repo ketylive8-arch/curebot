@@ -414,8 +414,9 @@ app.get("/api/tenants/:id", requireTenantAccess, (req, res) => {
   const full = statusOf(t.id);
   // פרטיות: על חיבור של מישהו אחר, המנהלת מקבלת רק סטטוס ומונים — בלי תוכן הודעות ובלי מספרי פונים.
   const isPrivateForViewer = req.who.role === "admin" && !t.adminOwned;
+  full.owner = t.ownerNumber || null;
   const status = isPrivateForViewer
-    ? { status: full.status, me: full.me || null, lastEvent: full.lastEvent, qrDataUrl: full.qrDataUrl, pairingCode: full.pairingCode, pairNote: full.pairNote, pairTo: full.pairTo, handled: full.handled || 0, activeChats: full.activeChats || 0 }
+    ? { owner: full.owner, status: full.status, me: full.me || null, lastEvent: full.lastEvent, qrDataUrl: full.qrDataUrl, pairingCode: full.pairingCode, pairNote: full.pairNote, pairTo: full.pairTo, handled: full.handled || 0, activeChats: full.activeChats || 0 }
     : full;
   const leads = (!isPrivateForViewer && t.b2b && !t.b2b.error) ? { url: B2B_URL, email: t.b2b.email, password: t.b2b.password } : null;
   res.json({ tenant: publicTenant(t), status, private: isPrivateForViewer, ai: aiState(), leads });

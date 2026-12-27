@@ -41,4 +41,14 @@ const own = createTenant({ name: "חדש", ownerNumber: "0530000001", kind: "bus
 const nid = listTenants().find(t => t.ownerNumber === "972530000001").id; fs.mkdirSync(authDirOf(nid), { recursive: true });
 const n = new WaSession(nid); n.state.me = "972530000001"; n.markLinked(); n.markLinked(); new WaSession(nid).markLinked();
 ok(told.length === 1 && told[0] === "972530000001", "customer is told once, on the first link only");
+// מספר של עסק אחר לא נכנס לחשבון הזה
+const say = async (f) => { try { await f(); return ""; } catch (e) { return e.message; } };
+n.state.status = "qr"; n.sock = mk({}); n.qrSince = Date.now();
+ok(/053-0000001/.test(await say(() => n.pairingCode("053-0000000"))), "no code for another business's number");
+ok(await n.pairingCode("053-0000001") === "ABCD-1234", "a code for the business's own number");
+ok(n.wrongNumber("972530000000", false) && n.wrongNumber("972539999999", true) && !n.wrongNumber("972530000001", true) && !n.wrongNumber("972539999999", false), "a scan from another number is recognised; an existing link is left alone");
+const { captureMessages, loadRecent } = await import("../src/catchup.js"); const { getTenant } = await import("../src/tenants.js");
+captureMessages(nid, [{ key: { remoteJid: "972500000009@s.whatsapp.net", id: "a" }, messageTimestamp: Date.now() / 1000, message: { conversation: "שלום" } }]);
+n.start = async () => {}; n.state.status = "wrong"; const mark = path.join(path.dirname(authDirOf(nid)), "_was_linked"), had = fs.existsSync(mark) && Object.keys(loadRecent(nid)).length === 1;
+await n.disconnect(); ok(had && !fs.existsSync(mark) && !Object.keys(loadRecent(nid)).length && !getTenant(nid).billing?.since, "replacing a wrong number leaves nothing behind and the free days wait");
 if (fail) process.exit(1); console.log("✅ בדיקות קישור מספר חדש עברו"); process.exit(0);
