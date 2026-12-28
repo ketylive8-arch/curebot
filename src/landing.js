@@ -3,7 +3,7 @@
 import { SMI_VIDEO, HOWTO, LOGO, SLOGAN, SLOGAN_EN, LOGO_CSS, SMI_CSS, share, SITE_URL, POP_CSS, POP_HTML, POP_JS, popJs, FACE_CSS, FACE_JS, face, pose } from "./smi.js";
 import { PAY_CSS, PAY_JS, planPays, payMethods } from "./pay.js";
 import { EXPLAIN_CSS, explainHtml, explainJs } from "./explain.js";
-import { PRICE_ILS, TRIAL_DAYS } from "./billing.js";
+import { PRICE_ILS, TRIAL_DAYS, AUTO } from "./billing.js";
 export { SITE_URL };
 const MAIL = "segevmkg@gmail.com";
 /** האזהרה לפני החיבור: בתנאי השימוש, בהרשמה ובמסך החיבור. בדף הבית יש רק הסבר קצר וקישור לתנאים. */
@@ -267,7 +267,7 @@ const POLICY = [
     "<b>Anthropic ו-OpenAI:</b> ניסוח תשובות ותמלול, כמו שמוסבר בפרק הקודם.",
     "<b>Render:</b> אחסון המערכת. השרת נמצא בפרנקפורט, גרמניה.",
     "<b>CRM שבעל העסק חיבר</b> (HubSpot, Pipedrive, monday, Fireberry או כתובת אחרת שבחר): טלפון, שם, מקור הפנייה, ההודעה הראשונה, שלב הטיפול ולפעמים קטע מהודעה נוספת. מה שנשמר שם כפוף למדיניות של בעל העסק ושל אותה מערכת.",
-    "<b>Grow, ביט ו-PayPal:</b> התשלום נעשה אצלם, לפי המדיניות שלהם.",
+    `<b>Grow, ביט ו-PayPal:</b> התשלום נעשה אצלם, לפי המדיניות שלהם.${AUTO ? " כשפותחים תשלום ב-Grow נמסרים להם השם, שם העסק, הטלפון והמייל, כדי לזהות את התשלום ולשלוח קבלה." : ""}`,
     "<b>Google:</b> הגופנים באתר נטענים מ-Google, ולכן כתובת הרשת של הגולש מגיעה אליה. פניות תמיכה נשלחות לתיבת Gmail.",
     "<b>העברה מחוץ לישראל:</b> המידע נשמר בגרמניה, והספקים עשויים לעבד אותו גם במדינות אחרות.",
     "נמסור מידע לרשות מוסמכת אם החוק יחייב אותנו."]],

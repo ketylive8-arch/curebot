@@ -21,5 +21,18 @@ services:
         sync: false        # אופציונלי: תשובות זורמות + תמלול קולי
       - key: CARD_URL
         sync: false        # קישור הוראת הקבע באשראי (Grow). הסכום בקישור חייב להיות זהה ל-PRICE_ILS
+      # תשלומים אוטומטיים דרך Grow. כבוי עד שמזינים GROW_USER_ID ו-GROW_PAGE_CODE (מתקבלים מהתמיכה של Grow)
+      - key: GROW_USER_ID
+        sync: false
+      - key: GROW_PAGE_CODE
+        sync: false        # דף הוראת קבע
+      - key: GROW_PAGE_CODE_ONCE
+        sync: false        # דף תשלום חד-פעמי: ביט, ובדיקת 1 ₪
+      - key: GROW_API_KEY
+        sync: false        # רק אם Grow נתנו
+      - key: GROW_WEBHOOK_KEY
+        sync: false
+      - key: GROW_ENV
+        sync: false        # "sandbox" = ניסיון, רק חשבון הבדיקה. ריק = אמיתי
       - key: STT_MODEL
         value: whisper-1

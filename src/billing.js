@@ -10,6 +10,10 @@ export const CARD_URL = /^https:\/\/pay\.grow\.link\/[\w~-]+$/.test(process.env.
 // כניסת בדיקה חד-פעמית של המנהלת: תשלום חד-פעמי של 1 ₪ ב-Grow. לקוחות לא רואים את הקישור הזה.
 export const TEST_PRICE = 1;
 export const TEST_URL = "https://pay.grow.link/NDcyNjY~1e50d0563954fa5ee8380c13eda08710-NDUyNzU5MQ";
+export const SITE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "https://curebot-whatsapp.onrender.com";
+// תשלום אוטומטי מלא דרך Grow (grow.js): הלקוח משלם מהאזור האישי, ולא מקישור קבוע.
+export const AUTO = !!(process.env.GROW_USER_ID && process.env.GROW_PAGE_CODE) && process.env.GROW_ENV !== "sandbox";
+const AUTO_BIT = AUTO && !!process.env.GROW_PAGE_CODE_ONCE;
 export const priceOf = (t) => t?.test ? TEST_PRICE : PRICE_ILS;
 // תשלום בביט: המספר שאליו מעבירים. ריק = לא מוצג.
 export const BIT_PHONE = /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
@@ -22,6 +26,7 @@ export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
   features: [`${TRIAL_DAYS} ימים חינם, ללא התחייבות`, `ואז ${PRICE_ILS} ₪ לחודש, מחיר סופי`, "סמי עונה ללקוחות יום ולילה", "מבטלים בכל רגע"]
 };
+const LIVE_GRACE = 11; // כש-Grow מדווחים על כל חיוב: הם מנסים שוב עד 10 ימים לפני שמוותרים
 const GRACE_DAYS = 3; // החיוב החודשי נקלט לפעמים מעט אחרי סוף התקופה
 const DAY = 24 * 3600 * 1000;
 // since: 0 = אושר ועוד לא חיבר וואטסאפ. ימי הניסיון מתחילים בחיבור הראשון.
@@ -45,7 +50,7 @@ export function billingState(t, now = Date.now()) {
   const limit = paid ? MONTH_REPLIES : TRIAL_REPLIES;
   const auto = b.via === "card";
   if (paid && b.pastDue) return { state: "past_due", paid, until, used: b.used, limit, auto, open: false };
-  const state = now >= until + (auto ? GRACE_DAYS * DAY : 0) ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
+  const state = now >= until + (auto ? (b.live ? LIVE_GRACE : GRACE_DAYS) * DAY : 0) ? (paid ? "expired" : "trial_over") : b.used >= limit ? "cap" : paid ? "active" : "trial";
   return { state, paid, until, used: b.used, limit, auto, open: state === "trial" || state === "active" };
 }
 /** החזר יחסי בביטול: המחיר × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
@@ -90,10 +95,11 @@ export function usageText(t, level, s, payUrl = PAYMENT_URL) {
   return `${hi} הגענו לגבול השימוש החודשי ב-${t.name}, ולכן הפסקתי לענות ללקוחות. לא חויבתם בתוספת.\n${s.auto ? `אחזור לענות ב-${date}, כשיתחיל חודש חדש.` : "כדי שאמשיך עכשיו, אפשר לשלם על חודש נוסף באזור האישי."}\nצריכים יותר? כתבו לנו: segevmkg@gmail.com`;
 }
 const payLines = (payUrl) => [
-  CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
+  AUTO && payUrl === PAYMENT_URL && `לתשלום באשראי${AUTO_BIT ? " או בביט" : ""}, מהאזור האישי: ${SITE}/login`,
+  !AUTO && CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
   payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),
-  (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
-  (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור האישי.',
+  !AUTO_BIT && (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
+  (payUrl === PAYMENT_URL && (payUrl || (!AUTO && CARD_URL) || (!AUTO_BIT && (BIT_URL || BIT_PHONE)))) && (AUTO_BIT ? "ב-PayPal" : "בביט וב-PayPal") + ' כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור האישי.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
 /** אישור ללקוח שהמנוי בוטל. r = מה שחזר מ-cancelBilling. */
 export const cancelText = (t, r, site = "") => [`היי ${t.contact?.name || ""}, כאן סמי. המנוי של ${t.name} בוטל, והפסקתי לענות ללקוחות.`,
