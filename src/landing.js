@@ -235,6 +235,11 @@ ${[
 ].map(part).join("\n")}
 <p><a href="/privacy">מדיניות הפרטיות</a></p></main>`, { title: "סמי, הבוט לעסקים | תנאי שימוש", path: "/terms" });
 }
+/** כניסת הבדיקה: הסבר קצר וכפתור אחד. הקישור מתנצל רק בלחיצה. */
+export function tryPage({ nonce, admin }) {
+  return shell(HE, nonce, `<main class="w text"><h1>בדיקת תשלום וביטול</h1><p>חשבון בדיקה של סמי: משלמים 1 ₪ באשראי, רואים שהתשלום עבר, ומבטלים. הקישור נפתח פעם אחת בלבד.</p>${admin ? "<p><b>הדפדפן הזה מחובר לאזור הניהול.</b> הכניסה תחליף אותו בחשבון הבדיקה. עדיף לפתוח את הקישור בטלפון אחר או בחלון פרטי.</p>" : ""}<p class="acts"><button class="cta" id="go" type="button" style="border:0;font-family:inherit;cursor:pointer">כניסה לחשבון הבדיקה</button></p><p id="er" role="alert"></p></main>
+<script nonce="${nonce}">const b=document.getElementById("go");b.onclick=async()=>{b.disabled=true;try{const r=await fetch("/api/try",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:location.pathname.split("/")[2]})}),j=await r.json();if(!r.ok)throw Error(j.error);location.href=j.to}catch(e){document.getElementById("er").textContent=e.message||"לא הצלחנו להיכנס. נסו שוב.";b.disabled=false}}</script>`, { title: "סמי, הבוט לעסקים | חשבון בדיקה", path: "/try" });
+}
 export function notFound({ nonce }) {
   return shell(HE, nonce, `<main class="w text"><h1>הדף הזה לא קיים</h1><p>אולי הקישור ישן או נחתך בהעתקה.</p><p class="acts"><a class="cta" href="/join?plan=bot">${HE.btn}</a><a class="watch" href="/">לדף הבית</a><a class="watch" href="/login">כניסה ללקוחות</a></p></main>`, { title: "SMI · הדף לא נמצא", path: "/" });
 }

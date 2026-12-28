@@ -7,6 +7,10 @@ export const PAID_DAYS = 30;
 export const PRICE_ILS = 349; // המחיר הסופי שהלקוח משלם. חייב להיות זהה לסכום בקישור של Grow
 // תשלום באשראי: קישור הוראת קבע ב-Grow. הם מחייבים כל חודש לבד, אבל עצירה והחזר עושים אצלם ידנית.
 export const CARD_URL = /^https:\/\/pay\.grow\.link\/[\w~-]+$/.test(process.env.CARD_URL || "") ? process.env.CARD_URL : "";
+// כניסת בדיקה חד-פעמית של המנהלת: תשלום חד-פעמי של 1 ₪ ב-Grow. לקוחות לא רואים את הקישור הזה.
+export const TEST_PRICE = 1;
+export const TEST_URL = "https://pay.grow.link/NDcyNjY~1e50d0563954fa5ee8380c13eda08710-NDUyNzU5MQ";
+export const priceOf = (t) => t?.test ? TEST_PRICE : PRICE_ILS;
 // תשלום בביט: המספר שאליו מעבירים. ריק = לא מוצג.
 export const BIT_PHONE = /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
 // הקישור האישי מתוך קוד ה-QR של ביט. כשהוא קיים מציגים קוד וקישור, ולא את מספר הטלפון.
@@ -47,6 +51,7 @@ export function billingState(t, now = Date.now()) {
 /** החזר יחסי בביטול: המחיר × הימים המלאים שנותרו ÷ ימי התקופה. בניסיון או אחרי הסיום אין מה להחזיר. */
 export function refundOf(t, now = Date.now()) {
   const b = t?.billing;
+  if (t?.test) return b?.paidUntil > now && !b.canceled ? { days: PAID_DAYS, amount: TEST_PRICE } : { days: 0, amount: 0 }; // בבדיקה מחזירים את כל השקל
   if (b?.periodStart && !b.canceled) { // הוראת קבע (גם אחרי שהכרטיס הוסר): לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
     const total = Math.round((b.paidUntil - b.periodStart) / DAY);
     if (total <= 0) return { days: 0, amount: 0 };
@@ -65,7 +70,7 @@ export const blockReason = (t, now) => {
 /** תזכורת אחת ביום האחרון של הניסיון, בשעות היום בישראל. */
 export function reminderDue(t, now = Date.now()) {
   const b = t?.billing;
-  if (!b || b.canceled || t.approved === false) return false;
+  if (!b || b.canceled || t.approved === false || t.test) return false;
   // מנוי בביט או ב-PayPal לא מתחדש לבד, ולכן גם לפני סוף כל חודש נשלחת תזכורת. הוראת קבע באשראי מתחדשת לבד.
   if (b.paidUntil ? b.via === "card" || b.pastDue || b.claimedAt || b.reminded === b.paidUntil : b.reminded) return false;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));

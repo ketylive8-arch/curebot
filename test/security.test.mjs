@@ -17,7 +17,7 @@ try {
   // 1
   const adminR = routes.filter(r => r.g === "requireAdmin"), open = [];
   for (const r of adminR) for (const c of [null, a.c]) if ((await call(r.m, r.u.replace(":id", A), c)).s !== 401) open.push(r.u);
-  const PUBLIC = ["/api/login", "/api/code", "/api/signup", "/api/plans", "/api/logout", "/api/me", "/api/notify", "/api/tasks/agent"];
+  const PUBLIC = ["/api/login", "/api/code", "/api/signup", "/api/plans", "/api/logout", "/api/me", "/api/notify", "/api/tasks/agent", "/api/try"];
   row(1, "דפי ניהול סגורים", { "נתיב ניהול פתוח": adminR.length > 5 && !open.length, "נתיב חדש בלי הרשאה": routes.every(r => r.g || PUBLIC.includes(r.u)), "לוח משימות": (await call("GET", "/tasks")).s === 404 && (await call("GET", "/tasks?k=x")).s === 404, "סוכנים": (await call("POST", "/api/tasks/agent")).s === 401 && (await call("POST", "/api/notify", null, { text: "x" })).s === 401, "עוגייה מזויפת": (await call("GET", "/api/tenants", "cb_s=" + Buffer.from('{"role":"admin","exp":9999999999999}').toString("base64url") + ".x")).s === 401 });
   // 2
   const cross = []; for (const r of routes.filter(r => /:id/.test(r.u))) for (const c of [null, a.c]) if ((await call(r.m, r.u.replace(":id", Z), c)).s !== 401) cross.push(r.u);

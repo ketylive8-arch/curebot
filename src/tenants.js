@@ -3,7 +3,7 @@
 //  נשמר בדיסק הקבוע (DATA_DIR/tenants.json). קודי הגישה נשמרים רק כ-hash
 //  (scrypt), כך שגם מי שרואה את הקובץ לא יכול לשחזר אותם.
 // ============================================================
-import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, refundOf } from "./billing.js";
+import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, priceOf, refundOf } from "./billing.js";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -75,7 +75,7 @@ function normPhone(p) {
 /** מה שמותר להחזיר לדפדפן — בלי ה-hash של הקוד */
 export function publicTenant(t) {
   if (!t) return null;
-  const { codeHash, hubspot, crm, b2b, ...rest } = t;
+  const { codeHash, once, hubspot, crm, b2b, ...rest } = t;
   // המפתחות של HubSpot / ה-CRM לא יוצאים מהשרת — רק אם מחובר, לאיזו מערכת ומה התקלה האחרונה.
   return {
     ...rest,
@@ -182,6 +182,22 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
 
 export const isApproved = (t) => !!t && t.approved !== false;
 
+/** חשבון בדיקה: נכנסים אליו פעם אחת בקישור, משלמים 1 ₪ ומבטלים. בלי וואטסאפ. קישור קודם שלא נפתח נמחק. */
+const onceHash = (k) => crypto.createHash("sha256").update(String(k)).digest("hex");
+export function createTest(plan, now = Date.now()) {
+  for (const t of tenants.filter(x => x.test && x.once)) removeTenant(t.id);
+  const { tenant } = createTenant({ name: "חשבון בדיקה", plan: { ...plan, price: 1 } }), t = getTenant(tenant.id), key = crypto.randomBytes(24).toString("hex");
+  Object.assign(t, { test: true, once: { hash: onceHash(key), until: now + 24 * 3600 * 1000 } });
+  startBilling(t.id); save(tenants);
+  return { id: t.id, key };
+}
+/** הקישור נפתח: מחזיר את החשבון פעם אחת בלבד. */
+export function openTest(key, now = Date.now()) {
+  const h = onceHash(key), t = tenants.find(x => x.test && x.once?.hash === h);
+  if (!t || now > t.once.until) return null;
+  delete t.once; save(tenants);
+  return t.id;
+}
 export function startBilling(id) {
   const t = getTenant(id);
   if (t && !t.billing) { t.billing = newBilling(0); save(tenants); }
@@ -220,6 +236,8 @@ function addTodo(b, stop, refund, now) {
 export function markPaid(id, via = "", now = Date.now()) {
   const t = getTenant(id), b = t?.billing;
   if (!b) return null;
+  const test = !!t.test;
+  if (test && b.paidUntil > now && !b.canceled) return null;
   if (b.via === "card" && !b.canceled && !b.pastDue && !(b.swap && via === "card")) return null; // כבר מתחדש לבד
   const was = METHODS.includes(via) ? via : METHODS.includes(b.claimedVia) && b.claimedVia !== "card" ? b.claimedVia : "";
   if (b.canceled) { if (!b.canceled.refunded) addTodo(b, b.canceled.card ? "old" : "", b.canceled.refund || 0, now); } // ביטל וחזר לפני שהטיפול הסתיים
@@ -229,11 +247,11 @@ export function markPaid(id, via = "", now = Date.now()) {
   const from = b.canceled || b.via === "card" ? 0 : b.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
   if (via !== "card" && b.via === "card") addTodo(b, "all", 0, now); // החיוב באשראי נכשל ושילמו בדרך אחרת
   for (const k of ["canceled", "claimedAt", "claimedVia", "pastDue", "via", "anchor", "months", "periodStart", "swap", "warned"]) delete b[k];
-  if (via === "card") Object.assign(b, { via, anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1) });
+  if (via === "card" && !test) Object.assign(b, { via, anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1) });
   else b.paidUntil = Math.max(from, now) + PAID_DAYS * 24 * 3600 * 1000;
   b.used = 0;
   if (was) b.method = was;
-  note(b, "paid", { via: was, amount: PRICE_ILS }, now);
+  note(b, "paid", { via: was, amount: priceOf(t) }, now);
   if (t.plan) { t.plan.trial = false; t.plan.paid = t.plan.price; }
   save(tenants);
   return publicTenant(t);
@@ -322,7 +340,7 @@ export function cancelBilling(id, now = Date.now()) {
   if (b.pastDue) b.paidUntil = Math.min(b.paidUntil, now); // החודש הזה לא שולם
   const r = refundOf(t, now), amount = Math.round((r.amount + (b.todo?.refund || 0)) * 100) / 100; // כולל החזר קודם שעוד לא בוצע
   const wasPaid = b.paidUntil > 0;
-  b.canceled = { at: now, days: r.days, refund: amount, ...((b.via === "card" || b.claimedVia === "card" || b.todo?.stop) && { card: true }) };
+  b.canceled = { at: now, days: r.days, refund: amount, ...(!t.test && (b.via === "card" || b.claimedVia === "card" || b.todo?.stop) && { card: true }) };
   for (const k of ["pastDue", "todo", "swap"]) delete b[k];
   note(b, "cancel", { amount }, now);
   save(tenants);
@@ -351,7 +369,7 @@ export function usageDue(now = Date.now()) {
   const out = [];
   for (const t of tenants) {
     const s = billingState(t, now);
-    if (!s || t.approved === false || !(s.open || s.state === "cap")) continue;
+    if (!s || t.test || t.approved === false || !(s.open || s.state === "cap")) continue;
     const level = s.state === "cap" ? 100 : s.used >= s.limit * 0.8 ? 80 : 0;
     if (level > (t.billing.warned || 0)) out.push({ t, level, s });
   }

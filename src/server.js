@@ -7,14 +7,14 @@ import "./logsafe.js"; // חייב להיות ראשון: מנקה את היומ
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, createTest, openTest, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
-import { landing, privacy, terms, notFound, SITE_URL } from "./landing.js";
+import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
+import { landing, privacy, terms, notFound, tryPage, SITE_URL } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude, onCost } from "./claude.js";
@@ -86,12 +86,12 @@ const requireApproved = (req, res, next) => {
   if (t && !isApproved(t)) return res.status(403).json({ error: "החשבון ממתין לאישור. ברגע שיאושר אפשר יהיה לחבר את הוואטסאפ ולבדוק תשובות." });
   next();
 };
-const approvedCount = () => listTenants().filter(t => t.approved !== false).length;
+const approvedCount = () => listTenants().filter(t => t.approved !== false && !t.test).length;
 
 // ── דפים ──
 // בלי פרטים מזהים: כמה חיבורים מחוברים מתוך כמה (לבדיקה מבחוץ שהכל עובד).
 app.get("/health", (_req, res) => {
-  const all = listTenants().map(t => getSession(t.id)?.state.status || "stopped");
+  const all = listTenants().filter(t => !t.test).map(t => getSession(t.id)?.state.status || "stopped");
   res.json({ ok: true, connected: all.filter(x => x === "connected").length, total: all.length });
 });
 
@@ -151,6 +151,19 @@ app.get("/u/:id", (req, res) => {
   }
   sendPage(req, res, id);
 });
+
+// ── כניסת בדיקה חד-פעמית ──
+// הפתיחה עצמה לא מנצלת את הקישור (וואטסאפ פותח קישורים לבד לתצוגה מקדימה). רק הלחיצה על הכפתור.
+app.get("/try/:key", (req, res) => sendHtml(res, tryPage({ nonce: res.locals.nonce, admin: req.who?.role === "admin" })));
+app.post("/api/try", (req, res) => {
+  const ip = ipOf(req);
+  if (!loginAllowed(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות. נסו שוב בעוד 15 דקות." });
+  const id = openTest(String(req.body?.key || ""));
+  if (!id) { loginFailed(ip); return res.status(404).json({ error: "הקישור כבר נוצל או שפג תוקפו. יוצרים חדש באזור הניהול." }); }
+  setSession(res, { role: "tenant", t: id });
+  res.json({ ok: true, to: `/#/c/${id}/pay` });
+});
+app.post("/api/tests", requireAdmin, (req, res) => res.json({ link: `${baseUrl(req)}/try/${createTest(BOT_PLAN).key}` }));
 
 // ── כניסה ──
 app.post("/api/login", (req, res) => {
@@ -376,8 +389,8 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 });
 
 app.get("/api/billing/:id", requireTenantAccess, (req, res) => {
-  const t = getTenant(req.params.id);
-  res.json({ billing: billingState(t), payUrl: PAYMENT_URL, bit: BIT_PHONE, bitUrl: BIT_URL, bitQr: BIT_QR, cardUrl: CARD_URL, gross: PRICE_ILS, refund: refundOf(t), claimed: !!t?.billing?.claimedAt,
+  const t = getTenant(req.params.id), test = !!t?.test;
+  res.json({ billing: billingState(t), test, payUrl: test ? "" : PAYMENT_URL, bit: test ? "" : BIT_PHONE, bitUrl: test ? "" : BIT_URL, bitQr: test ? "" : BIT_QR, cardUrl: test ? TEST_URL : CARD_URL, gross: priceOf(t), refund: refundOf(t), claimed: !!t?.billing?.claimedAt,
     method: t?.billing?.via === "card" ? "card" : t?.billing?.method || "", swap: !!t?.billing?.swap, history: [...(t?.billing?.history || [])].reverse(), todo: t?.billing?.todo ? { stop: t.billing.todo.stop, refund: t.billing.todo.refund, ...(req.who.role === "admin" && { text: todoText(t.billing.todo) }) } : null });
 });
 // הלקוח מוסיף, מחליף או מסיר אמצעי תשלום. הסרה לא נוגעת בימים ששולמו.
@@ -397,14 +410,14 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
     r.card && "לעצור את הוראת הקבע ב-Grow, אחרת הלקוח ימשיך להיות מחויב.",
     r.amount && `להחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו.`
   ].filter(Boolean);
-  tellKety(`ביטול מנוי: ${t.name} (${t.ownerNumber}).\n` + (todo.length ? todo.join("\n") + (r.card || r.amount ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : "אין מה להחזיר."));
+  tellKety(`ביטול מנוי: ${t.name}${t.test ? "" : ` (${t.ownerNumber})`}.\n` + (todo.length ? todo.join("\n") + (r.card || r.amount ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : "אין מה להחזיר."));
   res.json({ ok: true, refund: r });
 });
 app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
   if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   if (claimPaid(req.params.id, req.body?.via)) {
     const t = getTenant(req.params.id);
-    tellKety(`${t.name} (${t.ownerNumber}) מדווח ששילם${{ card: " באשראי (Grow)", bit: " בביט", paypal: " ב-PayPal" }[t.billing.claimedVia] || ""}. לבדוק שהכסף נכנס, ואז ללחוץ על כפתור האישור:\n${baseUrl(req)}/#/c/${t.id}`);
+    tellKety(`${t.name}${t.test ? "" : ` (${t.ownerNumber})`} מדווח ששילם${{ card: " באשראי (Grow)", bit: " בביט", paypal: " ב-PayPal" }[t.billing.claimedVia] || ""}. לבדוק שהכסף נכנס, ואז ללחוץ על כפתור האישור:\n${baseUrl(req)}/#/c/${t.id}`);
   }
   res.json({ ok: true });
 });
@@ -436,6 +449,7 @@ app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {
 
 app.post("/api/tenants/:id/disconnect", requireTenantAccess, requireApproved, async (req, res) => {
   if (!getTenant(req.params.id)) return res.status(404).json({ error: "החיבור לא נמצא" });
+  if (getTenant(req.params.id).test) return res.status(400).json({ error: "בחשבון בדיקה אין חיבור לוואטסאפ" });
   const s = getSession(req.params.id) || await startSession(req.params.id);
   s.disconnect().catch(e => console.error(`[${req.params.id}] disconnect:`, e.message));
   res.json({ ok: true });
@@ -651,7 +665,7 @@ app.listen(PORT, () => {
     // אבחון (בלי תוכן): איזה סוג תשובות מוגדר לכל חיבור, וכמה מידע עסקי יש בו
     const p = t.profile || {};
     console.log(`[server] חיבור ${t.id}: ${t.name} | סוג: ${p.kind} | עסק: ${p.businessName || "-"} | תיאור: ${(p.about || "").length} תווים | שירותים: ${(p.services || "").length} | שאלות ותשובות: ${(p.faq || []).length} | קישור קביעה: ${p.bookingLink ? "יש" : "אין"}`);
-    if (t.approved === false) continue; // ממתין לאישור — לא מתחברים לוואטסאפ
+    if (t.approved === false || t.test) continue; // ממתין לאישור — לא מתחברים לוואטסאפ
     startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   }
   scheduleCatchup();
