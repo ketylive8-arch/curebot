@@ -17,7 +17,7 @@ const FAQ_HE = [
   ["אפשר לענות בעצמי?", "כן, בכל רגע, מהוואטסאפ הרגיל שלכם."],
   ["למה צריך אישור, ומה קורה אחריו?", "כדי לוודא שההרשמה היא של עסק אמיתי. האישור מגיע תוך 10 שעות. אחריו תקבלו הודעה בוואטסאפ, תחברו את המספר, ורק אז מתחילים 7 הימים. זמן ההמתנה לא נספר."],
   ["יש הגבלת שימוש?", "שימוש הוגן שמתאים לעסק קטן. מתריעים מראש, בלי חיוב נוסף. הפירוט בתנאי השימוש."],
-  ["מה קורה אחרי 7 ימים?", "יום לפני הסוף תקבלו הודעה בוואטסאפ עם אפשרויות התשלום. אם לא תשלמו, סמי יפסיק לענות. שום דבר לא יורד לבד."],
+  ["מה קורה אחרי 7 ימים?", "יומיים לפני הסוף תקבלו הודעה בוואטסאפ עם אפשרויות התשלום. אם לא תשלמו, סמי יפסיק לענות. שום דבר לא יורד לבד."],
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר למספר הקיים שלכם כמכשיר מקושר, בדומה לוואטסאפ במחשב. אתם ממשיכים להשתמש בטלפון כרגיל, ומנתקים בכל רגע. כל פרטי החיבור נמצאים בתנאי השימוש."]
 ];
 const FAQ_EN = [
@@ -29,7 +29,7 @@ const FAQ_EN = [
   ["Can I answer myself?", "Yes, at any moment, from your regular WhatsApp."],
   ["Why is there an approval step?", "To make sure the sign-up is a real business. Approval takes up to 10 hours. Then you get a WhatsApp message, connect your number, and only then do the 7 days begin. Waiting time doesn't count."],
   ["Is there a usage limit?", "Fair use that suits a small business. We warn you in advance, and there is no extra charge. Details are in the terms of use."],
-  ["What happens after 7 days?", "A day before the end you get a WhatsApp message with the payment options. If you don't pay, SMI stops answering. Nothing is charged automatically."],
+  ["What happens after 7 days?", "Two days before the end you get a WhatsApp message with the payment options. If you don't pay, SMI stops answering. Nothing is charged automatically."],
   ["Is this an official WhatsApp connection?", "No. SMI connects to your existing number as a linked device, much like WhatsApp on a computer. You keep using your phone as usual and can disconnect at any moment. The terms of use have the full connection details."]
 ];
 const HE = {
@@ -60,7 +60,7 @@ const HE = {
   four: ["שבעה ימים מספיקים כדי לא לחיות בלעדיו", "מהרגע שהוואטסאפ מחובר, סמי עונה, וכבר ביום הראשון רואים מה הוא חסך לכם."],
   fours: [["7 ימים", "מתחילים כשהוואטסאפ מחובר"], ["ללא התחייבות", "חינם, ומפסיקים מתי שרוצים"], ["לבד, בקצב שלכם", "נכנסים, ממלאים ומנסים"]],
   sum: `${PRICE_ILS} ₪ <small>לחודש</small>`, tax: "מחיר סופי. לא מוסיפים עליו מע״מ.", gets: [`קודם ${TRIAL_DAYS} ימים חינם, ללא התחייבות`, "מחיר אחד, בלי חיובים נוספים", "ביטול בכל רגע"],
-  bill: [["איך משלמים כל חודש?", "באשראי זו הוראת קבע שיורדת לבד. בביט וב-PayPal שום דבר לא יורד לבד: יום לפני הסוף תקבלו תזכורת ותשלמו."], ["חשבונית", "מופיעה באזור האישי, תחת ״מנוי ותשלומים״."], ["שאלה על המחיר?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
+  bill: [["איך משלמים כל חודש?", "באשראי זו הוראת קבע שיורדת לבד. בביט וב-PayPal שום דבר לא יורד לבד: יומיים לפני הסוף תקבלו תזכורת ותשלמו."], ["חשבונית", "מופיעה באזור האישי, תחת ״מנוי ותשלומים״."], ["שאלה על המחיר?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
   leave: ["רוצים להפסיק? מבטלים לבד.", "לוחצים על ביטול באזור האישי, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר."],
   safe: ["הפרטיות של הלקוחות שלכם", [["לא בטוח? זה עובר אליכם", "סמי לא מנחש. הוא מעביר אליכם את הפנייה עם כל הפרטים."], ["אתם רואים את השיחות", "באזור האישי מופיעות השיחות מ-48 השעות האחרונות, וכולן נשארות בוואטסאפ שלכם."], ["מי מעבד את ההודעות", "כדי לנסח תשובה, ההודעה נשלחת לספק בינה מלאכותית: Anthropic, ולעיתים OpenAI."], ["מיידעים את הלקוחות", "אתם אחראים לומר ללקוחות שעונה להם בוט."], ["בלי מידע רפואי", "במרפאה, לא מבקשים מידע רפואי בצ׳אט."], ["יוצאים מתי שרוצים", "מנתקים ב״מכשירים מקושרים״, ומבקשים מחיקה במייל."]]],
   terms: "תנאי שימוש", priv: "פרטיות", faqT: "שאלות נפוצות", end: ["תנו לסמי 7 ימים.", "אחרי זה, אתם לא תוכלו בלעדיי."], ask: "יש לכם שאלה? תמיכה במייל:", by: "מוצר של", support: "תמיכה:"
@@ -93,7 +93,7 @@ const EN = {
   four: ["Seven days are enough to know", "Once WhatsApp is connected, SMI answers, and on the first day you can see what it saved you."],
   fours: [["7 days", "Starting when WhatsApp is connected"], ["No commitment", "Free, and you stop when you like"], ["At your own pace", "Sign in, fill in and try"]],
   sum: `₪${PRICE_ILS} <small>a month</small>`, tax: "Final price in Israeli shekels. No VAT is added.", gets: [`First ${TRIAL_DAYS} days free, no commitment`, "One price, no extra charges", "Cancel at any moment"],
-  bill: [["How do I pay each month?", "A card is charged automatically by standing order. With bit and PayPal nothing is charged by itself: you get a reminder a day before the end, and you pay."], ["Invoice", "It appears in your account, under the payments tab."], ["Question about the price?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
+  bill: [["How do I pay each month?", "A card is charged automatically by standing order. With bit and PayPal nothing is charged by itself: you get a reminder two days before the end, and you pay."], ["Invoice", "It appears in your account, under the payments tab."], ["Question about the price?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
   leave: ["Want to stop? Cancel it yourself.", "Press cancel in your account and SMI stops answering right away. You get a refund for the full days that are left."],
   safe: ["Your customers' privacy", [["Not sure? It goes to you", "SMI doesn't guess. It hands the enquiry to you with all the details."], ["You see the chats", "Your account shows chats from the last 48 hours, and all of them stay in your WhatsApp."], ["Who processes messages", "To write an answer, the message is sent to an AI provider: Anthropic, and sometimes OpenAI."], ["Tell your customers", "It's your responsibility to tell customers that a bot answers them."], ["No medical details", "In a clinic, don't ask for medical details in chat."], ["Leave when you like", "Disconnect under Linked devices, and ask us by email to delete your data."]]],
   terms: "Terms (Hebrew)", priv: "Privacy (Hebrew)", faqT: "Common questions", end: ["Give SMI 7 days.", `After that, ${SLOGAN_EN.toLowerCase()}.`], ask: "Have a question? Email support:", by: "A product by", support: "Support:"
@@ -227,8 +227,8 @@ export function terms({ nonce }) {
 ${[
   ["מי מפעיל את השירות", [`השירות הוא SMI Bot מבית <bdi>Segev Marketing</bdi>. תמיכה ופניות: ${mail}.`]],
   ["מה השירות עושה", ["סמי הוא בוט שעונה בשם העסק ללקוחות שכותבים בוואטסאפ, לפי מה שבעל העסק כתב. מה שהוא לא יודע הוא מעביר לבעל העסק.", "סמי הוא מערכת אוטומטית ויכול לטעות. בעל העסק אחראי לתוכן שהזין ולבדוק את התשובות.", "ההקמה והשימוש הם עצמאיים, באזור האישי. התמיכה ניתנת במייל."]],
-  ["ניסיון", [`${TRIAL_DAYS} ימים חינם, ללא התחייבות.`, "כל עסק עובר אישור, עד 10 שעות. הימים נספרים מהרגע שהוואטסאפ מתחבר בפעם הראשונה, ולא מההרשמה.", "בסוף הניסיון סמי מפסיק לענות. שום דבר לא יורד לבד."]],
-  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יום לפני הסוף נשלחת תזכורת.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
+  ["ניסיון", [`${TRIAL_DAYS} ימים חינם, ללא התחייבות.`, "כל עסק עובר אישור, עד 10 שעות. הימים נספרים מהרגע שהוואטסאפ מתחבר בפעם הראשונה, ולא מההרשמה.", "ימי הניסיון ניתנים פעם אחת לכל מספר וואטסאפ.", "בסוף הניסיון סמי מפסיק לענות. שום דבר לא יורד לבד."]],
+  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יומיים לפני הסוף נשלחת תזכורת.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
   ["ביטול והחזר", ["מבטלים בכל רגע באזור האישי, תחת ״מנוי ותשלומים״, וסמי מפסיק לענות מיד.", "על הימים המלאים שנשארו בתקופה ששולמה מקבלים החזר יחסי.", "אין באמור כדי לגרוע מזכויות שהחוק מקנה."]],
   ["החיבור לוואטסאפ", [KNOW, "לא שולחים דרך סמי דיוור או הודעות לא רצויות."]],
   ["באחריות בעל העסק", ["ליידע את הלקוחות שעונה להם בוט.", "לא לבקש מידע רפואי בצ׳אט.", "לחבר רק מספר ששייך לעסק."]]
@@ -244,7 +244,7 @@ export function notFound({ nonce }) {
   return shell(HE, nonce, `<main class="w text"><h1>הדף הזה לא קיים</h1><p>אולי הקישור ישן או נחתך בהעתקה.</p><p class="acts"><a class="cta" href="/join?plan=bot">${HE.btn}</a><a class="watch" href="/">לדף הבית</a><a class="watch" href="/login">כניסה ללקוחות</a></p></main>`, { title: "SMI · הדף לא נמצא", path: "/" });
 }
 // מדיניות הפרטיות: כל משפט כאן נבדק מול הקוד או מול התיעוד של הספק. כשמשנים שמירה, מחיקה או ספק, מעדכנים גם כאן ואת התאריך.
-const PRIVACY_DATE = "27 בדצמבר 2026";
+const PRIVACY_DATE = "28 בדצמבר 2026";
 const POLICY = [
   ["מי אנחנו", ["SMI Bot מבית Segev Marketing היא מערכת שעונה ללקוחות של עסקים בוואטסאפ, באמצעות בינה מלאכותית ולפי מידע שבעל העסק הזין.",
     "המדיניות מיועדת לשני קהלים: בעלי עסקים שנרשמים לשירות, ולקוחות שכותבים לעסק שמשתמש בו.",
@@ -276,6 +276,7 @@ const POLICY = [
     "<b>בוואטסאפ עצמו:</b> השיחות נשארות בטלפון של העסק ושל הלקוח. אנחנו לא מוחקים אותן.",
     "<b>פרטי החשבון, החיובים והמידע על העסק:</b> עד שהחשבון נמחק.",
     "<b>רשימת אנשי הקשר ומפתחות החיבור לוואטסאפ:</b> עד שמנתקים את המספר או מוחקים את החשבון.",
+    "<b>סימון שמספר וואטסאפ כבר השתמש בימי הניסיון:</b> נשמר גם אחרי שהחשבון נמחק, כקוד מעורבל ובלי המספר עצמו, כדי שהניסיון יינתן פעם אחת.",
     "<b>מספרים של פונים שקיבלו תזכורת, ורישום הפניות שעברו ל-CRM:</b> עד שהחשבון נמחק.",
     "<b>קוד כניסה חד-פעמי:</b> 10 דקות. ההתחברות בדפדפן נשמרת עד 30 יום.",
     "<b>גיבויים:</b> ספק האחסון שומר צילום יומי של השרת ל-7 ימים. לכן מידע שנמחק עשוי להישאר בגיבוי עוד שבוע.",

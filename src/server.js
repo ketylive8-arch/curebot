@@ -13,7 +13,7 @@ import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason } from "./billing.js";
+import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason, cancelText, periodEnd } from "./billing.js";
 import { landing, privacy, terms, notFound, tryPage, SITE_URL } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
@@ -65,6 +65,7 @@ app.use(express.json({ limit: "256kb" }));
 app.use(securityHeaders);
 app.use(identify);
 
+const SITE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "https://curebot-whatsapp.onrender.com";
 const baseUrl = (req) => `${req.protocol}://${req.get("host")}`;
 const ipOf = (req) => req.ip || req.socket?.remoteAddress || "?";
 
@@ -189,7 +190,8 @@ function systemSession(to) {
 onFirstLink.send = (t, me) => {
   const s = systemSession(t.ownerNumber);
   if (!s) return console.error("[link] אין מספר מערכת מחובר להודעה ללקוח");
-  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.${getTenant(t.id)?.billing?.paidUntil ? "" : ` ${TRIAL_DAYS} הימים חינם מתחילים עכשיו.`}\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
+  const stop = blockReason(getTenant(t.id));
+  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: stop ? `היי ${t.contact.name}, הוואטסאפ של ${t.name} מחובר, אבל סמי עוד לא עונה: ${getTenant(t.id).billing.again ? "ימי הניסיון במספר הזה כבר נוצלו" : stop}.\nלהפעלה נכנסים לאזור האישי, ל״מנוי ותשלומים״:\n${SITE}/login` : `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.${getTenant(t.id)?.billing?.paidUntil ? "" : ` ${TRIAL_DAYS} הימים חינם מתחילים עכשיו.`}\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
     .then(() => console.log(`[link] הודעת "מחובר" נשלחה ללקוח ${t.id}`))
     .catch(e => console.error("[link] הודעת \"מחובר\" ללקוח נכשלה:", e.message));
 };
@@ -296,7 +298,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nנשאר צעד אחד: לחבר את הוואטסאפ. כשהוא מחובר סמי מתחיל לענות, ו-${TRIAL_DAYS} הימים חינם מתחילים.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד ${TRIAL_DAYS} ימים, ואתם לא תוכלו בלעדיי.` })
+    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: getTenant(t.id).billing?.again ? `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nימי הניסיון במספר הזה כבר נוצלו, ולכן סמי יתחיל לענות אחרי התשלום.\nלתשלום ולחיבור הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` : `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nנשאר צעד אחד: לחבר את הוואטסאפ. כשהוא מחובר סמי מתחיל לענות, ו-${TRIAL_DAYS} הימים חינם מתחילים.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד ${TRIAL_DAYS} ימים, ואתם לא תוכלו בלעדיי.` })
       .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
   }
   await openLeadsAccount(t);
@@ -315,15 +317,15 @@ async function openLeadsAccount(t) {
     console.error(`[b2b] פתיחת חשבון לחיבור ${t.id} נכשלה:`, e.message);
   }
 }
-// תזכורת תשלום יום לפני סוף הניסיון, ויום לפני סוף חודש ששולם בביט או ב-PayPal.
+// תזכורת תשלום יומיים לפני סוף הניסיון, ויומיים לפני סוף חודש ששולם בביט או ב-PayPal.
 async function sendTrialReminders() {
   for (const t of listTenants().filter(x => reminderDue(x))) {
     const s = systemSession(t.ownerNumber);
     if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
     try {
-      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t) });
+      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t, undefined, SITE) });
       markReminded(t.id);
-      tellKety(`תזכורת נשלחה: ${t.name}. ${t.billing.paidUntil ? "החודש ששולם" : "הניסיון"} מסתיים מחר.`);
+      tellKety(`תזכורת נשלחה: ${t.name}. ${t.billing.paidUntil ? "החודש ששולם" : "הניסיון"} מסתיים ב-${new Date(periodEnd(t)).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" })}.`);
     } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
   }
 }
@@ -411,6 +413,11 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, (req, res) => {
     r.amount && `להחזיר ${r.amount.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו.`
   ].filter(Boolean);
   tellKety(`ביטול מנוי: ${t.name}${t.test ? "" : ` (${t.ownerNumber})`}.\n` + (todo.length ? todo.join("\n") + (r.card || r.amount ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : "אין מה להחזיר."));
+  if (!t.test) {
+    const s = systemSession(t.ownerNumber);
+    if (!s) console.error("[billing] אין מספר מחובר לשליחת אישור ביטול");
+    else s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: cancelText(t, r, SITE) }).catch(e => console.error("[billing] אישור ביטול ללקוח נכשל:", e.message));
+  }
   res.json({ ok: true, refund: r });
 });
 app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {

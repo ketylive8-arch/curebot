@@ -3,7 +3,7 @@
 //  נשמר בדיסק הקבוע (DATA_DIR/tenants.json). קודי הגישה נשמרים רק כ-hash
 //  (scrypt), כך שגם מי שרואה את הקובץ לא יכול לשחזר אותם.
 // ============================================================
-import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, priceOf, refundOf } from "./billing.js";
+import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, priceOf, refundOf, TRIAL_DAYS } from "./billing.js";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -199,19 +199,37 @@ export function openTest(key, now = Date.now()) {
   delete t.once; save(tenants);
   return t.id;
 }
-export function startBilling(id) {
+// ימי הניסיון ניתנים פעם אחת לכל מספר וואטסאפ, גם אם החשבון נמחק ונרשמים שוב. נשמר רק מזהה מגובב, לא המספר עצמו.
+const TRIALS = path.join(DATA_DIR, "trials.json");
+let trials;
+try { trials = JSON.parse(fs.readFileSync(TRIALS, "utf8")); } catch { trials = { key: crypto.randomBytes(32).toString("hex"), used: {} }; }
+const trialKey = (n) => crypto.createHmac("sha256", trials.key).update(normPhone(n)).digest("hex");
+function noteTrial(id, ...nums) {
+  let add = false;
+  for (const n of nums) if (normPhone(n) && !trials.used[trialKey(n)]) { trials.used[trialKey(n)] = id; add = true; }
+  if (add) { fs.writeFileSync(TRIALS + ".tmp", JSON.stringify(trials)); fs.renameSync(TRIALS + ".tmp", TRIALS); }
+}
+const usedTrial = (id, ...nums) => nums.some(n => { const x = normPhone(n) && trials.used[trialKey(n)]; return x && x !== id; });
+const noTrial = (b, now) => { b.since = now - TRIAL_DAYS * 24 * 3600 * 1000; b.again = true; };
+for (const t of tenants) if (t.billing && (t.billing.since || t.billing.paidUntil)) noteTrial(t.id, t.ownerNumber); // מי שהתחיל לפני שזה נוסף
+export function startBilling(id, now = Date.now()) {
   const t = getTenant(id);
-  if (t && !t.billing) { t.billing = newBilling(0); save(tenants); }
+  if (!t || t.billing) return;
+  t.billing = newBilling(0);
+  if (usedTrial(id, t.ownerNumber)) noTrial(t.billing, now);
+  save(tenants);
 }
 /** הוואטסאפ התחבר: מכאן נספרים ימי הניסיון. חיבור חוזר לא מתחיל אותם מחדש. */
-export function startTrial(id, now = Date.now()) {
-  const b = getTenant(id)?.billing;
-  if (b && !b.since && !b.paidUntil && !b.canceled) { b.since = now; save(tenants); }
+export function startTrial(id, now = Date.now(), me = "") {
+  const t = getTenant(id), b = t?.billing;
+  if (!b) return;
+  if (!b.since && !b.paidUntil && !b.canceled) { if (usedTrial(id, t.ownerNumber, me)) noTrial(b, now); else b.since = now; save(tenants); }
+  noteTrial(id, t.ownerNumber, me);
 }
 /** מי שאושר לפני השינוי ועוד לא חיבר וואטסאפ אף פעם: הימים שלו לא נספרים. */
 export function holdTrial(id) {
   const b = getTenant(id)?.billing;
-  if (b?.since && !b.paidUntil && !b.canceled && !b.used) { b.since = 0; delete b.reminded; save(tenants); }
+  if (b?.since && !b.paidUntil && !b.canceled && !b.used && !b.again) { b.since = 0; delete b.reminded; save(tenants); }
 }
 export function markReminded(id) {
   const t = getTenant(id);

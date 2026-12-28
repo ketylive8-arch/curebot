@@ -14,6 +14,17 @@ ok(billingState(t, now).until === now + 7 * D, "linking again does not restart t
 t.billing.used = 3; T.holdTrial(id); ok(t.billing.since === now, "a trial in use is never reset");
 t.billing.used = 0; T.holdTrial(id); ok(t.billing.since === 0, "approved under the old rule and never linked: waits for linking");
 T.markPaid(id, "bit", now); T.startTrial(id, now + D); ok(!t.billing.since && billingState(t, now + D).state === "active", "paying before linking gives a paid month");
+{
+  const mk = (n) => { const x = T.createTenant({ name: "עסק", ownerNumber: n }).tenant.id; T.startBilling(x, now); return x; };
+  const a = mk("0501234511"); T.startTrial(a, now, "972501234512"); T.removeTenant(a);
+  const st = (x) => billingState(T.getTenant(x), now).state;
+  ok(st(mk("972501234511")) === "trial_over", "signing up again with the same number: no second trial");
+  const c = mk("0501234513"); T.startTrial(c, now, "972501234512"); ok(st(c) === "trial_over", "another number, same WhatsApp: no second trial");
+  T.holdTrial(c); ok(st(c) === "trial_over", "a restart does not give the days back");
+  ok(!!T.markPaid(c, "bit", now) && st(c) === "active", "paying turns it on");
+  const d = mk("0501234514"); T.startTrial(d, now); ok(st(d) === "trial", "a new number still gets its trial");
+  ok(!/50123451/.test(fs.readFileSync(path.join(process.env.DATA_DIR, "trials.json"), "utf8")), "numbers are not stored");
+}
 const port = "39" + (10 + process.pid % 80), srv = spawn(process.execPath, ["src/server.js"], { stdio: "ignore", env: { PATH: process.env.PATH, HOME: process.env.HOME, DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "trial-")), PORT: port, ADMIN_CODE: "testcode123" } });
 try {
   const B = "http://localhost:" + port, get = (u, h = { accept: "text/html,*/*" }) => fetch(B + u, { headers: h, redirect: "manual" });

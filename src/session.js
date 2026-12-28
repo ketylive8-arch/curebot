@@ -557,7 +557,7 @@ export class WaSession {
   /** סימון בדיסק שהמספר היה מחובר (גם לשומר, אחרי הפעלה מחדש). בחיבור הראשון בלבד — הודעה ללקוח שהוא מחובר. */
   markLinked(fresh = false) {
     const mark = linkedMark(this.id), was = fs.existsSync(mark) ? fs.readFileSync(mark, "utf8") : "", first = !was || (fresh && was !== this.state.me);
-    startTrial(this.id);
+    startTrial(this.id, Date.now(), this.state.me);
     try { fs.writeFileSync(mark, String(this.state.me || Date.now())); } catch { return; }
     if (first && this.tenant?.contact) onFirstLink.send?.(this.tenant, this.state.me);
   }

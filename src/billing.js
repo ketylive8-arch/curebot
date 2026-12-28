@@ -67,15 +67,20 @@ export const blockReason = (t, now) => {
   return s.state === "past_due" ? "החיוב החודשי לא עבר" : s.state === "canceled" ? "המנוי בוטל" : s.state === "cap" ? "הגעתם לגבול השימוש" : s.state === "expired" ? "המנוי הסתיים" : "תקופת הניסיון הסתיימה";
 };
 
-/** תזכורת אחת ביום האחרון של הניסיון, בשעות היום בישראל. */
+/** כמה ימים בלוח השנה (שעון ישראל) נשארו עד התאריך: 0 = היום, 1 = מחר. */
+const ilDay = (n) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(n)) / DAY;
+export const daysLeft = (end, now = Date.now()) => Math.round(ilDay(end) - ilDay(now));
+export const periodEnd = (t) => t.billing.paidUntil || t.billing.since + TRIAL_DAYS * DAY;
+export const REMIND_DAYS = 2;
+/** תזכורת אחת, יומיים לפני הסוף, בשעות היום בישראל. */
 export function reminderDue(t, now = Date.now()) {
   const b = t?.billing;
   if (!b || b.canceled || t.approved === false || t.test) return false;
   // מנוי בביט או ב-PayPal לא מתחדש לבד, ולכן גם לפני סוף כל חודש נשלחת תזכורת. הוראת קבע באשראי מתחדשת לבד.
   if (b.paidUntil ? b.via === "card" || b.pastDue || b.claimedAt || b.reminded === b.paidUntil : b.reminded) return false;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
-  const end = b.paidUntil || b.since + TRIAL_DAYS * DAY;
-  return now >= end - DAY && now < end && hour >= 9 && hour < 20;
+  const end = periodEnd(t);
+  return daysLeft(end, now) <= REMIND_DAYS && now < end && hour >= 9 && hour < 20;
 }
 /** הודעה ללקוח שמתקרב לגבול השימוש (80) או הגיע אליו (100). */
 export function usageText(t, level, s, payUrl = PAYMENT_URL) {
@@ -90,4 +95,12 @@ const payLines = (payUrl) => [
   (BIT_URL || BIT_PHONE) && payUrl === PAYMENT_URL && `לתשלום בביט: ${PRICE_ILS} ₪ ${BIT_URL ? "בקישור " + BIT_URL : "למספר " + BIT_PHONE}`,
   (payUrl === PAYMENT_URL && (payUrl || BIT_URL || BIT_PHONE || CARD_URL)) && 'בביט וב-PayPal כותבים בהערה את שם העסק. אחרי התשלום לוחצים "שילמתי" באזור האישי.',
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
-export const reminderText = (t, payUrl = PAYMENT_URL) => `היי ${t.contact?.name || ""}, כאן סמי. אתם לא תוכלו בלעדיי.\n${t.billing?.paidUntil ? `מחר מסתיים החודש ששולם ל-${t.name}` : `מחר מסתיימים ימי הניסיון של הבוט של ${t.name}`}.\nכדי שאמשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות. אפשר לבטל בכל רגע באזור האישי.\n${payLines(payUrl)}`;
+/** אישור ללקוח שהמנוי בוטל. r = מה שחזר מ-cancelBilling. */
+export const cancelText = (t, r, site = "") => [`היי ${t.contact?.name || ""}, כאן סמי. המנוי של ${t.name} בוטל, והפסקתי לענות ללקוחות.`,
+  r.card && "אנחנו עוצרים את הוראת הקבע.",
+  r.amount > 0 && `יוחזרו לכם ${r.amount.toFixed(2)} ₪, באותה דרך שבה שילמתם.`,
+  r.claimed && "דיווחתם על תשלום שעוד לא אישרנו. נבדוק, ואם הוא נכנס נחזיר אותו.",
+  !r.wasPaid && !r.claimed && "לא שילמתם, ולכן אין חיוב.",
+  `אפשר לחזור מתי שרוצים, מהאזור האישי:\n${site}/login`].filter(Boolean).join("\n");
+const inDays = (n) => n >= 2 ? "בעוד יומיים" : n === 1 ? "מחר" : "היום";
+export const reminderText = (t, payUrl = PAYMENT_URL, site = "", now = Date.now()) => `היי ${t.contact?.name || ""}, כאן סמי. אתם לא תוכלו בלעדיי.\n${t.billing?.paidUntil ? `${inDays(daysLeft(periodEnd(t), now))} מסתיים החודש ששולם ל-${t.name}` : `${inDays(daysLeft(periodEnd(t), now))} מסתיימים ימי הניסיון של הבוט של ${t.name}`}.\nכדי שאמשיך לענות ללקוחות: ${PRICE_ILS} ₪ לחודש, בלי התחייבות. אפשר לבטל בכל רגע באזור האישי.\n${payLines(payUrl)}${site ? `\nלאזור האישי: ${site}/login` : ""}`;
