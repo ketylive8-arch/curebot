@@ -247,6 +247,10 @@ select{appearance:none;-webkit-appearance:none;background:#fff linear-gradient(4
 .board,.biz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
 .board{margin-top:24px}
 .biz{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:18px;display:grid;gap:12px}
+.cmark{display:none;font-size:24px;letter-spacing:.02em}[data-area=clinic] .cmark{display:block}[data-area=clinic] .mark .lg,[data-area=clinic] .help,[data-area=clinic] #howto{display:none}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:820px;margin:28px auto}
+.card.door{display:flex;align-items:center;gap:18px;text-decoration:none;color:var(--ink);box-shadow:0 0 0 1.5px #D9B45B,0 7px 0 #C3CFD7,0 20px 26px -12px rgba(38,66,84,.3)}.card.door:active{transform:translateY(5px);box-shadow:0 0 0 1.5px #D9B45B,0 2px 0 #C3CFD7}
+.door img{width:104px;height:104px;border-radius:50%;object-fit:cover;flex:none}.door b{display:block;font-size:24px;line-height:1.25}.door b+span{color:var(--muted);font-size:16px}
 .biz-top{display:flex;gap:14px;align-items:center}.biz-top b{display:block;font-size:18px}.biz-top span.muted{font-size:14px}
 .pic{flex:0 0 72px;height:72px;border-radius:50%;background:#E6F6FB center 20%/cover no-repeat}
 .biz .nums{margin:0}.biz .btn{flex:1}
@@ -346,7 +350,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893
 <body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <header><div class="bar">
-  <div class="mark">${SMI_LOGO}<div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
+  <div class="mark">${SMI_LOGO}<b class="cmark">CURE MINDSET</b><div><small id="where">בוטים לוואטסאפ לעסקים</small></div></div>
   <button class="btn btn-ghost" id="logout" hidden>יציאה</button>
 </div></header>
 <main id="main" tabindex="-1"><div class="wait1" role="status"><img src="/media/face-focus.webp" alt="" width="120" height="120">סמי בודק, עוד רגע</div></main>
@@ -387,7 +391,7 @@ const STATUS = {
   disconnected: ["bad",  "מנותק — מתחבר מחדש"],
   stopped:      ["bad",  "כבוי"]
 };
-const where = (t) => { document.getElementById("where").textContent = t; };
+const where = (t) => { document.body.dataset.area = t === "הקליניקה שלי" ? "clinic" : ""; document.getElementById("where").textContent = t; };
 const pill = (s) => { const [c, t] = STATUS[s] || ["", s || "—"]; return '<span class="pill ' + c + '"><i aria-hidden="true"></i>' + t + "</span>"; };
 
 function stop() { if (timer) { clearInterval(timer); timer = null; } }
@@ -564,18 +568,34 @@ function renderJoin() {
   };
 }
 
-// ── מנהלת: כל החיבורים ──
+// ── מנהלת: שני עולמות נפרדים, סמי והקליניקה. בוחרים אחרי הכניסה, ואף מסך לא מערבב ביניהם. ──
+const isClinic = (t) => isCurety(t, t.profile || {});
+async function renderChoose() {
+  const { tenants } = await api("/api/tenants"), clinic = tenants.filter(isClinic);
+  if (!clinic.length) return renderHome();
+  where("בחירת אזור"); stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
+  const door = (href, src, title, text) => '<a class="card door" href="' + esc(href) + '"><img src="' + esc(src) + '" alt="" width="120" height="120"><span><b>' + esc(title) + "</b><span>" + esc(text) + "</span></span></a>";
+  main.innerHTML = '<h1 class="center">לאן נכנסים?</h1><div class="doors">' +
+    door("#/sami", SMI_SRC, "ניהול סמי", "העסקים, ההרשמות והתשלומים") +
+    clinic.map(t => door("#/c/" + t.id, CURETY_SRC, clinic.length > 1 ? t.name : "הקליניקה שלי", "הבוט של CURE MINDSET. " + (t.status?.status === "connected" ? "מחובר לוואטסאפ" : "לא מחובר לוואטסאפ"))).join("") + "</div>";
+  focusMain();
+}
+
+// ── מנהלת: העסקים של סמי ──
 async function renderHome() {
-  where("אזור הניהול"); stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
+  where("ניהול סמי"); stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
+  let hasClinic = false;
   // פרטי כל חיבור. בחיבור של לקוח השרת מחזיר רק מצב ומספרים, בלי תוכן שיחות.
   const load = async () => {
     const { tenants } = await api("/api/tenants");
-    return Promise.all(tenants.map(async (t) => { try { return { ...(await api("/api/tenants/" + encodeURIComponent(t.id))) }; } catch { return { tenant: t, status: t.status || {}, private: true }; } }));
+    hasClinic = tenants.some(isClinic);
+    return Promise.all(tenants.filter(t => !isClinic(t)).map(async (t) => { try { return { ...(await api("/api/tenants/" + encodeURIComponent(t.id))) }; } catch { return { tenant: t, status: t.status || {}, private: true }; } }));
   };
   let all = await load();
   const live1 = (d) => d.tenant.approved !== false;
   const mine = all.filter(d => live1(d) && !d.private);
   main.innerHTML =
+    (hasClinic ? '<a class="btn btn-link back" href="#/">→ מעבר לקליניקה</a>' : "") +
     curety("") +
     '<div class="summary four" id="bNums"></div>' +
     '<div id="bTodo"></div>' +
@@ -736,10 +756,10 @@ function wireCopy(root) {
 async function renderConn(id) {
   stop(); logoutBtn.hidden = false; MOOD = ""; LOOK = null;
   const isAdmin = me.role === "admin";
-  where(isAdmin ? "אזור הניהול" : "האזור האישי");
+  where(isAdmin ? "ניהול סמי" : "האזור האישי");
   const VIEWS = [["home", "מצב ופניות"], ["bot", "מה סמי יודע על העסק"], ["crm", "חיבור ל-CRM"], ["pay", "מנוי ותשלומים"], ["set", "הגדרות"]];
   main.innerHTML =
-    (isAdmin ? '<a class="btn btn-link back" href="#/">→ חזרה למסך הראשי</a>' : "") +
+    (isAdmin ? '<a class="btn btn-link back" id="back" href="#/sami">→ חזרה לניהול סמי</a>' : "") +
     '<div class="conn-head"><h1 id="nm"></h1><div id="st"></div></div>' +
     curety("רגע, החיבור בבדיקה.") +
     '<div class="shell">' +
@@ -798,6 +818,7 @@ async function renderConn(id) {
     try { d = await api("/api/tenants/" + encodeURIComponent(id)); }
     catch (er) { if (er.status === 401) return boot(); return; }
     const t = d.tenant, s = d.status || {};
+    if (first && isAdmin && isClinic(t)) { where("הקליניקה שלי"); const k = document.getElementById("back"); k.href = "#/"; k.textContent = "→ מעבר לניהול סמי"; document.getElementById("v-bot").textContent = "מה הבוט יודע"; const h = document.getElementById("leadsBox"); h.querySelector("h2").textContent = "השיחות של הבוט"; h.querySelector("p").textContent = "מי כתב, מה שאל ומה הבוט ענה."; }
     if (first) dress(lookOf(t, t.profile || { kind: "business" }));
     document.getElementById("nm").textContent = t.name;
     const pending = t.approved === false;
@@ -1021,7 +1042,7 @@ async function renderConn(id) {
     };
     document.getElementById("reject").onclick = async () => {
       if (!confirm("לדחות את ההרשמה ולמחוק את החשבון?")) return;
-      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "DELETE" }); location.hash = "#/"; }
+      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "DELETE" }); location.hash = "#/sami"; }
       catch (er) { document.getElementById("aperr").textContent = er.message; }
     };
   }
@@ -1154,7 +1175,7 @@ async function renderConn(id) {
         '<div id="faqList"></div><button class="btn btn-ghost" type="button" id="faqAdd">＋ שאלה ותשובה</button></details>' +
       "</div>" +
       '<div class="row" style="margin-top:22px"><button class="btn btn-primary" id="bizSave">שמירה</button><span class="muted" id="bizMsg" role="status"></span></div>' +
-      '<div class="tester"><h3 style="font-size:17px;margin:0 0 6px">לבדוק מה סמי יענה</h3>' +
+      '<div class="tester"><h3 style="font-size:17px;margin:0 0 6px">לבדוק מה הבוט יענה</h3>' +
         '<p class="muted" style="margin:0 0 12px;font-size:15px">כותבים הודעה כמו לקוח. זה לא נשלח בוואטסאפ, ובודק את מה שכתוב כרגע, גם לפני שמירה.</p>' +
         '<div id="tlog" class="tlog" aria-live="polite"></div>' +
         '<form id="tf" class="row" novalidate><label class="sr" for="tin">הודעת בדיקה</label><input id="tin" type="text" placeholder="למשל: כמה עולה שיעור ניסיון?" style="flex:1;min-width:200px">' +
@@ -1407,7 +1428,7 @@ async function renderConn(id) {
     };
     document.getElementById("rm").onclick = async () => {
       if (!confirm("למחוק את החיבור לגמרי? הסוכן יפסיק לענות במספר הזה.")) return;
-      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "DELETE" }); location.hash = "#/"; }
+      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "DELETE" }); location.hash = "#/sami"; }
       catch (er) { say(er.message); }
     };
   }
@@ -1424,7 +1445,8 @@ async function route() {
   try {
     if (me.role === "tenant") return renderConn(me.t);
     if (m) return renderConn(m[1]);
-    return renderHome();
+    if (location.hash === "#/sami") return await renderHome();
+    return await renderChoose();
   } catch (er) { if (er.status === 401) return boot(); main.innerHTML = '<div class="card err">' + esc(er.message) + "</div>"; }
 }
 
