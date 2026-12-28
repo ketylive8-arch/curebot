@@ -4,6 +4,7 @@ import { SMI_VIDEO, HOWTO, LOGO, SLOGAN, SLOGAN_EN, LOGO_CSS, SMI_CSS, share, SI
 import { PAY_CSS, PAY_JS, planPays, payMethods } from "./pay.js";
 import { EXPLAIN_CSS, explainHtml, explainJs } from "./explain.js";
 import { PRICE_ILS, TRIAL_DAYS, AUTO } from "./billing.js";
+import { MAIL_ON } from "./mail.js";
 export { SITE_URL };
 const MAIL = "segevmkg@gmail.com";
 /** האזהרה לפני החיבור: בתנאי השימוש, בהרשמה ובמסך החיבור. בדף הבית יש רק הסבר קצר וקישור לתנאים. */
@@ -61,8 +62,8 @@ const HE = {
   fours: [["7 ימים", "מתחילים כשהוואטסאפ מחובר"], ["ללא התחייבות", "חינם, ומפסיקים מתי שרוצים"], ["לבד, בקצב שלכם", "נכנסים, ממלאים ומנסים"]],
   sum: `${PRICE_ILS} ₪ <small>לחודש</small>`, tax: "מחיר סופי. לא מוסיפים עליו מע״מ.", gets: [`קודם ${TRIAL_DAYS} ימים חינם, ללא התחייבות`, "מחיר אחד, בלי חיובים נוספים", "ביטול בכל רגע"],
   bill: [["איך משלמים כל חודש?", "באשראי זו הוראת קבע שיורדת לבד. בביט וב-PayPal שום דבר לא יורד לבד: יומיים לפני הסוף תקבלו תזכורת ותשלמו."], ["חשבונית", "מופיעה באזור האישי, תחת ״מנוי ותשלומים״."], ["שאלה על המחיר?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
-  leave: ["רוצים להפסיק? מבטלים לבד.", "לוחצים על ביטול באזור האישי, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר."],
-  safe: ["הפרטיות של הלקוחות שלכם", [["לא בטוח? זה עובר אליכם", "סמי לא מנחש. הוא מעביר אליכם את הפנייה עם כל הפרטים."], ["אתם רואים את השיחות", "באזור האישי מופיעות השיחות מ-48 השעות האחרונות, וכולן נשארות בוואטסאפ שלכם."], ["מי מעבד את ההודעות", "כדי לנסח תשובה, ההודעה נשלחת לספק בינה מלאכותית: Anthropic, ולעיתים OpenAI."], ["מיידעים את הלקוחות", "אתם אחראים לומר ללקוחות שעונה להם בוט."], ["בלי מידע רפואי", "במרפאה, לא מבקשים מידע רפואי בצ׳אט."], ["יוצאים מתי שרוצים", "מנתקים ב״מכשירים מקושרים״, ומבקשים מחיקה במייל."]]],
+  leave: ["רוצים להפסיק? מבטלים לבד.", "לוחצים על ביטול באזור האישי, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.", "ביטול מנוי"],
+  safe: ["הפרטיות של הלקוחות שלכם", [["לא בטוח? זה עובר אליכם", "סמי לא מנחש. הוא מעביר אליכם את הפנייה עם כל הפרטים."], ["אתם רואים את השיחות", "באזור האישי מופיעות השיחות מ-48 השעות האחרונות, וכולן נשארות בוואטסאפ שלכם."], ["מי מעבד את ההודעות", "כדי לנסח תשובה, ההודעה נשלחת לספק בינה מלאכותית: Anthropic, ולעיתים OpenAI."], ["מיידעים את הלקוחות", "אתם אחראים לומר ללקוחות שעונה להם בוט."], ["בלי מידע רפואי", "במרפאה, לא מבקשים מידע רפואי בצ׳אט."], ["יוצאים מתי שרוצים", "מנתקים ב״מכשירים מקושרים״, ומוחקים את החשבון בהגדרות."]]],
   terms: "תנאי שימוש", priv: "פרטיות", faqT: "שאלות נפוצות", end: ["תנו לסמי 7 ימים.", "אחרי זה, אתם לא תוכלו בלעדיי."], ask: "יש לכם שאלה? תמיכה במייל:", by: "מוצר של", support: "תמיכה:"
 };
 const EN = {
@@ -94,8 +95,8 @@ const EN = {
   fours: [["7 days", "Starting when WhatsApp is connected"], ["No commitment", "Free, and you stop when you like"], ["At your own pace", "Sign in, fill in and try"]],
   sum: `₪${PRICE_ILS} <small>a month</small>`, tax: "Final price in Israeli shekels. No VAT is added.", gets: [`First ${TRIAL_DAYS} days free, no commitment`, "One price, no extra charges", "Cancel at any moment"],
   bill: [["How do I pay each month?", "A card is charged automatically by standing order. With bit and PayPal nothing is charged by itself: you get a reminder two days before the end, and you pay."], ["Invoice", "It appears in your account, under the payments tab."], ["Question about the price?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
-  leave: ["Want to stop? Cancel it yourself.", "Press cancel in your account and SMI stops answering right away. You get a refund for the full days that are left."],
-  safe: ["Your customers' privacy", [["Not sure? It goes to you", "SMI doesn't guess. It hands the enquiry to you with all the details."], ["You see the chats", "Your account shows chats from the last 48 hours, and all of them stay in your WhatsApp."], ["Who processes messages", "To write an answer, the message is sent to an AI provider: Anthropic, and sometimes OpenAI."], ["Tell your customers", "It's your responsibility to tell customers that a bot answers them."], ["No medical details", "In a clinic, don't ask for medical details in chat."], ["Leave when you like", "Disconnect under Linked devices, and ask us by email to delete your data."]]],
+  leave: ["Want to stop? Cancel it yourself.", "Press cancel in your account and SMI stops answering right away. You get a refund for the full days that are left.", "Cancel subscription"],
+  safe: ["Your customers' privacy", [["Not sure? It goes to you", "SMI doesn't guess. It hands the enquiry to you with all the details."], ["You see the chats", "Your account shows chats from the last 48 hours, and all of them stay in your WhatsApp."], ["Who processes messages", "To write an answer, the message is sent to an AI provider: Anthropic, and sometimes OpenAI."], ["Tell your customers", "It's your responsibility to tell customers that a bot answers them."], ["No medical details", "In a clinic, don't ask for medical details in chat."], ["Leave when you like", "Disconnect under Linked devices, and delete your account in the settings."]]],
   terms: "Terms (Hebrew)", priv: "Privacy (Hebrew)", faqT: "Common questions", end: ["Give SMI 7 days.", `After that, ${SLOGAN_EN.toLowerCase()}.`], ask: "Have a question? Email support:", by: "A product by", support: "Support:"
 };
 // למנועי חיפוש: שם המוצר, המחיר והשאלות, בדיוק כפי שהם מופיעים בדף.
@@ -162,7 +163,7 @@ ${SMI_CSS}${LOGO_CSS}${FACE_CSS}${POP_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
 <header><div class="w"><a class="home" href="${L.path}">${LOGO}</a><nav>${page.path ? "" : L.nav.map(([h, t]) => `<a class="in" href="${h}">${t}</a>`).join("")}<a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a><a class="enter" href="/login">${L.enter}</a></nav></div></header>
 ${body}
-<footer><div class="w"><span><b>SMI. ${L.slogan}.</b></span><span>${L.by} <bdi>Segev Marketing</bdi></span><span>${L.support}</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/terms">${L.terms}</a><a href="/privacy">${L.priv}</a><a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a></div></footer>
+<footer><div class="w"><span><b>SMI. ${L.slogan}.</b></span><span>${L.by} <bdi>Segev Marketing</bdi></span><span>${L.support}</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/cancel">${L.leave[2]}</a><a href="/terms">${L.terms}</a><a href="/privacy">${L.priv}</a><a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a></div></footer>
 ${POP_HTML}<script nonce="${nonce}">${L.lang === "en" ? popJs(L.pop) : POP_JS}</script>
 </body></html>`;
 
@@ -194,7 +195,7 @@ export function landing({ nonce, lang = "he" }) {
 <section class="w price" id="price"><div><h2 class="sum">${L.sum}</h2><p class="tax">${L.tax}</p></div>
 <div><ul>${L.gets.map(t => `<li>${t}</li>`).join("")}</ul><a class="cta" href="/join?plan=bot">${L.buy}</a>${planPays(payMethods(), en)}</div>
 <ul class="bill">${items(L.bill)}</ul></section>
-<section class="leave"><div class="w"><h2>${L.leave[0]}</h2><p>${L.leave[1]}</p></div></section>
+<section class="leave"><div class="w"><h2>${L.leave[0]}</h2><p>${L.leave[1]}</p><p><a class="watch" href="/cancel">${L.leave[2]}</a></p></div></section>
 <section class="safe"><div class="w"><div class="trust">${pose("pass")}<h2>${L.safe[0]}</h2></div><ul>${items(L.safe[1])}</ul><a href="/privacy">${L.priv}</a></div></section>
 <section class="w faq" id="faq"><div class="trust">${face("pass")}<h2>${L.faqT}</h2></div>
 ${L.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
@@ -219,8 +220,8 @@ export function terms({ nonce }) {
   const part = ([h, list]) => `<h2${h === "החיבור לוואטסאפ" ? ' id="wa"' : ""}>${h}</h2><ul>${list.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const use = ["השימוש בשירות SMI Bot מבית Segev Marketing נעשה באופן עצמאי על ידי המשתמש, לאחר הרשמה והתחברות למערכת.",
     "ההצטרפות לשירות אינה מחייבת התחייבות לתקופת מינימום, אלא אם צוין אחרת במפורש במסגרת מסלול או הסכם פרטני.",
-    "המשתמש רשאי להפסיק את השימוש בשירות בכל עת, בהתאם להנחיות הביטול המפורטות במערכת. הפסקת השימוש אינה גורעת מחיובים שכבר נצברו או מתשלומים שהמשתמש התחייב להם במסגרת רכישה שביצע.",
-    "ביטול השירות יוביל להפסקת הגישה לשירות ולניתוק החיבור של הבוט, בהתאם לתהליך הביטול במערכת.",
+    "המשתמש רשאי להפסיק את השימוש בשירות בכל עת, בהתאם להנחיות הביטול המפורטות במערכת. הפסקת השימוש אינה גורעת מחיובים שכבר נצברו או מתשלומים שהמשתמש התחייב להם במסגרת רכישה שביצע, למעט ההחזר היחסי שמפורט בסעיף ״ביטול והחזר״.",
+    "אחרי ביטול המנוי סמי מפסיק לענות, והאזור האישי נשאר פתוח. את החיבור לוואטסאפ מנתקים ב״מכשירים מקושרים״ בטלפון או בהגדרות באזור האישי.",
     "המשתמש אחראי לבטל את השירות באופן יזום ולוודא שקיבל אישור על השלמת הביטול."];
   return shell(HE, nonce, `<main class="w text"><h1>תנאי שימוש</h1>
 <h2>שימוש בשירות, הצטרפות וביטול</h2>${use.map(x => `<p>${x}</p>`).join("")}
@@ -228,10 +229,15 @@ ${[
   ["מי מפעיל את השירות", [`השירות הוא SMI Bot מבית <bdi>Segev Marketing</bdi>. תמיכה ופניות: ${mail}.`]],
   ["מה השירות עושה", ["סמי הוא בוט שעונה בשם העסק ללקוחות שכותבים בוואטסאפ, לפי מה שבעל העסק כתב. מה שהוא לא יודע הוא מעביר לבעל העסק.", "סמי הוא מערכת אוטומטית ויכול לטעות. בעל העסק אחראי לתוכן שהזין ולבדוק את התשובות.", "ההקמה והשימוש הם עצמאיים, באזור האישי. התמיכה ניתנת במייל."]],
   ["ניסיון", [`${TRIAL_DAYS} ימים חינם, ללא התחייבות.`, "כל עסק עובר אישור, עד 10 שעות. הימים נספרים מהרגע שהוואטסאפ מתחבר בפעם הראשונה, ולא מההרשמה.", "ימי הניסיון ניתנים פעם אחת לכל מספר וואטסאפ.", "בסוף הניסיון סמי מפסיק לענות. שום דבר לא יורד לבד."]],
-  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יומיים לפני הסוף נשלחת תזכורת.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
-  ["ביטול והחזר", ["מבטלים בכל רגע באזור האישי, תחת ״מנוי ותשלומים״, וסמי מפסיק לענות מיד.", "על הימים המלאים שנשארו בתקופה ששולמה מקבלים החזר יחסי.", "אין באמור כדי לגרוע מזכויות שהחוק מקנה."]],
+  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יומיים לפני הסוף נשלחת תזכורת.", "על שינוי במחיר נודיע לפחות 30 יום מראש, והוא יחול רק מהתקופה הבאה. מי שלא מסכים יכול לבטל.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
+  ["ביטול והחזר", ["מבטלים בכל רגע באזור האישי, תחת ״מנוי ותשלומים״, וסמי מפסיק לענות מיד.", "על הימים המלאים שנשארו בתקופה ששולמה מקבלים החזר יחסי.", "אפשר למחוק את החשבון בהגדרות באזור האישי, אחרי שהמנוי בוטל וההחזר הסתיים.", "אין באמור כדי לגרוע מזכויות שהחוק מקנה."]],
   ["החיבור לוואטסאפ", [KNOW, "לא שולחים דרך סמי דיוור או הודעות לא רצויות."]],
-  ["באחריות בעל העסק", ["ליידע את הלקוחות שעונה להם בוט.", "לא לבקש מידע רפואי בצ׳אט.", "לחבר רק מספר ששייך לעסק."]]
+  ["באחריות בעל העסק", ["ליידע את הלקוחות שעונה להם בוט.", "לא לבקש מידע רפואי בצ׳אט.", "לחבר רק מספר ששייך לעסק.", "לוודא שמותר לו לקבל ולשמור את פרטי הלקוחות שלו, ולמסור להם כל הודעה או לקבל כל הסכמה שהחוק דורש."]],
+  ["שימוש אסור", ["אסור להשתמש בסמי להונאה, להטרדה, לדיוור לא רצוי, להתחזות או לכל פעילות לא חוקית.", "במקרה כזה אפשר לעצור את החשבון מיד, ונודיע לבעל העסק למה."]],
+  ["זמינות השירות", ["אנחנו עושים מאמץ שסמי יעבוד ברציפות. ייתכנו תקלות, עדכונים או שינויים אצל וואטסאפ ואצל ספקים אחרים, שיפסיקו את השירות לזמן מה."]],
+  ["גבול האחריות", ["ככל שהחוק מתיר, האחריות הכוללת שלנו לנזק שנגרם מהשימוש בשירות לא תעלה על הסכום ששילם הלקוח בשלושת החודשים שלפני האירוע.", "ככל שהחוק מתיר, לא נהיה אחראים לנזק עקיף, כמו אובדן הכנסה או אובדן לקוחות."]],
+  ["זכויות במערכת", ["המערכת, העיצוב והדמות של סמי שייכים למפעילת השירות. התוכן שבעל העסק הזין נשאר שלו."]],
+  ["שינוי בתנאים והדין שחל", ["על שינוי מהותי בתנאים נודיע לפחות 30 יום מראש. מי שלא מסכים יכול לבטל, ולקבל החזר יחסי.", "על התנאים חל הדין הישראלי."]]
 ].map(part).join("\n")}
 <p><a href="/privacy">מדיניות הפרטיות</a></p></main>`, { title: "סמי, הבוט לעסקים | תנאי שימוש", path: "/terms" });
 }
@@ -268,6 +274,7 @@ const POLICY = [
     "<b>Render:</b> אחסון המערכת. השרת נמצא בפרנקפורט, גרמניה.",
     "<b>CRM שבעל העסק חיבר</b> (HubSpot, Pipedrive, monday, Fireberry או כתובת אחרת שבחר): טלפון, שם, מקור הפנייה, ההודעה הראשונה, שלב הטיפול ולפעמים קטע מהודעה נוספת. מה שנשמר שם כפוף למדיניות של בעל העסק ושל אותה מערכת.",
     `<b>Grow, ביט ו-PayPal:</b> התשלום נעשה אצלם, לפי המדיניות שלהם.${AUTO ? " כשפותחים תשלום ב-Grow נמסרים להם השם, שם העסק, הטלפון והמייל, כדי לזהות את התשלום ולשלוח קבלה." : ""}`,
+    ...(MAIL_ON ? ["<b>Resend:</b> שליחת מיילים של השירות, כמו קוד כניסה, תזכורות ואישורי תשלום וביטול. נמסרים להם המייל ותוכן ההודעה."] : []),
     "<b>Google:</b> הגופנים באתר נטענים מ-Google, ולכן כתובת הרשת של הגולש מגיעה אליה. פניות תמיכה נשלחות לתיבת Gmail.",
     "<b>העברה מחוץ לישראל:</b> המידע נשמר בגרמניה, והספקים עשויים לעבד אותו גם במדינות אחרות.",
     "נמסור מידע לרשות מוסמכת אם החוק יחייב אותנו."]],
@@ -289,7 +296,7 @@ const POLICY = [
     "זכויות העיון והתיקון מעוגנות בחוק הגנת הפרטיות, התשמ״א-1981. אפשר גם לפנות לרשות להגנת הפרטיות."]],
   ["ניתוק השירות", ["בטלפון של העסק: וואטסאפ ← הגדרות ← מכשירים מקושרים ← בוחרים את החיבור ← ניתוק. אפשר לנתק גם מההגדרות באזור האישי.",
     "אחרי הניתוק SMI Bot מפסיק לקבל הודעות חדשות ולענות. מפתחות החיבור ורשימת אנשי הקשר נמחקים מהשרת.",
-    "ניתוק לא מוחק את החשבון, את פרטי העסק ואת העותק הזמני של ההודעות. כדי למחוק גם אותם שולחים בקשה במייל.",
+    "ניתוק לא מוחק את החשבון, את פרטי העסק ואת העותק הזמני של ההודעות. כדי למחוק גם אותם מוחקים את החשבון בהגדרות באזור האישי, או שולחים בקשה במייל.",
     "ביטול המנוי עוצר את התשובות, אבל לא מנתק לבד את וואטסאפ. מי שמבטל צריך גם לנתק, כמו שמוסבר כאן."]],
   ["עדכונים למדיניות", ["כשנעדכן את המדיניות, הנוסח החדש ותאריך העדכון יופיעו בעמוד הזה.", "על שינוי מהותי נודיע לבעלי העסקים בוואטסאפ או במייל.", "שימוש בשירות אחרי העדכון ייעשה לפי הנוסח המעודכן. מי שלא מסכים לו יכול להפסיק את השימוש ולבקש מחיקה."]]
 ];

@@ -17,6 +17,9 @@ const DOWN_MS = Number(process.env.WATCHDOG_DOWN_MS || 10 * 60 * 1000);
 const REPEAT_MS = 6 * 3600 * 1000; // תזכורת אם עדיין לא מחובר
 const phone = (d) => (d ? "0" + String(d).replace(/^972/, "") : "");
 
+/** גיבוי כשאי אפשר לשלוח בוואטסאפ. השרת מחבר לכאן את המייל. */
+export const backup = { kety: async () => {}, customer: async () => {} };
+
 /** שולח התראה מחיבור מחובר כלשהו. אם רק החיבור של קטי מחובר — לצ'אט "אני" שלה. */
 async function alert(to, text) {
   const s = pickSession() || listTenants().map(t => getSession(t.id)).find(x => x?.sock && x.state.status === "connected");
@@ -59,9 +62,9 @@ export function startWatchdog() {
     for (const { id, msg } of checkAll()) {
       console.log(`[watchdog] ${msg.split("\n")[0]}`);
       const kety = ownerJid();
-      await alert(kety, msg);
+      if (!await alert(kety, msg)) await backup.kety(msg);
       const own = getTenant(id)?.ownerNumber;
-      if (own && `${own}@s.whatsapp.net` !== kety) await alert(`${own}@s.whatsapp.net`, msg);
+      if (own && `${own}@s.whatsapp.net` !== kety && !await alert(`${own}@s.whatsapp.net`, msg)) await backup.customer(getTenant(id), msg);
     }
   }, CHECK_MS).unref?.();
 }

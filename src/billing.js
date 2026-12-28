@@ -87,6 +87,16 @@ export function reminderDue(t, now = Date.now()) {
   const end = periodEnd(t);
   return daysLeft(end, now) <= REMIND_DAYS && now < end && hour >= 9 && hour < 20;
 }
+/** הודעה אחת כשהניסיון או החודש ששולם נגמרו וסמי הפסיק לענות. רק ביומיים הראשונים, בשעות היום. */
+export function endedDue(t, now = Date.now()) {
+  const b = t?.billing;
+  if (!b || t.approved === false || t.test || b.claimedAt || (b.again && !b.paidUntil)) return false;
+  const s = billingState(t, now), end = periodEnd(t);
+  if (!["trial_over", "expired"].includes(s.state) || b.ended === end || now - end > 2 * DAY + (s.auto ? LIVE_GRACE * DAY : 0)) return false;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(now));
+  return hour >= 9 && hour < 20;
+}
+export const endedText = (t, payUrl = PAYMENT_URL, site = "") => `היי ${t.contact?.name || ""}, כאן סמי.\n${t.billing.paidUntil ? `החודש ששולם ל-${t.name} הסתיים` : `ימי הניסיון של ${t.name} הסתיימו`}, והפסקתי לענות ללקוחות. שום דבר לא ירד לבד.\nכדי שאחזור לענות: ${PRICE_ILS} ₪ לחודש, ומבטלים בכל רגע.\n${payLines(payUrl)}${site ? `\nלאזור האישי: ${site}/login` : ""}`;
 /** הודעה ללקוח שמתקרב לגבול השימוש (80) או הגיע אליו (100). */
 export function usageText(t, level, s, payUrl = PAYMENT_URL) {
   const hi = `היי ${t.contact?.name || ""}, כאן סמי.`, date = new Date(s.until).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" });

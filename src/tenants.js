@@ -3,7 +3,7 @@
 //  נשמר בדיסק הקבוע (DATA_DIR/tenants.json). קודי הגישה נשמרים רק כ-hash
 //  (scrypt), כך שגם מי שרואה את הקובץ לא יכול לשחזר אותם.
 // ============================================================
-import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, priceOf, refundOf, TRIAL_DAYS } from "./billing.js";
+import { addMonths, billingState, newBilling, PAID_DAYS, PRICE_ILS, priceOf, refundOf, TRIAL_DAYS, periodEnd } from "./billing.js";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -237,6 +237,10 @@ export function holdTrial(id) {
 export function markReminded(id) {
   const t = getTenant(id);
   if (t?.billing) { t.billing.reminded = t.billing.paidUntil || Date.now(); save(tenants); }
+}
+export function markEnded(id) {
+  const b = getTenant(id)?.billing;
+  if (b) { b.ended = periodEnd(getTenant(id)); save(tenants); }
 }
 export function addReply(id) {
   const t = getTenant(id);

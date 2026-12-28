@@ -410,26 +410,30 @@ function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם ש�
         '<button class="btn btn-primary" style="width:100%" type="submit"></button>' +
         '<div class="err" id="err" role="alert">' + esc(msg) + "</div>" +
         '<button class="btn btn-link" type="button" id="swap"></button>' +
+        '<button class="btn btn-link" type="button" id="byMail" hidden>לשלוח את הקוד למייל</button>' +
       "</form>" +
       '<p class="muted" style="margin-top:20px">עוד לא נרשמתם? <a href="/join?plan=bot">להרשמה</a></p>' +
     "</div>";
   const el = (i) => document.getElementById(i), btn = el("lf").querySelector("[type=submit]"), code = el("code"), telIn = el("tel");
-  let mode = ""; // tel: מבקשים קוד · sent: הקוד נשלח לוואטסאפ · own: קוד קבוע
+  let mode = "", via = "whatsapp", canMail = false; // tel: מבקשים קוד · sent: הקוד נשלח לוואטסאפ · own: קוד קבוע
   const go = (m) => {
     mode = m; el("telBox").hidden = m !== "tel"; el("codeBox").hidden = m === "tel";
-    el("lead").textContent = { tel: "כותבים את המספר שאיתו נרשמתם, ונשלח אליו קוד כניסה בוואטסאפ.", sent: "שלחנו קוד בן 6 ספרות לוואטסאפ של " + telIn.value + ". הוא תקף ל-10 דקות.", own: "כותבים את קוד הגישה שקיבלתם בהרשמה." }[m];
+    el("lead").textContent = { tel: "כותבים את המספר שאיתו נרשמתם, ונשלח אליו קוד כניסה בוואטסאפ.", sent: (via === "mail" ? "שלחנו קוד בן 6 ספרות למייל שנרשמתם איתו." : "שלחנו קוד בן 6 ספרות לוואטסאפ של " + telIn.value + ".") + " הוא תקף ל-10 דקות.", own: "כותבים את קוד הגישה שקיבלתם בהרשמה." }[m];
     btn.textContent = m === "tel" ? "שלחו לי קוד בוואטסאפ" : "כניסה";
     el("swap").textContent = m === "tel" ? "כבר יש לי קוד" : m === "sent" ? "לא הגיע? לשלוח שוב" : "אין לי קוד, שלחו לי בוואטסאפ";
     code.type = m === "own" ? "password" : "text"; code.inputMode = m === "sent" ? "numeric" : ""; code.value = "";
+    el("byMail").hidden = m !== "sent" || via === "mail" || !canMail;
     (m === "tel" ? telIn : code).focus();
   };
   go(TENANT_HINT && !tel ? "own" : "tel");
   el("swap").onclick = () => { el("err").textContent = ""; go(mode === "tel" ? "own" : "tel"); };
+  const ask = async (by) => { const r = await api("/api/code", { method: "POST", body: { phone: telIn.value, via: by } }); via = r.via; canMail = !!r.mail; go("sent"); say(via === "mail" ? "הקוד נשלח למייל" : "הקוד נשלח לוואטסאפ"); };
+  el("byMail").onclick = async () => { el("err").textContent = ""; el("byMail").disabled = true; try { await ask("mail"); } catch (er) { el("err").textContent = er.message; } finally { el("byMail").disabled = false; } };
   el("lf").onsubmit = async (e) => {
     e.preventDefault();
     btn.disabled = true; el("err").textContent = "";
     try {
-      if (mode === "tel") { await api("/api/code", { method: "POST", body: { phone: telIn.value } }); go("sent"); say("הקוד נשלח לוואטסאפ"); }
+      if (mode === "tel") await ask();
       else { await api("/api/login", { method: "POST", body: mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); history.replaceState(null, "", "/" + location.hash); await boot(); }
     } catch (er) { el("err").textContent = er.message; (mode === "tel" ? telIn : code).select(); }
     finally { btn.disabled = false; }
@@ -1327,9 +1331,15 @@ async function renderConn(id) {
     const f = (k, label, v, max, type, auto) => '<div class="field"><label for="' + k + '">' + label + '</label><input id="' + k + '" type="' + type + '" autocomplete="' + auto + '" maxlength="' + max + '" value="' + esc(v || "") + '"></div>';
     box.innerHTML = '<form id="mf" novalidate>' + f("meBiz", "שם העסק", t.name, 60, "text", "organization") + f("meName", "השם שלך", c.name, 60, "text", "name") + f("meMail", "מייל", c.email, 120, "email", "email") +
       '<p style="margin:0 0 4px">מספר הוואטסאפ: <b><bdi id="meTel">' + esc(phone(t.ownerNumber)) + '</bdi></b></p><p class="muted" style="margin:0 0 16px;font-size:14px">לשם נשלח קוד הכניסה. משנים אותו בהגדרות, למטה.</p>' +
-      '<button class="btn btn-primary" type="submit">שמירת הפרטים</button><div class="err" id="meErr" role="alert"></div></form>';
+      '<button class="btn btn-primary" type="submit">שמירת הפרטים</button><div class="err" id="meErr" role="alert"></div></form>' +
+      (t.billing && !t.test ? '<details id="leave" style="margin-top:20px"><summary>מחיקת החשבון</summary><p>הפרטים, מה שכתבתם לסמי וההיסטוריה נמחקים, והוואטסאפ מתנתק מסמי. אי אפשר לשחזר. השיחות בטלפון שלכם נשארות.</p><p class="muted">שמרו קודם את הקבלות שלכם.</p><div class="field"><label for="leaveWord">כדי לאשר כותבים: מחיקה</label><input id="leaveWord" type="text" autocomplete="off" maxlength="20"></div><button class="btn btn-ghost" type="button" id="leaveBtn">מחיקת החשבון</button><div class="err" id="leaveErr" role="alert"></div></details>' : "");
     const el = (i) => document.getElementById(i), btn = box.querySelector("button");
-    box.oninput = () => { btn.textContent = "שמירת הפרטים"; el("meErr").textContent = ""; };
+    if (el("leaveBtn")) el("leaveBtn").onclick = async () => {
+      el("leaveBtn").disabled = true; el("leaveErr").textContent = "";
+      try { await api("/api/tenants/" + encodeURIComponent(id) + "/leave", { method: "POST", body: { confirm: el("leaveWord").value } }); clearInterval(timer); location.href = "/"; }
+      catch (er) { el("leaveErr").textContent = er.message; el("leaveBtn").disabled = false; }
+    };
+    el("mf").oninput = () => { btn.textContent = "שמירת הפרטים"; el("meErr").textContent = ""; };
     el("mf").onsubmit = async (e) => {
       e.preventDefault(); btn.disabled = true; el("meErr").textContent = "";
       const name = el("meBiz").value.trim(), renamed = name !== t.name;
@@ -1480,6 +1490,7 @@ async function renderConn(id) {
 
 async function route() {
   // קישור האישור שנשלח למנהלת. אם הדפדפן מחובר כלקוח, מבקשים כניסה של מנהלת במקום להראות מסך בלי כפתור אישור.
+  if (location.hash === "#/cancel") history.replaceState(null, "", me.role === "tenant" ? "/#/c/" + me.t + "/pay" : "/");
   const ok = location.hash.match(/^#\\/ok\\/([\\w-]+)/);
   if (ok && me.role === "tenant") return renderLogin("", "", "כדי לאשר עסק חדש, נכנסים עם המספר של המנהלת.");
   const m = ok || location.hash.match(/^#\\/c\\/([\\w-]+)/);

@@ -7,13 +7,13 @@ import "./logsafe.js"; // חייב להיות ראשון: מנקה את היומ
 import express from "express";
 import { page } from "./ui.js";
 import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
-import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, createTest, openTest, findByPhone, setB2B } from "./tenants.js";
+import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, markEnded, createTest, openTest, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
 import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
-import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason, cancelText, periodEnd, SITE } from "./billing.js";
+import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason, cancelText, periodEnd, SITE, endedDue, endedText } from "./billing.js";
 import { GROW_ON, SANDBOX, growPages, hookKeyOk } from "./grow.js";
 import * as autopay from "./autopay.js";
 import { landing, privacy, terms, notFound, tryPage, SITE_URL } from "./landing.js";
@@ -25,7 +25,8 @@ import { mayIssue, issue, revoke, redeem } from "./codes.js";
 import { generateDraft } from "./generate.js";
 import crypto from "node:crypto";
 import { notifyOwner, ownerJid } from "./notify.js";
-import { startWatchdog } from "./watchdog.js";
+import { startWatchdog, backup } from "./watchdog.js";
+import { MAIL_ON, SUPPORT, sendMail } from "./mail.js";
 import { startJanitor } from "./janitor.js";
 import { T, startTaskScheduler, boardPage } from "./taskRuntime.js";
 import { waitingAlert, boardToken, STATUS, ilAt } from "./tasks.js";
@@ -172,6 +173,8 @@ app.post("/grow/hook/:key", rawBody, async (req, res) => {
 });
 // חזרה מדף התשלום: ישר ל"מנוי ותשלומים" של מי שמחובר.
 app.get("/pay/done", (req, res) => res.redirect(302, req.who?.role === "tenant" ? `/#/c/${req.who.t}/pay` : "/login"));
+// קישור "ביטול מנוי" מדף הבית: ישר למסך הביטול, ומי שלא מחובר נכנס קודם.
+app.get("/cancel", (req, res) => res.redirect(302, req.who?.role === "tenant" ? `/#/c/${req.who.t}/pay` : "/login#/cancel"));
 // הכתובת שמוסרים ל-Grow, למנהלת בלבד.
 app.get("/api/grow", requireAdmin, (_req, res) => res.json({ on: GROW_ON, sandbox: SANDBOX, hook: SITE + autopay.hookPath() }));
 
@@ -219,14 +222,19 @@ function systemSession(to) {
   // קודי כניסה ואישורים יוצאים ממספר המערכת. המספר האישי של קטי הוא רק גיבוי, כשמספר המערכת מנותק או כשהוא הנמען
   return on.find(s => s.state.me === "972542306016" && s.state.me !== to) || on.find(s => s.state.me !== to) || on[0] || null;
 }
+/** הודעת שירות ללקוח: בוואטסאפ, וגם במייל כשהמייל מחובר. מחזיר אם לפחות אחת מהן יצאה. */
+async function toCustomer(t, text, subject = "עדכון על המנוי שלכם") {
+  const s = systemSession(t.ownerNumber);
+  const wa = s ? s.send(`${t.ownerNumber}@s.whatsapp.net`, { text }).then(() => true, e => { console.error(`[customer] הודעה ל-${t.id} נכשלה:`, e.message); return false; }) : (console.error("[customer] אין מספר מערכת מחובר"), false);
+  return (await Promise.all([wa, t.test ? false : sendMail(t.contact?.email, `SMI: ${subject}`, text)])).some(Boolean);
+}
+backup.kety = (text) => sendMail(SUPPORT, "SMI: התראה", text);
+backup.customer = (t, text) => t && !t.adminOwned ? sendMail(t.contact?.email, "SMI: הוואטסאפ מנותק", text) : false;
 // מספר חדש התחבר בפעם הראשונה: ההודעה נשלחת ללקוח בלבד.
 onFirstLink.send = (t, me) => {
-  const s = systemSession(t.ownerNumber);
-  if (!s) return console.error("[link] אין מספר מערכת מחובר להודעה ללקוח");
   const stop = blockReason(getTenant(t.id));
-  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: stop ? `היי ${t.contact.name}, הוואטסאפ של ${t.name} מחובר, אבל סמי עוד לא עונה: ${getTenant(t.id).billing.again ? "ימי הניסיון במספר הזה כבר נוצלו" : stop}.\nלהפעלה נכנסים לאזור האישי, ל״מנוי ותשלומים״:\n${SITE}/login` : `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.${getTenant(t.id)?.billing?.paidUntil ? "" : ` ${TRIAL_DAYS} הימים חינם מתחילים עכשיו.`}\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.` })
-    .then(() => console.log(`[link] הודעת "מחובר" נשלחה ללקוח ${t.id}`))
-    .catch(e => console.error("[link] הודעת \"מחובר\" ללקוח נכשלה:", e.message));
+  toCustomer(t, stop ? `היי ${t.contact.name}, הוואטסאפ של ${t.name} מחובר, אבל סמי עוד לא עונה: ${getTenant(t.id).billing.again ? "ימי הניסיון במספר הזה כבר נוצלו" : stop}.\nלהפעלה נכנסים לאזור האישי, ל״מנוי ותשלומים״:\n${SITE}/login` : `היי ${t.contact.name}, הוואטסאפ של ${t.name} (${String(me || t.ownerNumber).replace(/^972/, "0")}) מחובר, וסמי כבר עונה לפונים חדשים.${getTenant(t.id)?.billing?.paidUntil ? "" : ` ${TRIAL_DAYS} הימים חינם מתחילים עכשיו.`}\nמי ששמור אצלכם באנשי הקשר ממשיך לדבר רק איתכם.`, "הוואטסאפ מחובר")
+    .then(ok => console.log(`[link] הודעת "מחובר" ${ok ? "נשלחה" : "לא נשלחה"} ללקוח ${t.id}`));
 };
 // קוד כניסה לוואטסאפ: ללקוח שנרשם, ולקטי עצמה (כניסת ניהול).
 app.post("/api/code", async (req, res) => {
@@ -235,19 +243,23 @@ app.post("/api/code", async (req, res) => {
   const admin = ownerJid() === `${to}@s.whatsapp.net`, t = findByPhone(to);
   if (!mayIssue(to, ip)) return res.status(429).json({ error: "כבר שלחנו קוד. אפשר לבקש שוב בעוד דקה, ועד 5 פעמים בשעה." });
   if (!admin && !t) return res.status(404).json({ error: "המספר הזה עוד לא רשום אצלנו." });
-  const s = systemSession(to);
-  if (!s) return res.status(503).json({ error: "אי אפשר לשלוח קוד כרגע. נסו שוב בעוד כמה דקות, או כתבו אלינו: segevmkg@gmail.com" });
+  // לפי בקשה, או כשאי אפשר לשלוח בוואטסאפ: הקוד יוצא למייל שנרשם בחשבון. לקוחות בלבד, לא לכניסת ניהול.
+  const mailTo = !admin && MAIL_ON ? t.contact?.email : "", s = req.body?.via === "mail" && mailTo ? null : systemSession(to);
+  if (!s && !mailTo) return res.status(503).json({ error: "אי אפשר לשלוח קוד כרגע. נסו שוב בעוד כמה דקות, או כתבו אלינו: segevmkg@gmail.com" });
   const code = issue(to, ip, admin ? { role: "admin" } : { role: "tenant", t: t.id });
-  try { await s.send(`${to}@s.whatsapp.net`, { text: `קוד הכניסה ${admin ? "לאזור הניהול של סמי" : "לאזור האישי של סמי"}: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.` }); }
-  catch (e) { revoke(to); console.error("[code] שליחה נכשלה:", e.message); return res.status(502).json({ error: "השליחה לא הצליחה. נסו שוב בעוד דקה." }); }
-  res.json({ ok: true });
+  const text = `קוד הכניסה ${admin ? "לאזור הניהול של סמי" : "לאזור האישי של סמי"}: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.`;
+  let via = "";
+  if (s) try { await s.send(`${to}@s.whatsapp.net`, { text }); via = "whatsapp"; } catch (e) { console.error("[code] שליחה נכשלה:", e.message); }
+  if (!via && mailTo && await sendMail(mailTo, "SMI: קוד הכניסה שלכם", text)) via = "mail";
+  if (!via) { revoke(to); return res.status(502).json({ error: "השליחה לא הצליחה. נסו שוב בעוד דקה." }); }
+  res.json({ ok: true, via, mail: !!mailTo });
 });
 /** הודעה לקטי: ממספר אחר שמחובר, ואם רק המספר שלה מחובר — לצ'אט "אני" שלה. */
 async function tellKety(text) {
   try { await notifyOwner({ text, voice: false }); return; } catch { /* ננסה מהמספר שלה */ }
   const s = listTenants().map(t => getSession(t.id)).find(x => x?.sock && x.state.status === "connected");
-  if (!s) return console.error("[signup] אין חיבור מחובר לשליחת התראה");
-  try { await s.send(ownerJid(), { text }); } catch (e) { console.error("[signup] התראה לקטי נכשלה:", e.message); }
+  if (s) try { await s.send(ownerJid(), { text }); return; } catch (e) { console.error("[signup] התראה לקטי נכשלה:", e.message); }
+  if (!await backup.kety(text)) console.error("[signup] ההתראה לקטי לא יצאה");
 }
 
 // הרשמה עצמית: מגבלה של 3 הרשמות לשעה לכל כתובת IP, ועד 20 חשבונות שממתינים לאישור בבת אחת.
@@ -331,8 +343,7 @@ app.post("/api/tenants/:id/approve", requireAdmin, async (req, res) => {
   startSession(t.id).catch(e => console.error(`[${t.id}] start:`, e.message));
   console.log(`[signup] החשבון ${t.id} אושר`);
   if (t.plan?.id === BOT_PLAN.id && t.contact) {
-    systemSession(t.ownerNumber)?.send(`${t.ownerNumber}@s.whatsapp.net`, { text: getTenant(t.id).billing?.again ? `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nימי הניסיון במספר הזה כבר נוצלו, ולכן סמי יתחיל לענות אחרי התשלום.\nלתשלום ולחיבור הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` : `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nנשאר צעד אחד: לחבר את הוואטסאפ. כשהוא מחובר סמי מתחיל לענות, ו-${TRIAL_DAYS} הימים חינם מתחילים.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד ${TRIAL_DAYS} ימים, ואתם לא תוכלו בלעדיי.` })
-      .catch(e => console.error("[signup] הודעת אישור ללקוח נכשלה:", e.message));
+    toCustomer(t, getTenant(t.id).billing?.again ? `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nימי הניסיון במספר הזה כבר נוצלו, ולכן סמי יתחיל לענות אחרי התשלום.\nלתשלום ולחיבור הוואטסאפ:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.` : `היי ${t.contact.name}, החשבון של ${t.name} אושר.\nנשאר צעד אחד: לחבר את הוואטסאפ. כשהוא מחובר סמי מתחיל לענות, ו-${TRIAL_DAYS} הימים חינם מתחילים.\nלחיבור לוחצים כאן:\n${baseUrl(req)}/login\nנכנסים עם המספר הזה, והקוד יישלח לכאן.\nעוד ${TRIAL_DAYS} ימים, ואתם לא תוכלו בלעדיי.`, "החשבון אושר");
   }
   await openLeadsAccount(t);
   res.json({ tenant: publicTenant(getTenant(t.id)) });
@@ -353,13 +364,12 @@ async function openLeadsAccount(t) {
 // תזכורת תשלום יומיים לפני סוף הניסיון, ויומיים לפני סוף חודש ששולם בביט או ב-PayPal.
 async function sendTrialReminders() {
   for (const t of listTenants().filter(x => reminderDue(x))) {
-    const s = systemSession(t.ownerNumber);
-    if (!s) return console.error("[billing] אין מספר מחובר לשליחת תזכורת");
-    try {
-      await s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: reminderText(t, undefined, SITE) });
-      markReminded(t.id);
-      tellKety(`תזכורת נשלחה: ${t.name}. ${t.billing.paidUntil ? "החודש ששולם" : "הניסיון"} מסתיים ב-${new Date(periodEnd(t)).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" })}.`);
-    } catch (e) { console.error(`[billing] תזכורת ל-${t.id} נכשלה:`, e.message); }
+    if (!await toCustomer(t, reminderText(t, undefined, SITE), t.billing.paidUntil ? "החודש ששולם מסתיים בקרוב" : "ימי הניסיון מסתיימים בקרוב")) continue; // ננסה שוב בסיבוב הבא
+    markReminded(t.id);
+    tellKety(`תזכורת נשלחה: ${t.name}. ${t.billing.paidUntil ? "החודש ששולם" : "הניסיון"} מסתיים ב-${new Date(periodEnd(t)).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" })}.`);
+  }
+  for (const t of listTenants().filter(x => endedDue(x))) {
+    if (await toCustomer(t, endedText(t, undefined, SITE), t.billing.paidUntil ? "החודש ששולם הסתיים" : "ימי הניסיון הסתיימו")) markEnded(t.id);
   }
 }
 setInterval(() => sendTrialReminders().catch(e => console.error("[billing]", e.message)), 30 * 60 * 1000).unref();
@@ -369,13 +379,9 @@ async function sendUsageNotices() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Jerusalem" }).format(Date.now()));
   if (hour < 8 || hour >= 21) return;
   for (const { t, level, s } of usageDue()) {
-    const from = systemSession(t.ownerNumber);
-    if (!from) return console.error("[billing] אין מספר מחובר להודעת שימוש");
-    try {
-      await from.send(`${t.ownerNumber}@s.whatsapp.net`, { text: usageText(t, level, s) });
-      markWarned(t.id, level);
-      if (level === 100) tellKety(`${t.name} הגיע לגבול השימוש וסמי הפסיק לענות אצלו. הלקוח קיבל הודעה.`);
-    } catch (e) { console.error(`[billing] הודעת שימוש ל-${t.id} נכשלה:`, e.message); }
+    if (!await toCustomer(t, usageText(t, level, s), "עדכון על השימוש")) continue;
+    markWarned(t.id, level);
+    if (level === 100) tellKety(`${t.name} הגיע לגבול השימוש וסמי הפסיק לענות אצלו. הלקוח קיבל הודעה.`);
   }
 }
 setInterval(() => sendUsageNotices().catch(e => console.error("[billing]", e.message)), 10 * 60 * 1000).unref();
@@ -401,11 +407,7 @@ function cardRound() {
 }
 setInterval(cardRound, 30 * 60 * 1000).unref();
 autopay.out.kety = (text) => tellKety(text);
-autopay.out.customer = (t, text) => {
-  const s = systemSession(t.ownerNumber);
-  if (!s) return console.error("[billing] אין מספר מחובר להודעת תשלום");
-  s.send(`${t.ownerNumber}@s.whatsapp.net`, { text }).catch(e => console.error("[billing] הודעת תשלום ללקוח נכשלה:", e.message));
-};
+autopay.out.customer = (t, text) => { toCustomer(t, text, "עדכון על התשלום"); };
 if (GROW_ON) setInterval(() => autopay.round().catch(e => console.error("[grow]", e.message)), 5 * 60 * 1000).unref();
 // רק מה שלא קורה לבד
 const todoText = (t) => { const d = autopay.byHand(t); return !d ? "" : [d.stop ? t.billing.todo?.stop === "old" ? "לוודא שנשארה ב-Grow רק הוראת קבע אחת, החדשה" : "לעצור את הוראת הקבע ב-Grow" : "", d.refund ? `להחזיר ${d.refund.toFixed(2)} ₪` : ""].filter(Boolean).join(", ו"); };
@@ -483,11 +485,7 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
     hand?.refund && `להחזיר ${hand.refund.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו.`
   ].filter(Boolean);
   tellKety(`ביטול מנוי: ${t.name}${t.test ? "" : ` (${t.ownerNumber})`}.\n` + (todo.length ? todo.join("\n") + (hand ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : r.card || r.amount ? "הוראת הקבע וההחזר מטופלים לבד." : "אין מה להחזיר."));
-  if (!t.test) {
-    const s = systemSession(t.ownerNumber);
-    if (!s) console.error("[billing] אין מספר מחובר לשליחת אישור ביטול");
-    else s.send(`${t.ownerNumber}@s.whatsapp.net`, { text: cancelText(t, r, SITE) }).catch(e => console.error("[billing] אישור ביטול ללקוח נכשל:", e.message));
-  }
+  if (!t.test) toCustomer(t, cancelText(t, r, SITE), "המנוי בוטל");
   if (t.grow) autopay.carryOn(t.id).catch(e => console.error("[grow]", e.message));
   res.json({ ok: true, refund: r });
 });
@@ -533,9 +531,31 @@ app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {
       body.contact = { name, email };
     }
   }
+  const before = getTenant(req.params.id), old = before?.contact?.email || "", oldTel = before?.ownerNumber;
   const t = updateTenant(req.params.id, body, { byAdmin: req.who.role === "admin" });
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
+  // המייל משמש גם לקוד הכניסה, ולכן מודיעים על שינוי שלו: בוואטסאפ ולמייל הקודם.
+  if (MAIL_ON && body.contact && old && old !== body.contact.email) toCustomer({ ...getTenant(req.params.id), ownerNumber: oldTel, contact: { email: old } }, "המייל בחשבון שלכם ב-SMI הוחלף. מעכשיו גם קוד הכניסה יכול להישלח למייל החדש.\nאם זה לא אתם, כתבו מיד אל segevmkg@gmail.com", "המייל בחשבון הוחלף");
   res.json({ tenant: t });
+});
+
+// הלקוח מוחק את החשבון של עצמו. לא כשיש כסף פתוח: קודם מבטלים, וההחזר מגיע.
+app.post("/api/tenants/:id/leave", requireTenantAccess, async (req, res) => {
+  const t = getTenant(req.params.id), b = t?.billing;
+  if (req.who.role !== "tenant") return res.status(403).json({ error: "רק בעל החשבון מוחק אותו כאן" });
+  if (!b || t.adminOwned || t.ownerNumber === "972542306016" || ownerJid() === `${t.ownerNumber}@s.whatsapp.net`) return res.status(400).json({ error: `את החשבון הזה מוחקים בפנייה אל ${SUPPORT}` });
+  if (String(req.body?.confirm || "").trim() !== "מחיקה") return res.status(400).json({ error: "כדי למחוק כותבים את המילה: מחיקה" });
+  if (t.grow) await autopay.settle(t.id).catch(e => console.error("[grow]", e.message));
+  if (!b.canceled && (b.paidUntil > Date.now() || b.via === "card" || b.claimedAt)) return res.status(409).json({ error: "יש כאן מנוי או תשלום פתוח. קודם מבטלים ב״מנוי ותשלומים״, כדי שתקבלו את ההחזר." });
+  if (t.grow?.pays.some(p => !p.done && Date.now() - p.at < 30 * 60 * 1000)) return res.status(409).json({ error: "פתחתם דף תשלום לפני כמה דקות. נסו למחוק שוב בעוד חצי שעה." });
+  if ((b.canceled && (b.canceled.refund || b.canceled.card || b.claimedAt) && !b.canceled.refunded) || b.todo || autopay.openMoney(t)) return res.status(409).json({ error: "הביטול או ההחזר עוד בטיפול. אחרי שיסתיימו אפשר למחוק." });
+  await dropSession(t.id);
+  removeTenant(t.id);
+  clearSession(res);
+  res.json({ ok: true });
+  console.log(`[leave] החשבון ${t.id} נמחק לבקשת הלקוח`);
+  tellKety(`${t.name} מחק את החשבון שלו. אין מה לעשות.`);
+  if (!t.test) toCustomer(t, `היי ${t.contact?.name || ""}, כאן סמי. החשבון של ${t.name} נמחק, והוואטסאפ נותק ממני.`, "החשבון נמחק");
 });
 
 app.post("/api/tenants/:id/disconnect", requireTenantAccess, requireApproved, async (req, res) => {

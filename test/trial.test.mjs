@@ -34,7 +34,7 @@ try {
   ok(await to("/onboarding") === "/join?plan=bot" && await to("/app") === "/login" && await to("/app?next=https://evil.example") === "/login", "/onboarding and /app never leave the site");
   for (const u of ["/", "/en", "/terms", "/privacy", "/join?plan=bot", "/login"]) ok((await get(u)).status === 200, u + " opens");
   const links = new Set(); for (const u of ["/", "/en", "/terms", "/privacy"]) for (const m of (await (await get(u)).text()).matchAll(/href="(\/[^"]*)"/g)) links.add(m[1].replace(/&amp;/g, "&"));
-  const bad = []; for (const u of links) if ((await get(u)).status !== 200) bad.push(u);
+  const bad = []; for (const u of links) if (u === "/cancel" ? !/^\/login/.test(await to(u) || "") : (await get(u)).status !== 200) bad.push(u); // ביטול: מי שלא מחובר עובר לכניסה
   ok(links.size > 6 && !bad.length, "every link on the public pages opens " + bad);
   const miss = await get("/no-such"), api = await get("/api/no-such");
   ok(miss.status === 404 && /text\/html/.test(miss.headers.get("content-type")) && /json/.test(api.headers.get("content-type")), "a wrong address shows a page, the API still answers JSON");
