@@ -782,7 +782,8 @@ async function renderConn(id) {
       "</div>" +
       '<div class="view" id="view-pay" role="tabpanel" aria-labelledby="v-pay"></div>' +
       '<div class="view" id="view-set" role="tabpanel" aria-labelledby="v-set">' +
-        '<section class="card"><h2>הגדרות</h2><div id="sets"></div></section>' +
+        (isAdmin ? "" : '<section class="card" id="meBox"><h2>הפרטים שלי</h2><div id="meForm"></div></section>') +
+        '<section class="card' + (isAdmin ? "" : " section") + '"><h2>הגדרות</h2><div id="sets"></div></section>' +
         '<section class="card section" id="planBox" hidden><h2>המסלול ומערכת הלידים</h2><div id="planInfo"></div></section>' +
         '<section class="card section"><h2>ניהול</h2><div class="row" id="mgmt"></div><div id="mgmtOut"></div></section>' +
         '<section class="card section" id="privacy"></section>' +
@@ -871,7 +872,7 @@ async function renderConn(id) {
           ? '<h2>🔒 פרטיות</h2><p style="margin:0">השיחות פתוחות רק לך. כאן מופיעות השיחות האחרונות, וההיסטוריה המלאה נמצאת בוואטסאפ שלך. מנהלת המערכת רואה רק אם החיבור פעיל וכמה הודעות נענו. <a href="/privacy">פרטיות</a></p>'
           : '<h2>🔒 פרטיות</h2><p style="margin:0">הפניות של העסק מופיעות רק בחשבון הזה. כאן רואים את 48 השעות האחרונות, ועותק זמני של ההודעות האחרונות נשמר בשרת עד 4 ימים. <a href="/privacy">מדיניות הפרטיות</a></p>');
       renderPlan(t, d.leads);
-      renderBiz(t); renderSettings(t, d.ai, d.private); renderHub(t, d.private); renderCrm(t, d.private); renderMgmt(t); first = false; focusMain();
+      renderBiz(t); if (!isAdmin) renderMe(t); renderSettings(t, d.ai, d.private); renderHub(t, d.private); renderCrm(t, d.private); renderMgmt(t); first = false; focusMain();
     }
   }
 
@@ -1302,6 +1303,28 @@ async function renderConn(id) {
       '' + (num ? '<p style="margin:0 0 8px"><b>מקלידים רק בוואטסאפ של <bdi>' + esc(phone(String(num).replace(/\\D/g, "").replace(/^0/, "972"))) + "</bdi></b>. בוואטסאפ של מספר אחר החיבור ייכשל.</p>" : "") + '<div class="muted" style="font-size:14px">מקלידים משמאל לימין, בדיוק כמו כאן. הקוד מתאים לניסיון אחד ולכמה דקות. לניסיון נוסף לוחצים שוב "קבלת קוד".</div></div>';
   }
 
+  // הפרטים שהלקוח מסר בהרשמה: רואה, מתקן ושומר.
+  function renderMe(t) {
+    const c = t.contact || {}, box = document.getElementById("meForm");
+    const f = (k, label, v, max, type, auto) => '<div class="field"><label for="' + k + '">' + label + '</label><input id="' + k + '" type="' + type + '" autocomplete="' + auto + '" maxlength="' + max + '" value="' + esc(v || "") + '"></div>';
+    box.innerHTML = '<form id="mf" novalidate>' + f("meBiz", "שם העסק", t.name, 60, "text", "organization") + f("meName", "השם שלך", c.name, 60, "text", "name") + f("meMail", "מייל", c.email, 120, "email", "email") +
+      '<p style="margin:0 0 4px">מספר הוואטסאפ: <b><bdi id="meTel">' + esc(phone(t.ownerNumber)) + '</bdi></b></p><p class="muted" style="margin:0 0 16px;font-size:14px">לשם נשלח קוד הכניסה. משנים אותו בהגדרות, למטה.</p>' +
+      '<button class="btn btn-primary" type="submit">שמירת הפרטים</button><div class="err" id="meErr" role="alert"></div></form>';
+    const el = (i) => document.getElementById(i), btn = box.querySelector("button");
+    box.oninput = () => { btn.textContent = "שמירת הפרטים"; el("meErr").textContent = ""; };
+    el("mf").onsubmit = async (e) => {
+      e.preventDefault(); btn.disabled = true; el("meErr").textContent = "";
+      const name = el("meBiz").value.trim(), renamed = name !== t.name;
+      try {
+        // שם העסק הוא גם השם שסמי מציג ללקוחות, ולכן הוא משתנה בשני המקומות.
+        const r = await api("/api/tenants/" + encodeURIComponent(id), { method: "PATCH", body: { name, contact: { name: el("meName").value, email: el("meMail").value }, ...(renamed && { profile: { businessName: name } }) } });
+        t = r.tenant; el("nm").textContent = t.name; if (renamed) el("b-businessName").value = name;
+        btn.textContent = "נשמר ✓"; say("הפרטים נשמרו");
+      } catch (er) { el("meErr").textContent = er.message; }
+      finally { btn.disabled = false; }
+    };
+  }
+
   function renderSettings(t, ai, isPrivate) {
     const sets = document.getElementById("sets");
     const sw = (key, title, sub, on) => '<div class="setting"><div><div class="t" id="l-' + key + '">' + title + '</div><div class="muted" style="font-size:14px">' + sub + "</div></div>" +
@@ -1310,7 +1333,7 @@ async function renderConn(id) {
       sw("active", "המענה האוטומטי פעיל", "כשכבוי — הסוכן לא עונה לאף אחד.", t.settings?.active !== false) +
       sw("onlyNonContacts", "לענות רק לפניות חדשות", "לא עונה לאנשי קשר ששמורים בטלפון (משפחה, חברים, לקוחות קיימים).", t.settings?.onlyNonContacts !== false) +
       (isPrivate ? "" :
-      '<div class="setting" style="display:block"><label for="own">מספר לקבלת התראות<span class="hint">התראות מצוקה ובקשות לדבר עם אדם נשלחות לכאן.</span></label>' +
+      '<div class="setting" style="display:block"><label for="own">מספר לקבלת התראות<span class="hint">התראות מצוקה ובקשות לדבר עם אדם נשלחות לכאן, וגם קוד הכניסה לאזור האישי.</span></label>' +
       '<div class="row"><input id="own" type="tel" inputmode="tel" style="flex:1;min-width:200px" value="' + esc(phone(t.ownerNumber)) + '"><button class="btn btn-ghost" id="saveOwn">שמירה</button></div></div>') +
       '<div class="setting"><div><div class="t">מצב התשובות</div><div class="muted" style="font-size:14px">' +
       (ai?.mode === "claude" ? "Claude פעיל — תשובות טבעיות, כמו שיחה עם אדם." : ai?.mode === "openai" ? "OpenAI פעיל — תשובות זורמות." : t.profile?.kind === "curemindset" ? "טקסטים בשיטת CureMindset — חינמי, בלי מפתח. יעבור לבד ל-OpenAI כשיהיה קרדיט." : "תשובות לפי הטקסטים שכתבתם על העסק.") + "</div></div></div>";
@@ -1321,7 +1344,7 @@ async function renderConn(id) {
       catch (er) { b.setAttribute("aria-checked", String(!on)); say(er.message); }
     });
     if (!isPrivate) document.getElementById("saveOwn").onclick = async (e) => {
-      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "PATCH", body: { ownerNumber: document.getElementById("own").value } }); e.target.textContent = "נשמר ✓"; say("נשמר"); }
+      try { await api("/api/tenants/" + encodeURIComponent(id), { method: "PATCH", body: { ownerNumber: document.getElementById("own").value } }); const n = document.getElementById("meTel"); if (n) n.textContent = document.getElementById("own").value; e.target.textContent = "נשמר ✓"; say("נשמר"); }
       catch (er) { say(er.message); }
     };
   }

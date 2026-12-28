@@ -165,6 +165,7 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
   if (byAdmin && !t.adminOwned) delete patch.ownerNumber;
   if (typeof patch.name === "string" && patch.name.trim()) t.name = patch.name.trim().slice(0, 60);
   if (patch.ownerNumber !== undefined) t.ownerNumber = normPhone(patch.ownerNumber);
+  if (patch.contact) t.contact = { ...t.contact, name: patch.contact.name.slice(0, 60), email: patch.contact.email };
   if (patch.profile && typeof patch.profile === "object") {
     const was = t.profile?.kind;
     t.profile = sanitizeProfile(patch.profile, t.profile);

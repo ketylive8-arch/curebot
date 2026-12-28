@@ -442,7 +442,18 @@ app.patch("/api/tenants/:id", requireTenantAccess, (req, res) => {
     if (!/^972\d{8,9}$/.test(d)) return res.status(400).json({ error: "המספר לא נראה תקין" });
     if (listTenants().some(x => x.id !== req.params.id && x.ownerNumber === d)) return res.status(409).json({ error: "המספר הזה כבר רשום בעסק אחר." });
   }
-  const t = updateTenant(req.params.id, { ...(req.body || {}) }, { byAdmin: req.who.role === "admin" });
+  const { contact, ...body } = req.body || {};
+  if (req.who.role === "tenant") {
+    if (body.name !== undefined && String(body.name).trim().length < 2) return res.status(400).json({ error: "כתבו את שם העסק" });
+    // "הפרטים שלי": רק בעל החשבון משנה את השם והמייל שלו.
+    if (contact !== undefined) {
+      const name = String(contact?.name || "").trim(), email = String(contact?.email || "").trim();
+      if (name.length < 2) return res.status(400).json({ error: "כתבו את השם שלכם" });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return res.status(400).json({ error: "כתובת המייל לא נראית תקינה" });
+      body.contact = { name, email };
+    }
+  }
+  const t = updateTenant(req.params.id, body, { byAdmin: req.who.role === "admin" });
   if (!t) return res.status(404).json({ error: "החיבור לא נמצא" });
   res.json({ tenant: t });
 });
