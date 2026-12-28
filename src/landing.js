@@ -6,7 +6,7 @@ import { EXPLAIN_CSS, explainHtml, explainJs } from "./explain.js";
 import { PRICE_ILS, TRIAL_DAYS } from "./billing.js";
 export { SITE_URL };
 const MAIL = "segevmkg@gmail.com";
-/** האזהרה לפני החיבור: אותו נוסח בדף הבית ובהרשמה. */
+/** האזהרה לפני החיבור: בתנאי השימוש, בהרשמה ובמסך החיבור. בדף הבית יש רק הסבר קצר וקישור לתנאים. */
 export const KNOW = "החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים.";
 const FAQ_HE = [
   ["צריך להבין בטכנולוגיה?", "לא. ממלאים פרטים על העסק ומחברים את הוואטסאפ עם קוד."],
@@ -18,7 +18,7 @@ const FAQ_HE = [
   ["למה צריך אישור, ומה קורה אחריו?", "כדי לוודא שההרשמה היא של עסק אמיתי. האישור מגיע תוך 10 שעות. אחריו תקבלו הודעה בוואטסאפ, תחברו את המספר, ורק אז מתחילים 7 הימים. זמן ההמתנה לא נספר."],
   ["יש הגבלת שימוש?", "שימוש הוגן שמתאים לעסק קטן. מתריעים מראש, בלי חיוב נוסף. הפירוט בתנאי השימוש."],
   ["מה קורה אחרי 7 ימים?", "יום לפני הסוף תקבלו הודעה בוואטסאפ עם אפשרויות התשלום. אם לא תשלמו, סמי יפסיק לענות. שום דבר לא יורד לבד."],
-  ["זה חיבור רשמי של וואטסאפ?", "לא. החיבור הוא כמכשיר מקושר ולא חיבור רשמי של וואטסאפ, ולכן וואטסאפ יכולה להגביל או לחסום מספר. אם זה קורה: מנתקים את סמי ב״מכשירים מקושרים״, ומבקשים מוואטסאפ בדיקה חוזרת מתוך האפליקציה. כדאי לגבות את השיחות לפני שמתחברים."]
+  ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר למספר הקיים שלכם כמכשיר מקושר, בדומה לוואטסאפ במחשב. אתם ממשיכים להשתמש בטלפון כרגיל, ומנתקים בכל רגע. כל פרטי החיבור נמצאים בתנאי השימוש."]
 ];
 const FAQ_EN = [
   ["Do I need to be technical?", "No. You fill in details about your business and connect your WhatsApp by scanning a code or typing one."],
@@ -30,7 +30,7 @@ const FAQ_EN = [
   ["Why is there an approval step?", "To make sure the sign-up is a real business. Approval takes up to 10 hours. Then you get a WhatsApp message, connect your number, and only then do the 7 days begin. Waiting time doesn't count."],
   ["Is there a usage limit?", "Fair use that suits a small business. We warn you in advance, and there is no extra charge. Details are in the terms of use."],
   ["What happens after 7 days?", "A day before the end you get a WhatsApp message with the payment options. If you don't pay, SMI stops answering. Nothing is charged automatically."],
-  ["Is this an official WhatsApp connection?", "No. SMI connects as a linked device, not through WhatsApp's official business interface, so WhatsApp may limit or block a number. If that happens, remove SMI under Linked devices and request a review inside the app. Back up your chats before you connect."]
+  ["Is this an official WhatsApp connection?", "No. SMI connects to your existing number as a linked device, much like WhatsApp on a computer. You keep using your phone as usual and can disconnect at any moment. The terms of use have the full connection details."]
 ];
 const HE = {
   lang: "he", dir: "rtl", path: "/", locale: "he_IL", slogan: SLOGAN, faq: FAQ_HE,
@@ -45,7 +45,7 @@ const HE = {
   ticks: ["עונה ללקוחות יום ולילה", "מעביר אליכם מה שחשוב", "עובד עם המספר שלכם", "מבטלים בכל רגע"],
   offer: `${TRIAL_DAYS} ימים חינם, ללא התחייבות`,
   after: "7 הימים נספרים רק מהרגע שהוואטסאפ מחובר, לא מההרשמה. לפני החיבור אנחנו מאשרים כל עסק, עד 10 שעות.",
-  first: ["סמי מתחבר כמכשיר מקושר ולא בחיבור רשמי, ולכן וואטסאפ יכולה להגביל או לחסום מספר.", "מה עושים אם זה קורה"], links: [`${PRICE_ILS} ₪ לחודש אחרי הניסיון`, "שאלה? כתבו לתמיכה"],
+  first: ["סמי מתחבר למספר הוואטסאפ הקיים שלכם כמכשיר מקושר, ומנתקים אותו בכל רגע.", "איך החיבור עובד"], links: [`${PRICE_ILS} ₪ לחודש אחרי הניסיון`, "שאלה? כתבו לתמיכה"],
   promise: ["אתם לא תוכלו בלעדיי", "סמי הוא זה שאי אפשר לחיות בלעדיו בעסק קטן. הוא עונה ללקוחות, מזכיר לבעל העסק, וחוסך המון זמן, כסף וטרדות."],
   demo: ["ככה זה נראה אצל הלקוחות שלכם", "בוחרים סוג עסק ורואים שיחה: הלקוח שואל, סמי עונה, וכשצריך אתכם אתם מקבלים הודעה."],
   does: "מה סמי עושה בשבילכם",
@@ -53,7 +53,7 @@ const HE = {
     ["pass", "מעביר אליכם", "הלקוח רוצה לדבר עם בן אדם? אתם מקבלים הודעה עם המספר ומה שנכתב."], ["remind", "מזכיר לכם", "שאלו משהו שאין עליו תשובה? תקבלו תזכורת לענות, ולהוסיף את התשובה לפעם הבאה."], ["done", "משימה בוצעה", "כל הפניות מחכות באזור האישי: מי כתב, מה שאל ומה נענה."]],
   how: ["שלושה צעדים, וסמי עונה", "הסרטון מראה הכול: ממלאים טופס של 3 דקות, מחברים את הוואטסאפ ורואים את סמי עונה. לבד, בקצב שלכם.", "סרטון הדרכה: מתחילים עם סמי בשלושה צעדים"],
   steps: [["מספרים על העסק", "שירותים, מחירים ושעות פתיחה."], ["מאשרים ומחברים", "אנחנו בודקים שזה עסק אמיתי, ותוך 10 שעות שולחים לכם הודעה בוואטסאפ. אז סורקים קוד מהמחשב או מקלידים קוד בטלפון, ו-7 הימים מתחילים."], ["סמי מתחיל לענות", "רואים את התשובות ומתקנים מה שרוצים."]],
-  know: ["חשוב לדעת לפני החיבור", KNOW],
+  know: ["איך החיבור עובד", "סמי מתחבר למספר הקיים שלכם כמכשיר מקושר, בדומה לוואטסאפ במחשב. ממשיכים להשתמש בטלפון כרגיל. רוצים לנתק? בוואטסאפ נכנסים ל״מכשירים מקושרים״ ומנתקים בלחיצה.", "כל פרטי החיבור, בתנאי השימוש"],
   see: ["רואים את השיחות האחרונות ומתערבים בכל רגע", "באזור האישי נשמרות שיחות מ-48 השעות האחרונות. ההיסטוריה המלאה נשארת בוואטסאפ שלכם, ושם גם עונים בעצמכם כשרוצים.", "סמי לא בטוח? הוא קורא לכם.", "הוא לא מנחש. אתם מקבלים הודעה עם המספר, מה הלקוח כתב ומה סמי ענה."],
   shot: ["צילום מסך מהאזור האישי: לקוחה שואלת כמה עולה טיפול פנים וסמי עונה, ואז היא מבקשת לדבר עם דנה וסמי מעביר לה", "צילום מסך מהמערכת, עם פרטים לדוגמה."],
   ping: ["ביקשו לדבר איתך", "מ: 050-0000000", "כתבו: יש לכם תור השבוע? כואבת לי שן"],
@@ -78,7 +78,7 @@ const EN = {
   ticks: ["Answers customers day and night", "Tells you when you're needed", "Works with your own number", "Cancel at any moment"],
   offer: `${TRIAL_DAYS} days free, no commitment`,
   after: "The 7 days count only from the moment WhatsApp is connected, not from sign-up. Before that we approve each business, within 10 hours. The sign-up form and your account are in Hebrew.",
-  first: ["SMI connects as a linked device, not officially, so WhatsApp may limit or block a number.", "What to do if that happens"], links: [`₪${PRICE_ILS} a month after the trial`, "Questions? Email support"],
+  first: ["SMI connects to your existing WhatsApp number as a linked device, and you can disconnect it at any moment.", "How the connection works"], links: [`₪${PRICE_ILS} a month after the trial`, "Questions? Email support"],
   promise: [SLOGAN_EN, "SMI is the one a small business can't live without. It answers customers, reminds the owner, and saves a lot of time, money and hassle."],
   demo: ["What your customers see", "Pick a business and watch a chat: the customer asks, SMI answers, and when you're needed you get a message. Real chats are in Hebrew."],
   does: "What SMI does for you",
@@ -86,7 +86,7 @@ const EN = {
     ["pass", "Hands over to you", "A customer wants a person? You get a message with the number and what they wrote."], ["remind", "Reminds you", "Someone asked what you haven't covered? You get a reminder to reply, and to add the answer for next time."], ["done", "Gets it done", "Every enquiry waits in your account: who wrote, what they asked and what was answered."]],
   how: ["Three steps, and SMI answers", "The video shows it all: fill in a 3-minute form, connect WhatsApp, and watch SMI answer. The video is in Hebrew.", "Video guide in Hebrew: getting started with SMI in three steps"],
   steps: [["Tell us about the business", "Services, prices and opening hours."], ["Get approved and connect", "We check that it's a real business and message you on WhatsApp within 10 hours. Then scan a code from a computer or type one on your phone, and the 7 days begin."], ["SMI starts answering", "See the answers and correct anything you like."]],
-  know: ["Before you connect", "SMI connects as a linked device, not through WhatsApp's official business interface, so WhatsApp may limit or block a number. If that happens, remove SMI under Linked devices and request a review inside the app. Back up your chats before you connect."],
+  know: ["How the connection works", "SMI connects to your existing number as a linked device, much like WhatsApp on a computer. You keep using your phone as usual. To disconnect, open Linked devices in WhatsApp and remove it.", "Full connection details, in the terms (Hebrew)"],
   see: ["See recent chats and step in at any moment", "Your account keeps chats from the last 48 hours. The full history stays in your WhatsApp, where you can always answer yourself.", "Not sure? SMI calls you in.", "It doesn't guess. You get a message with the number, what the customer wrote and what SMI answered."],
   shot: ["Screenshot of the customer account in Hebrew: a customer asks the price of a facial and SMI answers, then she asks for Dana and SMI hands over", "A screenshot of the system in Hebrew, with sample details."],
   ping: ["Someone wants to talk to you", "From: 050-0000000", "Wrote: Any opening this week? My tooth hurts"],
@@ -186,7 +186,7 @@ export function landing({ nonce, lang = "he" }) {
 <section class="w demo" id="work"><div>${both(L.demo)}</div><div>${explainHtml(lang)}</div></section>
 <section class="six"><div class="w"><h2>${L.does}</h2><ul>${L.six.map(([k, b, t]) => `<li>${pose(k)}<b>${b}</b>${t}</li>`).join("")}</ul></div></section>
 <section class="start" id="film"><div class="w"><div class="guide"><div>${both(L.how)}<ol>${items(L.steps)}</ol></div>${film(HOWTO, L.how[2])}</div>
-<div class="know" id="know"><b>${L.know[0]}</b><p>${L.know[1]}</p></div></div></section>
+<div class="know" id="know"><b>${L.know[0]}</b><p>${L.know[1]} <a href="/terms#wa">${L.know[2]}</a></p></div></div></section>
 <section class="see"><div class="w"><div><h2>${L.see[0]}</h2><p class="lead">${L.see[1]}</p><h3>${L.see[2]}</h3><p class="lead">${L.see[3]}</p></div>
 <div class="cards"><figure class="shot"><img src="/media/screen.jpg" width="780" height="900" loading="lazy" alt="${L.shot[0]}"><figcaption>${L.shot[1]}</figcaption></figure>
 <div class="ping">${face("remind")}<div><b>${L.ping[0]}</b><span>${L.ping[1]}</span><span>${L.ping[2]}</span></div></div></div></div></section>
@@ -216,7 +216,7 @@ const s=document.getElementById("stick"),seen=new Set(),io=new IntersectionObser
 
 const mail = `<a href="mailto:${MAIL}">${MAIL}</a>`;
 export function terms({ nonce }) {
-  const part = ([h, list]) => `<h2>${h}</h2><ul>${list.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  const part = ([h, list]) => `<h2${h === "החיבור לוואטסאפ" ? ' id="wa"' : ""}>${h}</h2><ul>${list.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const use = ["השימוש בשירות SMI Bot מבית Segev Marketing נעשה באופן עצמאי על ידי המשתמש, לאחר הרשמה והתחברות למערכת.",
     "ההצטרפות לשירות אינה מחייבת התחייבות לתקופת מינימום, אלא אם צוין אחרת במפורש במסגרת מסלול או הסכם פרטני.",
     "המשתמש רשאי להפסיק את השימוש בשירות בכל עת, בהתאם להנחיות הביטול המפורטות במערכת. הפסקת השימוש אינה גורעת מחיובים שכבר נצברו או מתשלומים שהמשתמש התחייב להם במסגרת רכישה שביצע.",
