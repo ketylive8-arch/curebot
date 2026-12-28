@@ -110,7 +110,7 @@ app.get("/", (req, res) => {
 // התקנה על מסך הבית כאפליקציה.
 app.get("/app.webmanifest", (_req, res) => res.type("application/manifest+json").send(JSON.stringify({
   name: "SMI", short_name: "SMI", lang: "he", dir: "rtl", start_url: "/login", scope: "/", id: "/",
-  display: "standalone", background_color: "#F4F6F8", theme_color: "#F4F6F8",
+  display: "standalone", background_color: "#F1EADF", theme_color: "#F1EADF",
   icons: [{ src: "/media/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/media/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "/media/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }]
 })));

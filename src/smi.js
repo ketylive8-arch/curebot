@@ -22,7 +22,7 @@ export const SMI_CSS = `.smi{border:0;background:none;padding:0;cursor:pointer;w
 .smi img{width:100%;height:auto;display:block}
 .smi.hop{animation:smihop .5s ease-in-out}
 @keyframes smihop{40%{transform:translateY(-7px) rotate(-3deg)}}
-.film{position:relative;width:min(100%,360px);margin:0 auto;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 8px #fff,0 0 0 9.5px #D9B45B,0 16px 0 #C3CFD7,0 46px 60px -18px rgba(38,66,84,.38)}
+.film{position:relative;width:min(100%,360px);margin:0 auto;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 8px #fff,0 0 0 9.5px #D9B45B,0 16px 0 #D3C6B1,0 46px 60px -18px rgba(38,66,84,.38)}
 .film video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
 @media(prefers-reduced-motion:reduce){.smi.hop{animation:none}}`;
 

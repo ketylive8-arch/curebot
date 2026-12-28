@@ -21,13 +21,13 @@ const WITH = { card: "באשראי, בהוראת קבע חודשית,", bit: "ב
 
 export const PAY_CSS = `
 .pays{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}
-.pays .pay{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;min-width:92px;padding:0 18px;border:0;border-radius:999px;cursor:pointer;text-decoration:none;font:700 18px/1 "Google Sans",Heebo,Arial,sans-serif;letter-spacing:-.01em;color:#1D2F3A;background:linear-gradient(#fff,#EDF7FA);box-shadow:0 0 0 1.5px #D9B45B,0 4px 0 #CBD6DD,0 10px 14px -6px rgba(38,66,84,.25);transition:transform .12s,box-shadow .12s}
+.pays .pay{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:46px;min-width:92px;padding:0 18px;border:0;border-radius:999px;cursor:pointer;text-decoration:none;font:700 18px/1 "Google Sans",Heebo,Arial,sans-serif;letter-spacing:-.01em;color:#1D2F3A;background:linear-gradient(#fff,#EDF7FA);box-shadow:0 0 0 1.5px #D9B45B,0 4px 0 #D8CCB9,0 10px 14px -6px rgba(38,66,84,.25);transition:transform .12s,box-shadow .12s}
 .pays .pay.card{font-size:16px;font-weight:500;letter-spacing:0}.pays .pay.card svg{width:22px;height:17px}
 .pays .pay i{font-style:normal}
 .pays .pay.bit{color:#006873}
 .pays .pay.paypal{color:#003087}.pays .pay.paypal i{color:#006CB3}
 .pays .pay:hover{transform:translateY(-2px)}
-.pays .pay:active,.pays .pay[aria-expanded=true]{transform:translateY(3px);background:#D3F1F8;box-shadow:0 0 0 1.5px #D9B45B,0 1px 0 #CBD6DD}
+.pays .pay:active,.pays .pay[aria-expanded=true]{transform:translateY(3px);background:#D3F1F8;box-shadow:0 0 0 1.5px #D9B45B,0 1px 0 #D8CCB9}
 .pays .pay:focus-visible{outline:3px solid #1F7688;outline-offset:3px}
 .cancelbox{margin-top:18px;padding:18px;border-radius:18px;background:#EEF4F7;border:1px solid #D3E0E7}.cancelbox h3{margin:0 0 6px;font-size:20px}.cancelbox p{margin:0 0 12px}.cancelbox [hidden]{display:none}.cancelbox .row{display:flex;flex-wrap:wrap;gap:10px}
 .paynote{margin:10px 0 0;font-size:16px}

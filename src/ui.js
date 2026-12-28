@@ -23,7 +23,7 @@ export function page({ nonce, tenantHint = "", mode = "" }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#F4F6F8">
+<meta name="theme-color" content="#F1EADF">
 <link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/media/favicon.png"><link rel="apple-touch-icon" href="/media/icon-192.png"><meta name="apple-mobile-web-app-title" content="סמי"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>סמי, הבוט לעסקים | עונה ללקוחות שלכם בוואטסאפ</title>${SHARE}
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,7 +249,7 @@ select{appearance:none;-webkit-appearance:none;background:#fff linear-gradient(4
 .biz{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:18px;display:grid;gap:12px}
 .cmark{display:none;font-size:24px;letter-spacing:.02em}[data-area=clinic] .cmark{display:block}[data-area=clinic] .mark .lg,[data-area=clinic] .help,[data-area=clinic] #howto{display:none}
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;max-width:820px;margin:28px auto}
-.card.door{display:flex;align-items:center;gap:18px;text-decoration:none;color:var(--ink);box-shadow:0 0 0 1.5px #D9B45B,0 7px 0 #C3CFD7,0 20px 26px -12px rgba(38,66,84,.3)}.card.door:active{transform:translateY(5px);box-shadow:0 0 0 1.5px #D9B45B,0 2px 0 #C3CFD7}
+.card.door{display:flex;align-items:center;gap:18px;text-decoration:none;color:var(--ink);box-shadow:0 0 0 1.5px #D9B45B,0 7px 0 #D3C6B1,0 20px 26px -12px rgba(38,66,84,.3)}.card.door:active{transform:translateY(5px);box-shadow:0 0 0 1.5px #D9B45B,0 2px 0 #D3C6B1}
 .door img{width:104px;height:104px;border-radius:50%;object-fit:cover;flex:none}.door b{display:block;font-size:24px;line-height:1.25}.door b+span{color:var(--muted);font-size:16px}
 .biz-top{display:flex;gap:14px;align-items:center}.biz-top b{display:block;font-size:18px}.biz-top span.muted{font-size:14px}
 .pic{flex:0 0 72px;height:72px;border-radius:50%;background:#E6F6FB center 20%/cover no-repeat}
@@ -293,10 +293,10 @@ ${PAY_CSS}
 
 /* ══ עיצוב 3: אותו עיצוב בהיר כמו בדף הנחיתה ══ */
 :root{
-  --bg:#F4F6F8; --card:#FFFFFF; --fill:#F4F6F8; --fill-2:#E3E9ED;
-  --ink:#1D2F3A; --ink-2:#34495A; --muted:#5A6B76; --hair:#D9E1E6;
-  --frame:#D9B45B; --brand:#1F7688; --brand-2:#17606F; --brand-soft:#E4F6FA; --bar:#F4F6F8;
-  --gold:#1F7688; --gold-ink:#17606F; --gold-soft:#E4F6FA;
+  --bg:#F1EADF; --card:#FFFFFF; --fill:#F1EADF; --fill-2:#E7DDCD;
+  --ink:#1D2F3A; --ink-2:#34495A; --muted:#5A6B76; --hair:#DFD5C5;
+  --frame:#D9B45B; --brand:#1B6C7C; --brand-2:#17606F; --brand-soft:#E4F6FA; --bar:#F1EADF;
+  --gold:#1B6C7C; --gold-ink:#17606F; --gold-soft:#E4F6FA;
   --r:24px; --r-sm:14px;
   --font:"Google Sans","Heebo",Arial,sans-serif; --font-d:"Google Sans","Heebo",Arial,sans-serif;
 }
@@ -310,14 +310,14 @@ h2{font-weight:700;font-size:22px;letter-spacing:-.02em}
 .conn.ok{border-inline-start-color:#1E9E57}.conn.wait{border-inline-start-color:#D49A1E}.conn.bad{border-inline-start-color:#C4161C}
 input:not([type=checkbox]):not([type=radio]),select,textarea{border-color:#B8893E}
 :focus-visible{outline:3px solid #1F7688;outline-offset:3px}
-.btn:not(.btn-link){--edge:#CBD6DD;border-radius:999px;font-weight:500;padding-inline:24px;box-shadow:0 0 0 1.5px var(--frame),0 5px 0 var(--edge),0 14px 18px -8px rgba(38,66,84,.28)}
+.btn:not(.btn-link){--edge:#D8CCB9;border-radius:999px;font-weight:500;padding-inline:24px;box-shadow:0 0 0 1.5px var(--frame),0 5px 0 var(--edge),0 14px 18px -8px rgba(38,66,84,.28)}
 .btn:not(.btn-link):active{box-shadow:0 1px 0 var(--edge)}
 .btn-primary:not(.btn-link),.btn-gold:not(.btn-link){--edge:#74B9CB;color:#1D2F3A;background:linear-gradient(#D3F1F8,#A3DBEA);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--edge),0 16px 22px -8px rgba(38,66,84,.4)}
 .btn-primary:not(.btn-link):hover,.btn-gold:not(.btn-link):hover{background:linear-gradient(#C4EBF4,#92D1E2)}
-.btn-ghost:not(.btn-link),header .btn-ghost:not(.btn-link){--edge:#CBD6DD;background:linear-gradient(#fff,#F0F4F6);color:var(--ink)}
-.btn-ghost:not(.btn-link):hover,header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#fff,#E6EDF1)}
+.btn-ghost:not(.btn-link),header .btn-ghost:not(.btn-link){--edge:#D8CCB9;background:linear-gradient(#fff,#F8F4ED);color:var(--ink)}
+.btn-ghost:not(.btn-link):hover,header .btn-ghost:not(.btn-link):hover{background:linear-gradient(#fff,#F1E9DC)}
 .btn-danger:not(.btn-link){--edge:#DDA3A3}
-.side button{border-radius:999px;font-weight:500;background:linear-gradient(#fff,#F0F4F6);box-shadow:0 0 0 1.5px var(--frame),0 4px 0 #CBD6DD}
+.side button{border-radius:999px;font-weight:500;background:linear-gradient(#fff,#F8F4ED);box-shadow:0 0 0 1.5px var(--frame),0 4px 0 #D8CCB9}
 .side button[aria-selected=true]{background:#D3EDF7;color:var(--ink);transform:translateY(3px);box-shadow:0 0 0 1.5px var(--frame),0 1px 0 #A9D3E4}
 .curety .face{border:0;box-shadow:0 5px 0 #C3D6DF,0 16px 22px -8px rgba(38,66,84,.35)}
 .curety p{background:#fff;border:0;border-radius:24px;border-start-start-radius:6px;padding:14px 20px}

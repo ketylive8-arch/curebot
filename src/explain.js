@@ -46,7 +46,7 @@ const WORDS = {
 export const EXPLAIN_CSS = `
 .show{position:relative;width:min(100%,420px);margin:0 auto}
 .kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}
-.phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1.5px #D9B45B,0 10px 0 -1px #C3CFD7,0 44px 70px -20px rgba(38,66,84,.35)}
+.phone{position:relative;border-radius:44px;background:#fff;padding:10px;box-shadow:0 0 0 1.5px #D9B45B,0 10px 0 -1px #D3C6B1,0 44px 70px -20px rgba(38,66,84,.35)}
 .screen{border-radius:35px;background:#EEF3F6;overflow:hidden;display:flex;flex-direction:column;height:510px}
 .top{display:flex;align-items:center;gap:12px;background:#fff;padding:14px 18px;border-bottom:1px solid #E1E8EC}
 .top .mini{width:54px;height:54px;flex:0 0 54px}.top .mini img{display:block;width:54px;height:54px}
