@@ -7,6 +7,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { DATA_DIR, findByCode } from "./tenants.js";
+import { adminVersion } from "./admin.js";
 
 const ADMIN_CODE = process.env.ADMIN_CODE || process.env.PANEL_KEY || "";
 const COOKIE = "cb_s";
@@ -53,7 +54,7 @@ function parseCookies(req) {
 export function setSession(res, payload) {
   const secure = process.env.NODE_ENV !== "development";
   res.setHeader("Set-Cookie",
-    `${COOKIE}=${encodeURIComponent(makeToken(payload))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_S}${secure ? "; Secure" : ""}`);
+    `${COOKIE}=${encodeURIComponent(makeToken(payload?.role === "admin" ? { ...payload, v: adminVersion() } : payload))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_S}${secure ? "; Secure" : ""}`);
 }
 export function clearSession(res) {
   res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
@@ -62,6 +63,7 @@ export function clearSession(res) {
 /** מצרף לבקשה את זהות המשתמש (req.who): {role:"admin"} | {role:"tenant", t:id} | null */
 export function identify(req, _res, next) {
   req.who = readToken(parseCookies(req)[COOKIE]);
+  if (req.who?.role === "admin" && (req.who.v || 0) !== adminVersion()) req.who = null; // לחצו על ניתוק כל המכשירים
   next();
 }
 
@@ -70,6 +72,8 @@ function eqCode(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
+/** קוד הגישה הקבוע של המנהלת, מהגדרות השרת. */
+export const isAdminCode = (code) => !!ADMIN_CODE && eqCode(String(code || "").trim(), ADMIN_CODE);
 /** בודק קוד: מנהלת או משתמש/ת. tenantId אופציונלי (מגיע מהקישור האישי). */
 export function login(code, tenantId) {
   const c = String(code || "").trim();

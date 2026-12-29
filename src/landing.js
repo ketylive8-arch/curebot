@@ -16,9 +16,6 @@ const FAQ_HE = [
   ["באיזו שפה סמי עונה?", "בעברית. אם לקוח מבקש במפורש שפה אחרת, סמי עובר אליה."],
   ["סמי קובע תורים?", "הוא שולח ללקוחות את הקישור שלכם לקביעת תור. ביומן עצמו הוא לא נוגע."],
   ["אפשר לענות בעצמי?", "כן, בכל רגע, מהוואטסאפ הרגיל שלכם."],
-  ["למה צריך אישור, ומה קורה אחריו?", "כדי לוודא שההרשמה היא של עסק אמיתי. האישור מגיע תוך 10 שעות. אחריו תקבלו הודעה בוואטסאפ, תחברו את המספר, ורק אז מתחילים 7 הימים. זמן ההמתנה לא נספר."],
-  ["יש הגבלת שימוש?", "שימוש הוגן שמתאים לעסק קטן. מתריעים מראש, בלי חיוב נוסף. הפירוט בתנאי השימוש."],
-  ["מה קורה אחרי 7 ימים?", "יומיים לפני הסוף תקבלו הודעה בוואטסאפ עם אפשרויות התשלום. אם לא תשלמו, סמי יפסיק לענות. שום דבר לא יורד לבד."],
   ["זה חיבור רשמי של וואטסאפ?", "לא. סמי מתחבר למספר הקיים שלכם כמכשיר מקושר, בדומה לוואטסאפ במחשב. אתם ממשיכים להשתמש בטלפון כרגיל, ומנתקים בכל רגע. כל פרטי החיבור נמצאים בתנאי השימוש."]
 ];
 const FAQ_EN = [
@@ -28,9 +25,6 @@ const FAQ_EN = [
   ["Can I see what SMI answered?", "Yes. Chats from the last two days appear in your account, and every chat stays in your own WhatsApp."],
   ["Does SMI book appointments?", "It sends customers your booking link. It doesn't touch the calendar itself."],
   ["Can I answer myself?", "Yes, at any moment, from your regular WhatsApp."],
-  ["Why is there an approval step?", "To make sure the sign-up is a real business. Approval takes up to 10 hours. Then you get a WhatsApp message, connect your number, and only then do the 7 days begin. Waiting time doesn't count."],
-  ["Is there a usage limit?", "Fair use that suits a small business. We warn you in advance, and there is no extra charge. Details are in the terms of use."],
-  ["What happens after 7 days?", "Two days before the end you get a WhatsApp message with the payment options. If you don't pay, SMI stops answering. Nothing is charged automatically."],
   ["Is this an official WhatsApp connection?", "No. SMI connects to your existing number as a linked device, much like WhatsApp on a computer. You keep using your phone as usual and can disconnect at any moment. The terms of use have the full connection details."]
 ];
 const HE = {
@@ -45,8 +39,7 @@ const HE = {
   lead: "בוט וואטסאפ לבעלי עסקים שעובדים לבד וכל היום בטיפולים: מטפלים, רופאי שיניים וקוסמטיקאיות. סמי עונה ללקוחות גם כשאתם באמצע טיפול.",
   ticks: ["עונה ללקוחות יום ולילה", "מעביר אליכם מה שחשוב", "עובד עם המספר שלכם", "מבטלים בכל רגע"],
   offer: `${TRIAL_DAYS} ימים חינם, ללא התחייבות`,
-  after: "7 הימים נספרים רק מהרגע שהוואטסאפ מחובר, לא מההרשמה. לפני החיבור אנחנו מאשרים כל עסק, עד 10 שעות.",
-  first: ["סמי מתחבר למספר הוואטסאפ הקיים שלכם כמכשיר מקושר, ומנתקים אותו בכל רגע.", "איך החיבור עובד"], links: [`${PRICE_ILS} ₪ לחודש אחרי הניסיון`, "שאלה? כתבו לתמיכה"],
+  links: [`${PRICE_ILS} ₪ לחודש אחרי הניסיון`, "שאלה? כתבו לתמיכה"],
   promise: ["אתם לא תוכלו בלעדיי", "סמי הוא זה שאי אפשר לחיות בלעדיו בעסק קטן. הוא עונה ללקוחות, מזכיר לבעל העסק, וחוסך המון זמן, כסף וטרדות."],
   demo: ["ככה זה נראה אצל הלקוחות שלכם", "בוחרים סוג עסק ורואים שיחה: הלקוח שואל, סמי עונה, וכשצריך אתכם אתם מקבלים הודעה."],
   does: "מה סמי עושה בשבילכם",
@@ -61,9 +54,8 @@ const HE = {
   four: ["שבעה ימים מספיקים כדי לא לחיות בלעדיו", "מהרגע שהוואטסאפ מחובר, סמי עונה, וכבר ביום הראשון רואים מה הוא חסך לכם."],
   fours: [["7 ימים", "מתחילים כשהוואטסאפ מחובר"], ["ללא התחייבות", "חינם, ומפסיקים מתי שרוצים"], ["לבד, בקצב שלכם", "נכנסים, ממלאים ומנסים"]],
   sum: `${PRICE_ILS} ₪ <small>לחודש</small>`, tax: "מחיר סופי. לא מוסיפים עליו מע״מ.", gets: [`קודם ${TRIAL_DAYS} ימים חינם, ללא התחייבות`, "מחיר אחד, בלי חיובים נוספים", "ביטול בכל רגע"],
-  bill: [["איך משלמים כל חודש?", "באשראי זו הוראת קבע שיורדת לבד. בביט וב-PayPal שום דבר לא יורד לבד: יומיים לפני הסוף תקבלו תזכורת ותשלמו."], ["חשבונית", "מופיעה באזור האישי, תחת ״מנוי ותשלומים״."], ["שאלה על המחיר?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
-  leave: ["רוצים להפסיק? מבטלים לבד.", "לוחצים על ביטול באזור האישי, וסמי מפסיק לענות מיד. על הימים המלאים שנשארו תקבלו החזר.", "ביטול מנוי"],
-  safe: ["הפרטיות של הלקוחות שלכם", [["לא בטוח? זה עובר אליכם", "סמי לא מנחש. הוא מעביר אליכם את הפנייה עם כל הפרטים."], ["אתם רואים את השיחות", "באזור האישי מופיעות השיחות מ-48 השעות האחרונות, וכולן נשארות בוואטסאפ שלכם."], ["מי מעבד את ההודעות", "כדי לנסח תשובה, ההודעה נשלחת לספק בינה מלאכותית: Anthropic, ולעיתים OpenAI."], ["מיידעים את הלקוחות", "אתם אחראים לומר ללקוחות שעונה להם בוט."], ["בלי מידע רפואי", "במרפאה, לא מבקשים מידע רפואי בצ׳אט."], ["יוצאים מתי שרוצים", "מנתקים ב״מכשירים מקושרים״, ומוחקים את החשבון בהגדרות."]]],
+  leave: ["רוצים להפסיק? מבטלים לבד.", "ביטול מנוי"],
+  safe: ["הפרטיות של הלקוחות שלכם", [["לא בטוח? זה עובר אליכם", "סמי לא מנחש. הוא מעביר אליכם את הפנייה עם כל הפרטים."], ["אתם רואים את השיחות", "באזור האישי מופיעות השיחות מ-48 השעות האחרונות, וכולן נשארות בוואטסאפ שלכם."], ["יוצאים מתי שרוצים", "מנתקים ב״מכשירים מקושרים״, ומוחקים את החשבון בהגדרות."]]],
   terms: "תנאי שימוש", priv: "פרטיות", faqT: "שאלות נפוצות", end: ["תנו לסמי 7 ימים.", "אחרי זה, אתם לא תוכלו בלעדיי."], ask: "יש לכם שאלה? תמיכה במייל:", by: "מוצר של", support: "תמיכה:"
 };
 const EN = {
@@ -78,8 +70,8 @@ const EN = {
   lead: "A WhatsApp bot for business owners in Israel who work alone and spend the day with clients: therapists, dentists and beauticians. SMI answers your customers in Hebrew while your hands are full.",
   ticks: ["Answers customers day and night", "Tells you when you're needed", "Works with your own number", "Cancel at any moment"],
   offer: `${TRIAL_DAYS} days free, no commitment`,
-  after: "The 7 days count only from the moment WhatsApp is connected, not from sign-up. Before that we approve each business, within 10 hours. The sign-up form and your account are in Hebrew.",
-  first: ["SMI connects to your existing WhatsApp number as a linked device, and you can disconnect it at any moment.", "How the connection works"], links: [`₪${PRICE_ILS} a month after the trial`, "Questions? Email support"],
+  after: "The sign-up form and your account are in Hebrew.",
+  links: [`₪${PRICE_ILS} a month after the trial`, "Questions? Email support"],
   promise: [SLOGAN_EN, "SMI is the one a small business can't live without. It answers customers, reminds the owner, and saves a lot of time, money and hassle."],
   demo: ["What your customers see", "Pick a business and watch a chat: the customer asks, SMI answers, and when you're needed you get a message. Real chats are in Hebrew."],
   does: "What SMI does for you",
@@ -94,9 +86,8 @@ const EN = {
   four: ["Seven days are enough to know", "Once WhatsApp is connected, SMI answers, and on the first day you can see what it saved you."],
   fours: [["7 days", "Starting when WhatsApp is connected"], ["No commitment", "Free, and you stop when you like"], ["At your own pace", "Sign in, fill in and try"]],
   sum: `₪${PRICE_ILS} <small>a month</small>`, tax: "Final price in Israeli shekels. No VAT is added.", gets: [`First ${TRIAL_DAYS} days free, no commitment`, "One price, no extra charges", "Cancel at any moment"],
-  bill: [["How do I pay each month?", "A card is charged automatically by standing order. With bit and PayPal nothing is charged by itself: you get a reminder two days before the end, and you pay."], ["Invoice", "It appears in your account, under the payments tab."], ["Question about the price?", `<a href="mailto:${MAIL}">${MAIL}</a>`]],
-  leave: ["Want to stop? Cancel it yourself.", "Press cancel in your account and SMI stops answering right away. You get a refund for the full days that are left.", "Cancel subscription"],
-  safe: ["Your customers' privacy", [["Not sure? It goes to you", "SMI doesn't guess. It hands the enquiry to you with all the details."], ["You see the chats", "Your account shows chats from the last 48 hours, and all of them stay in your WhatsApp."], ["Who processes messages", "To write an answer, the message is sent to an AI provider: Anthropic, and sometimes OpenAI."], ["Tell your customers", "It's your responsibility to tell customers that a bot answers them."], ["No medical details", "In a clinic, don't ask for medical details in chat."], ["Leave when you like", "Disconnect under Linked devices, and delete your account in the settings."]]],
+  leave: ["Want to stop? Cancel it yourself.", "Cancel subscription"],
+  safe: ["Your customers' privacy", [["Not sure? It goes to you", "SMI doesn't guess. It hands the enquiry to you with all the details."], ["You see the chats", "Your account shows chats from the last 48 hours, and all of them stay in your WhatsApp."], ["Leave when you like", "Disconnect under Linked devices, and delete your account in the settings."]]],
   terms: "Terms (Hebrew)", priv: "Privacy (Hebrew)", faqT: "Common questions", end: ["Give SMI 7 days.", `After that, ${SLOGAN_EN.toLowerCase()}.`], ask: "Have a question? Email support:", by: "A product by", support: "Support:"
 };
 // למנועי חיפוש: שם המוצר, המחיר והשאלות, בדיוק כפי שהם מופיעים בדף.
@@ -143,7 +134,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .start b{display:block;color:var(--ink);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin-bottom:6px}
 .price{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding-block:112px}
 .price .sum{white-space:nowrap;font-size:clamp(76px,10vw,124px);font-weight:700;letter-spacing:-.05em;line-height:.95}.price .sum small{font-size:.24em;font-weight:500;letter-spacing:-.01em}
-.price .tax{color:var(--soft);margin:16px 0 0}.price ul{list-style:none;margin:0 0 30px;padding:0;font-size:23px;font-weight:500}.price .pays{margin-top:34px}.price li{padding:15px 0;border-bottom:1px solid var(--line)}.price .bill{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:0;font-size:17px;font-weight:400;color:var(--soft)}.price .bill li{border:0;padding:0}.bill b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}.bill a{overflow-wrap:anywhere}
+.price .tax{color:var(--soft);margin:16px 0 0}.price ul{list-style:none;margin:0 0 30px;padding:0;font-size:23px;font-weight:500}.price .pays{margin-top:34px}.price li{padding:15px 0;border-bottom:1px solid var(--line)}.bill b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}.bill a{overflow-wrap:anywhere}
 .leave{background:var(--sky);padding-block:104px}.leave p{font-size:clamp(21px,2.2vw,27px);line-height:1.45;max-width:26em;margin:26px 0 0}
 .know{margin-top:56px;padding:24px 28px;border-radius:24px;background:#fff;box-shadow:0 0 0 1.5px var(--frame)}.know p{margin:6px 0 0;color:var(--soft);max-width:44em}
 .safe{background:#fff;padding-block:104px}.safe ul{list-style:none;margin:40px 0 28px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:36px 48px;color:var(--soft)}.safe li b{display:block;color:var(--ink);font-size:24px;letter-spacing:-.02em;line-height:1.25;margin-bottom:6px}
@@ -156,14 +147,14 @@ details p{margin:0 0 24px;color:var(--soft);max-width:38em}
 .end{background:#fff;text-align:center;padding-block:112px}.end .try{margin-top:40px}.end .ask{display:block;margin-top:30px;font-size:18px}
 footer{padding:36px 0;color:var(--soft);font-size:16px}footer .w{display:flex;flex-wrap:wrap;gap:12px 28px}footer a{color:inherit}
 .text{padding-block:48px 80px}.text h1{font-size:clamp(44px,6vw,72px);margin-bottom:28px}.text li{margin-bottom:12px;max-width:44em}.text h2{font-size:30px;margin:44px 0 14px}
-@media(max-width:860px){.safe{padding-block:80px}.safe ul{grid-template-columns:1fr;gap:24px}.price .bill{grid-template-columns:1fr;gap:20px}.stick:not([hidden]){display:block;position:fixed;inset:auto 0 0;z-index:5;padding:9px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(241,234,223,.94);box-shadow:0 -1px 0 var(--line);text-align:center}.stick .cta{padding:12px 26px;font-size:17px}.home .lg{height:54px}.trust{gap:16px}.trust .pose{width:112px}.trust .sf{width:76px;height:76px}nav .in,nav i{display:none}nav{gap:14px}nav a{font-size:17px;white-space:nowrap}.demo,.guide,.see>.w,.four ul{grid-template-columns:1fr}.demo,.six,.see{padding-block:80px}.six ul{grid-template-columns:1fr 1fr;gap:44px 22px;margin-top:40px}.six b{font-size:22px}.six li{font-size:17px}.ticks{grid-template-columns:1fr}.know{margin-top:44px;padding:20px}.four{padding-block:80px 0}.try{gap:12px}.try img{width:72px;height:72px}.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start li{padding-inline-start:80px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
+@media(max-width:860px){.safe{padding-block:80px}.safe ul{grid-template-columns:1fr;gap:24px}.stick:not([hidden]){display:block;position:fixed;inset:auto 0 0;z-index:5;padding:9px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(241,234,223,.94);box-shadow:0 -1px 0 var(--line);text-align:center}.stick .cta{padding:12px 26px;font-size:17px}.home .lg{height:54px}.trust{gap:16px}.trust .pose{width:112px}.trust .sf{width:76px;height:76px}nav .in,nav i{display:none}nav{gap:14px}nav a{font-size:17px;white-space:nowrap}.demo,.guide,.see>.w,.four ul{grid-template-columns:1fr}.demo,.six,.see{padding-block:80px}.six ul{grid-template-columns:1fr 1fr;gap:44px 22px;margin-top:40px}.six b{font-size:22px}.six li{font-size:17px}.ticks{grid-template-columns:1fr}.know{margin-top:44px;padding:20px}.four{padding-block:80px 0}.try{gap:12px}.try img{width:72px;height:72px}.hero,.price{grid-template-columns:1fr;gap:52px}.hero{padding-block:12px 80px}.start li{padding-inline-start:80px}.start,.leave,.faq,.end,.price{padding-block:80px}.price{gap:36px}.hello .smi{width:104px;flex-basis:104px}}
 .policy .chapters{max-width:860px}.policy .lead{margin:0 0 24px}.policy .acts{color:var(--soft);font-size:17px;margin:0 0 32px}.policy summary{align-items:center;padding:20px 0}.policy summary h2{font-size:26px;line-height:1.25;letter-spacing:-.02em;margin:0}.policy details ul{margin:0 0 28px;padding-inline-start:22px;color:var(--soft)}.policy details b{color:var(--ink)}.policy .know h2{font-size:26px;line-height:1.25;margin:0}.policy blockquote{margin:18px 0 0;padding:18px 20px;border-radius:20px;border-start-start-radius:6px;background:var(--sky);max-width:38em;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta,.watch,.chip,summary::after{transition:none}}
 ${SMI_CSS}${LOGO_CSS}${FACE_CSS}${POP_CSS}${EXPLAIN_CSS}${PAY_CSS}
 </style></head><body>
 <header><div class="w"><a class="home" href="${L.path}">${LOGO}</a><nav>${page.path ? "" : L.nav.map(([h, t]) => `<a class="in" href="${h}">${t}</a>`).join("")}<a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a><a class="enter" href="/login">${L.enter}</a></nav></div></header>
 ${body}
-<footer><div class="w"><span><b>SMI. ${L.slogan}.</b></span><span>${L.by} <bdi>Segev Marketing</bdi></span><span>${L.support}</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/cancel">${L.leave[2]}</a><a href="/terms">${L.terms}</a><a href="/privacy">${L.priv}</a><a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a></div></footer>
+<footer><div class="w"><span><b>SMI. ${L.slogan}.</b></span><span>${L.by} <bdi>Segev Marketing</bdi></span><span>${L.support}</span><a href="mailto:segevmkg@gmail.com">segevmkg@gmail.com</a><a href="/cancel">${L.leave[1]}</a><a href="/terms">${L.terms}</a><a href="/privacy">${L.priv}</a><a href="${L.other[0]}" lang="${L.other[1]}" hreflang="${L.other[1]}">${L.other[2]}</a></div></footer>
 ${POP_HTML}<script nonce="${nonce}">${L.lang === "en" ? popJs(L.pop) : POP_JS}</script>
 </body></html>`;
 
@@ -179,8 +170,7 @@ export function landing({ nonce, lang = "he" }) {
 <div class="hello"><button type="button" class="smi" id="smi" aria-label="${L.smi}">${face("answer")}</button><p id="smisay" aria-live="polite">${L.hi}</p></div>
 <h1><span>${L.h1[0]}</span> <span>${L.h1[1]}</span></h1>
 <p class="lead">${L.lead}</p>
-<div class="acts">${btn}<a class="watch" href="#film">${PLAY}${L.watch}</a></div><p class="offer">${L.offer}</p><p class="after">${L.after}</p>
-<p class="after">${L.first[0]} <a href="#know">${L.first[1]}</a></p><p class="after links"><a href="#price">${L.links[0]}</a><a href="mailto:${MAIL}">${L.links[1]}</a></p>
+<div class="acts">${btn}<a class="watch" href="#film">${PLAY}${L.watch}</a></div><p class="offer">${L.offer}</p>${L.after ? `<p class="after">${L.after}</p>` : ""}<p class="after links"><a href="#price">${L.links[0]}</a><a href="mailto:${MAIL}">${L.links[1]}</a></p>
 <ul class="ticks">${L.ticks.map(t => `<li>${t}</li>`).join("")}</ul>
 </div>${en ? film(SMI_VIDEO, "Video in Hebrew: meet SMI") : SMI_VIDEO}</section>
 <section class="promise"><div class="w"><h2>${L.promise[0]}</h2><p>${L.promise[1]}</p></div></section>
@@ -193,9 +183,8 @@ export function landing({ nonce, lang = "he" }) {
 <div class="ping">${face("remind")}<div><b>${L.ping[0]}</b><span>${L.ping[1]}</span><span>${L.ping[2]}</span></div></div></div></div></section>
 <section class="w four">${both(L.four)}<ul>${items(L.fours)}</ul></section>
 <section class="w price" id="price"><div><h2 class="sum">${L.sum}</h2><p class="tax">${L.tax}</p></div>
-<div><ul>${L.gets.map(t => `<li>${t}</li>`).join("")}</ul><a class="cta" href="/join?plan=bot">${L.buy}</a>${planPays(payMethods(), en)}</div>
-<ul class="bill">${items(L.bill)}</ul></section>
-<section class="leave"><div class="w"><h2>${L.leave[0]}</h2><p>${L.leave[1]}</p><p><a class="watch" href="/cancel">${L.leave[2]}</a></p></div></section>
+<div><ul>${L.gets.map(t => `<li>${t}</li>`).join("")}</ul><a class="cta" href="/join?plan=bot">${L.buy}</a>${planPays(payMethods(), en)}</div></section>
+<section class="leave"><div class="w"><h2>${L.leave[0]}</h2><p><a class="watch" href="/cancel">${L.leave[1]}</a></p></div></section>
 <section class="safe"><div class="w"><div class="trust">${pose("pass")}<h2>${L.safe[0]}</h2></div><ul>${items(L.safe[1])}</ul><a href="/privacy">${L.priv}</a></div></section>
 <section class="w faq" id="faq"><div class="trust">${face("pass")}<h2>${L.faqT}</h2></div>
 ${L.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
@@ -216,6 +205,8 @@ const s=document.getElementById("stick"),seen=new Set(),io=new IntersectionObser
 }
 
 const mail = `<a href="mailto:${MAIL}">${MAIL}</a>`;
+/** תאריך הנוסח של התנאים. נשמר עם האישור של כל לקוח; משנים אותו בכל שינוי בתנאים. */
+export const TERMS_DATE = "29.12.2026";
 export function terms({ nonce }) {
   const part = ([h, list]) => `<h2${h === "החיבור לוואטסאפ" ? ' id="wa"' : ""}>${h}</h2><ul>${list.map(x => `<li>${x}</li>`).join("")}</ul>`;
   const use = ["השימוש בשירות SMI Bot מבית Segev Marketing נעשה באופן עצמאי על ידי המשתמש, לאחר הרשמה והתחברות למערכת.",
@@ -224,12 +215,14 @@ export function terms({ nonce }) {
     "אחרי ביטול המנוי סמי מפסיק לענות, והאזור האישי נשאר פתוח. את החיבור לוואטסאפ מנתקים ב״מכשירים מקושרים״ בטלפון או בהגדרות באזור האישי.",
     "המשתמש אחראי לבטל את השירות באופן יזום ולוודא שקיבל אישור על השלמת הביטול."];
   return shell(HE, nonce, `<main class="w text"><h1>תנאי שימוש</h1>
+<p>עודכן לאחרונה: ${TERMS_DATE}</p>
 <h2>שימוש בשירות, הצטרפות וביטול</h2>${use.map(x => `<p>${x}</p>`).join("")}
 ${[
   ["מי מפעיל את השירות", ["השירות מופעל על ידי קטי שגב, Segev Marketing, עוסק מספר <bdi>037662392</bdi>. טלפון: <bdi>054-2306016</bdi>.", `השירות הוא SMI Bot מבית <bdi>Segev Marketing</bdi>. תמיכה ופניות: ${mail}.`]],
+  ["ההסכמה לתנאים", ["סימון האישור בהרשמה הוא הסכמה לתנאים האלה ולמדיניות הפרטיות. מומלץ לקרוא אותם לפני שמאשרים.", "האישור כולל הסכמה שסמי יענה בשם העסק למי שכותב למספר המחובר, ושנשלח לבעל העסק בוואטסאפ או במייל קודי כניסה והודעות על החשבון ועל המנוי.", "תאריך האישור ונוסח התנאים שאושר נשמרים בחשבון."]],
   ["מה השירות עושה", ["סמי הוא בוט שעונה בשם העסק ללקוחות שכותבים בוואטסאפ, לפי מה שבעל העסק כתב. מה שהוא לא יודע הוא מעביר לבעל העסק.", "סמי הוא מערכת אוטומטית ויכול לטעות. בעל העסק אחראי לתוכן שהזין ולבדוק את התשובות.", "ההקמה והשימוש הם עצמאיים, באזור האישי. התמיכה ניתנת במייל."]],
   ["ניסיון", [`${TRIAL_DAYS} ימים חינם, ללא התחייבות.`, "כל עסק עובר אישור, עד 10 שעות. הימים נספרים מהרגע שהוואטסאפ מתחבר בפעם הראשונה, ולא מההרשמה.", "ימי הניסיון ניתנים פעם אחת לכל מספר וואטסאפ.", "מי שמשלם לפני סוף הניסיון לא מפסיד את הימים שנשארו. בביט וב-PayPal הם מתווספים לחודש ששולם. באשראי החיוב מתחיל ביום התשלום, ואם מבטלים הימים האלה נכנסים להחזר.", "בסוף הניסיון סמי מפסיק לענות. שום דבר לא יורד לבד."]],
-  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יומיים לפני הסוף נשלחת תזכורת.", "על שינוי במחיר נודיע לפחות 30 יום מראש, והוא יחול רק מהתקופה הבאה. מי שלא מסכים יכול לבטל.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
+  ["מחיר ותשלום", [`${PRICE_ILS} ₪ לחודש, מחיר סופי.`, "באשראי: הוראת קבע חודשית שיורדת לבד עד שמבטלים. פרטי הכרטיס נשמרים אצל חברת הסליקה ולא אצלנו.", "בביט וב-PayPal: תשלום על 30 יום, שלא מתחדש לבד. יומיים לפני הסוף נשלחת תזכורת. כשמתבקשים, כותבים בהערה לתשלום את שם העסק.", "החלפת כרטיס: נפתחת הוראת קבע חדשה והישנה נעצרת. על הימים שכבר שולמו מקבלים החזר יחסי.", "מעבר מביט או מ-PayPal לאשראי: החיוב מתחיל ביום המעבר, ועל הימים שכבר שולמו מקבלים החזר יחסי. מעבר מאשראי לביט או ל-PayPal: הכרטיס מוסר, והמנוי פעיל עד סוף התקופה ששולמה.", "על שינוי במחיר נודיע לפחות 30 יום מראש, והוא יחול רק מהתקופה הבאה. מי שלא מסכים יכול לבטל.", "החשבונית מופיעה באזור האישי, תחת ״מנוי ותשלומים״.", `השימוש הוא שימוש הוגן שמתאים לעסק קטן, ויש לו גבול. כשמתקרבים אליו נשלחת הודעה מראש. מי שמגיע אליו לא מחויב בתוספת, וסמי מפסיק לענות עד החודש הבא או עד תשלום על חודש נוסף. לשאלות על היקף השימוש: ${mail}.`]],
   ["ביטול והחזר", ["מבטלים בכל רגע באזור האישי, תחת ״מנוי ותשלומים״, וסמי מפסיק לענות מיד.", "על הימים המלאים שנשארו בתקופה ששולמה מקבלים החזר יחסי.", "אפשר למחוק את החשבון בהגדרות באזור האישי, אחרי שהמנוי בוטל וההחזר הסתיים.", "אין באמור כדי לגרוע מזכויות שהחוק מקנה."]],
   ["החיבור לוואטסאפ", [KNOW, "לא שולחים דרך סמי דיוור או הודעות לא רצויות."]],
   ["באחריות בעל העסק", ["ליידע את הלקוחות שעונה להם בוט.", "לא לבקש מידע רפואי בצ׳אט.", "לחבר רק מספר ששייך לעסק.", "לוודא שמותר לו לקבל ולשמור את פרטי הלקוחות שלו, ולמסור להם כל הודעה או לקבל כל הסכמה שהחוק דורש."]],
@@ -257,7 +250,7 @@ const POLICY = [
     "בעל העסק מחליט לחבר את המספר שלו ומה SMI Bot יודע על העסק. אנחנו מפעילים עבורו את המערכת.",
     `פנייה בכל נושא של פרטיות: ${mail}.`]],
   ["איזה מידע אנחנו אוספים", ["<b>בעל העסק:</b> שם, שם העסק, מספר וואטסאפ, מייל, ומה שנכתב על העסק: תחום, שירותים, מחירים, שעות והנחיות. אם הגעתם ממודעה, נשמר גם שם המקור והקמפיין.",
-    "<b>החשבון:</b> מצב המנוי, מספר התשובות שנוצלו, אמצעי התשלום שנבחר, היסטוריית חיובים וחשבוניות. פרטי כרטיס האשראי מוזנים אצל חברת הסליקה ולא מגיעים אלינו.",
+    "<b>החשבון:</b> מצב המנוי, מספר התשובות שנוצלו, אמצעי התשלום שנבחר, היסטוריית חיובים וחשבוניות, ומועד אישור תנאי השימוש. פרטי כרטיס האשראי מוזנים אצל חברת הסליקה ולא מגיעים אלינו.",
     "<b>הודעות וואטסאפ:</b> הודעות פרטיות שמגיעות למספר המחובר או נשלחות ממנו. בזמן החיבור וואטסאפ מעבירה גם הודעות מהימים האחרונים. זה כולל שיחות אישיות במספר הזה, לא רק שיחות עם לקוחות, ולכן מומלץ לחבר מספר עסקי.",
     "<b>לקוחות שכותבים לעסק:</b> מספר טלפון, השם שמוצג בוואטסאפ, תוכן ההודעות, והודעות קוליות לצורך תמלול.",
     "<b>אנשי קשר:</b> המזהים והמספרים של מי ששמור בטלפון, בלי השמות. הרשימה משמשת כדי לא לענות אוטומטית לאנשי הקשר, כשההגדרה הזו פעילה.",

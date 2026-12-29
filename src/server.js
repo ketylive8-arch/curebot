@@ -6,7 +6,8 @@
 import "./logsafe.js"; // חייב להיות ראשון: מנקה את היומנים ממפתחות וממספרים
 import express from "express";
 import { page } from "./ui.js";
-import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders } from "./auth.js";
+import { identify, login, setSession, clearSession, loginAllowed, loginFailed, loginOk, requireAdmin, requireTenantAccess, securityHeaders, isAdminCode } from "./auth.js";
+import { adminState, begin, deviceOf, finish, hasPin, noteLogin, pinOk, setPin, signOutAll } from "./admin.js";
 import { listTenants, getTenant, createTenant, updateTenant, resetCode, removeTenant, publicTenant, ensureDefaultTenant, setHubspot, setCrm, isApproved, approveTenant, startBilling, markPaid, cancelBilling, claimPaid, markRefunded, renewCards, cardFailed, cardsToStop, todosDue, todoDone, setMethod, setInvoice, usageDue, markWarned, markReminded, markEnded, createTest, openTest, findByPhone, setB2B } from "./tenants.js";
 import { PLANS, TRIAL, planOf } from "./plans.js";
 import { provisionB2B, B2B_URL } from "./b2b.js";
@@ -16,7 +17,7 @@ import { BIT_QR } from "./pay.js";
 import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason, cancelText, periodEnd, SITE, endedDue, endedText } from "./billing.js";
 import { GROW_ON, SANDBOX, growPages, hookKeyOk } from "./grow.js";
 import * as autopay from "./autopay.js";
-import { landing, privacy, terms, notFound, tryPage, SITE_URL } from "./landing.js";
+import { landing, privacy, terms, notFound, tryPage, SITE_URL, TERMS_DATE } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
 import { aiState, diagnoseOpenAI, createBrain } from "./brain.js";
 import { diagnoseClaude, onCost } from "./claude.js";
@@ -98,11 +99,11 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, connected: all.filter(x => x === "connected").length, total: all.length });
 });
 
-app.get("/", (req, res) => {
+app.get("/", async (req, res) => {
   // תאימות לקישור הישן (?key=...) — נכנסים ומנקים את הקוד מהכתובת.
   if (req.query.key) {
     const who = loginAllowed(ipOf(req)) ? login(req.query.key) : null;
-    if (who?.role === "admin") { loginOk(ipOf(req), who); setSession(res, who); return res.redirect(302, "/"); }
+    if (who?.role === "admin") return adminLink(req, res);
     loginFailed(ipOf(req));
     return res.redirect(302, "/login");
   }
@@ -176,13 +177,29 @@ app.get("/pay/done", (req, res) => res.redirect(302, req.who?.role === "tenant" 
 // קישור "ביטול מנוי" מדף הבית: ישר למסך הביטול, ומי שלא מחובר נכנס קודם.
 app.get("/cancel", (req, res) => res.redirect(302, req.who?.role === "tenant" ? `/#/c/${req.who.t}/pay` : "/login#/cancel"));
 // הכתובת שמוסרים ל-Grow, למנהלת בלבד.
+// מסך "אבטחה" של המנהלת.
+app.get("/api/admin/security", requireAdmin, (_req, res) => {
+  const s = systemSession(ownerJid().split("@")[0]);
+  res.json({ ...adminState(), phone: ownerJid().slice(0, 12).replace(/^972/, "0"), whatsapp: !!s, mail: MAIL_ON, grow: GROW_ON });
+});
+app.post("/api/admin/pin", requireAdmin, (req, res) => {
+  if (!loginAllowed(ipOf(req))) return res.status(429).json({ error: "יותר מדי ניסיונות. נסי שוב בעוד 15 דקות." });
+  if (hasPin() && !pinOk(req.body?.old) && !isAdminCode(req.body?.old)) { loginFailed(ipOf(req)); return res.status(400).json({ error: "הקוד הקודם לא נכון" }); }
+  const bad = setPin(req.body?.code);
+  if (bad) return res.status(400).json({ error: bad });
+  signOutAll(); setSession(res, { role: "admin" }); // מכשירים שנכנסו בלי הקוד החדש צריכים להיכנס שוב
+  tellKety("הקוד האישי לאזור הניהול של סמי נשמר, וכל המכשירים האחרים נותקו.").catch(() => {});
+  res.json({ ok: true });
+});
+app.post("/api/admin/logout-all", requireAdmin, (_req, res) => { signOutAll(); setSession(res, { role: "admin" }); res.json({ ok: true }); });
 app.get("/api/grow", requireAdmin, (_req, res) => res.json({ on: GROW_ON, sandbox: SANDBOX, hook: SITE + autopay.hookPath() }));
 
-app.get("/u/:id", (req, res) => {
+app.get("/u/:id", async (req, res) => {
   const id = String(req.params.id);
   // קישור כניסה ישיר: /u/<id>?c=<קוד> — נכנסים ומנקים את הקוד מהכתובת.
   if (req.query.c && ID_RE.test(id)) {
     const who = loginAllowed(ipOf(req)) ? login(req.query.c, id) : null;
+    if (who?.role === "admin") return adminLink(req, res);
     if (who) { loginOk(ipOf(req), who); setSession(res, who); return res.redirect(302, "/"); }
     loginFailed(ipOf(req));
   }
@@ -203,13 +220,50 @@ app.post("/api/try", (req, res) => {
 app.post("/api/tests", requireAdmin, (req, res) => res.json({ link: `${baseUrl(req)}/try/${createTest(BOT_PLAN).key}` }));
 
 // ── כניסה ──
-app.post("/api/login", (req, res) => {
+/** הכניסה לניהול הושלמה: נרשמת במסך הניהול, והודעה יוצאת לקטי. */
+function adminIn(req, res, way) {
+  const device = deviceOf(req.get("user-agent"));
+  loginOk(ipOf(req), { role: "admin" });
+  setSession(res, { role: "admin" });
+  noteLogin(device, way);
+  tellKety(`נכנסו עכשיו לאזור הניהול של סמי (${device}).\nאם זו לא את, נכנסים לניהול ולוחצים "ניתוק כל המכשירים":\n${SITE}/login`).catch(() => {});
+}
+/** קוד הגישה נכון. שולחים קוד שני לוואטסאפ של קטי, ורק איתו נכנסים. מחזיר {status, body}. */
+async function adminStep(req, res) {
+  const ip = ipOf(req), to = ownerJid().split("@")[0], s = systemSession(to);
+  // אין אף וואטסאפ מחובר: בלי הדלת הזו אי אפשר היה להיכנס כדי לחבר אותו מחדש.
+  if (!s) { adminIn(req, res, "קוד גישה בלבד, הוואטסאפ היה מנותק"); return { status: 200, body: { ok: true, role: "admin" } }; }
+  if (!mayIssue("admin-step", ip)) return { status: 429, body: { error: "כבר שלחנו קוד לוואטסאפ. אפשר לבקש שוב בעוד דקה, ועד 5 פעמים בשעה." } };
+  const code = issue("admin-step", ip, { role: "admin" });
+  try { await s.send(`${to}@s.whatsapp.net`, { text: `קוד הכניסה לאזור הניהול של סמי: ${code}\nתקף ל-10 דקות. לא מעבירים אותו לאף אחד.\nלא ניסית להיכנס? מישהו יודע את קוד הגישה שלך, וצריך להחליף אותו.` }); }
+  catch (e) { revoke("admin-step"); console.error("[code] שליחה נכשלה:", e.message); return { status: 502, body: { error: "השליחה לא הצליחה. נסו שוב בעוד דקה." } }; }
+  return { status: 200, body: { ok: true, step: "phone", pending: begin("phone") } };
+}
+/** הקישורים הישנים עם הקוד בכתובת ממשיכים לעבוד, עם אותו שלב שני. */
+async function adminLink(req, res) {
+  if (req.who?.role === "admin") return res.redirect(302, "/");
+  const r = await adminStep(req, res);
+  res.redirect(302, r.body.step ? `/login#2=${r.body.pending}` : r.status === 200 ? "/" : "/login");
+}
+app.post("/api/login", async (req, res) => {
   const ip = ipOf(req);
   if (!loginAllowed(ip)) return res.status(429).json({ error: "יותר מדי ניסיונות. נסי שוב בעוד 15 דקות." });
+  if (req.body?.pending) { // השלב השני של כניסת הניהול
+    const done = finish(req.body.pending, (step) => step === "phone" ? redeem("admin-step", req.body.code)?.role === "admin" : pinOk(req.body.code) || isAdminCode(req.body.code));
+    if (!done) { loginFailed(ip); return res.status(401).json({ error: "הקוד לא נכון. בדקו ונסו שוב, או התחילו את הכניסה מחדש." }); }
+    adminIn(req, res, "שני קודים");
+    return res.json({ ok: true, role: "admin" });
+  }
   const tenantId = ID_RE.test(String(req.body?.tenantId || "")) ? req.body.tenantId : undefined;
   const phone = String(req.body?.phone || "");
   const who = phone ? redeem(intl(phone), req.body?.code) : login(req.body?.code, tenantId);
   if (!who) { loginFailed(ip); return res.status(401).json({ error: "הקוד לא נכון. בדקו ונסו שוב, או בקשו קוד חדש." }); }
+  if (who.role === "admin") {
+    if (!phone) { const r = await adminStep(req, res); return res.status(r.status).json(r.body); }
+    if (hasPin()) return res.json({ ok: true, step: "pin", pending: begin("pin") });
+    adminIn(req, res, "קוד לוואטסאפ בלבד");
+    return res.json({ ok: true, role: "admin" });
+  }
   loginOk(ip, who);
   setSession(res, who);
   res.json({ ok: true, role: who.role });
@@ -291,7 +345,7 @@ app.post("/api/signup", async (req, res) => {
   signups.set(ip, rec && now < rec.until ? { ...rec, n: rec.n + 1 } : { n: 1, until: now + 3600 * 1000 });
   const utm = b.utm && typeof b.utm === "object" ? b.utm : {};
   const source = ["utm_source", "utm_campaign"].map(k => String(utm[k] || "").replace(/[^\p{L}\p{N} _.-]/gu, "").slice(0, 40)).filter(Boolean).join(" / ");
-  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, source, contactName, email, about: String(b.about || ""), plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
+  const { tenant, code } = createTenant({ name, ownerNumber: digits, kind: "business", pending: true, source, contactName, email, about: String(b.about || ""), agreed: { at: Date.now(), version: TERMS_DATE }, plan, target: plan.id === BOT_PLAN.id ? null : { sectors, regions, businessType } });
   if (plan.id === BOT_PLAN.id) {
     const x = b.profile && typeof b.profile === "object" ? b.profile : {}, profile = { businessType };
     for (const k of ["services", "audience", "hours", "bookingLink", "goal", "tone", "avoid"]) if (typeof x[k] === "string") profile[k] = x[k];

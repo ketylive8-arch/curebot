@@ -152,6 +152,7 @@ textarea:focus{border-color:var(--gold);background:#fff;outline:none;box-shadow:
 .genbox{background:var(--gold-soft);border-radius:14px;padding:16px;margin:0 0 14px}
 textarea.todo{border-color:var(--gold);background:#FFFBF2}
 .faq .btn-link{justify-self:start;min-height:32px;color:var(--red)}
+.seclist{list-style:none;margin:0 0 24px;padding:0}.seclist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:.5px solid var(--hair)}
 .tester{margin-top:24px;padding-top:20px;border-top:.5px solid var(--hair)}
 .tlog{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;margin-bottom:12px;padding:4px 0}
 .tlog:empty{display:none}
@@ -406,7 +407,7 @@ function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם ש�
       '<p class="lead" id="lead" style="margin-inline:auto"></p>' +
       '<form id="lf" class="card" novalidate>' +
         '<div class="field" id="telBox"><label for="tel">מספר הוואטסאפ שלכם</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" value="' + esc(tel) + '"></div>' +
-        '<div class="field" id="codeBox"><label for="code">הקוד</label><input id="code" class="code-input" autocomplete="one-time-code"></div>' +
+        '<div class="field" id="codeBox"><label for="code" id="codeLbl">הקוד</label><input id="code" class="code-input" autocomplete="one-time-code"></div>' +
         '<button class="btn btn-primary" style="width:100%" type="submit"></button>' +
         '<div class="err" id="err" role="alert">' + esc(msg) + "</div>" +
         '<button class="btn btn-link" type="button" id="swap"></button>' +
@@ -415,17 +416,20 @@ function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם ש�
       '<p class="muted" style="margin-top:20px">עוד לא נרשמתם? <a href="/join?plan=bot">להרשמה</a></p>' +
     "</div>";
   const el = (i) => document.getElementById(i), btn = el("lf").querySelector("[type=submit]"), code = el("code"), telIn = el("tel");
-  let mode = "", via = "whatsapp", canMail = false; // tel: מבקשים קוד · sent: הקוד נשלח לוואטסאפ · own: קוד קבוע
+  let mode = "", via = "whatsapp", canMail = false, pending = ""; // tel: מבקשים קוד · sent: הקוד נשלח לוואטסאפ · own: קוד קבוע
   const go = (m) => {
     mode = m; el("telBox").hidden = m !== "tel"; el("codeBox").hidden = m === "tel";
-    el("lead").textContent = { tel: "כותבים את המספר שאיתו נרשמתם, ונשלח אליו קוד כניסה בוואטסאפ.", sent: (via === "mail" ? "שלחנו קוד בן 6 ספרות למייל שנרשמתם איתו." : "שלחנו קוד בן 6 ספרות לוואטסאפ של " + telIn.value + ".") + " הוא תקף ל-10 דקות.", own: "כותבים את קוד הגישה שקיבלתם בהרשמה." }[m];
+    el("lead").textContent = { tel: "כותבים את המספר שאיתו נרשמתם, ונשלח אליו קוד כניסה בוואטסאפ.", sent: (via === "mail" ? "שלחנו קוד בן 6 ספרות למייל שנרשמתם איתו." : "שלחנו קוד בן 6 ספרות לוואטסאפ של " + telIn.value + ".") + " הוא תקף ל-10 דקות.", own: "כותבים את קוד הגישה שקיבלתם בהרשמה.", phone: "קוד הגישה נכון. עכשיו כותבים את הקוד בן 6 הספרות ששלחנו לוואטסאפ שלך.", pin: "הקוד מהוואטסאפ נכון. עכשיו כותבים את הקוד האישי שבחרת." }[m];
+    el("codeLbl").textContent = m === "phone" ? "הקוד מהוואטסאפ" : m === "pin" ? "הקוד האישי" : "הקוד";
     btn.textContent = m === "tel" ? "שלחו לי קוד בוואטסאפ" : "כניסה";
-    el("swap").textContent = m === "tel" ? "כבר יש לי קוד" : m === "sent" ? "לא הגיע? לשלוח שוב" : "אין לי קוד, שלחו לי בוואטסאפ";
-    code.type = m === "own" ? "password" : "text"; code.inputMode = m === "sent" ? "numeric" : ""; code.value = "";
+    el("swap").textContent = m === "tel" ? "כבר יש לי קוד" : m === "sent" ? "לא הגיע? לשלוח שוב" : m === "phone" || m === "pin" ? "להתחיל מחדש" : "אין לי קוד, שלחו לי בוואטסאפ";
+    code.type = m === "own" || m === "pin" ? "password" : "text"; code.inputMode = m === "sent" || m === "phone" ? "numeric" : ""; code.value = "";
     el("byMail").hidden = m !== "sent" || via === "mail" || !canMail;
     (m === "tel" ? telIn : code).focus();
   };
-  go(TENANT_HINT && !tel ? "own" : "tel");
+  const two = location.hash.match(/^#2=([a-f0-9]{48})$/); // קישור ישן של המנהלת: נשאר רק הקוד מהוואטסאפ
+  if (two) { pending = two[1]; history.replaceState(null, "", "/login"); }
+  go(two ? "phone" : TENANT_HINT && !tel ? "own" : "tel");
   el("swap").onclick = () => { el("err").textContent = ""; go(mode === "tel" ? "own" : "tel"); };
   const ask = async (by) => { const r = await api("/api/code", { method: "POST", body: { phone: telIn.value, via: by } }); via = r.via; canMail = !!r.mail; go("sent"); say(via === "mail" ? "הקוד נשלח למייל" : "הקוד נשלח לוואטסאפ"); };
   el("byMail").onclick = async () => { el("err").textContent = ""; el("byMail").disabled = true; try { await ask("mail"); } catch (er) { el("err").textContent = er.message; } finally { el("byMail").disabled = false; } };
@@ -434,7 +438,7 @@ function renderLogin(msg = "", tel = "", hello = "טוב לראות אתכם ש�
     btn.disabled = true; el("err").textContent = "";
     try {
       if (mode === "tel") await ask();
-      else { await api("/api/login", { method: "POST", body: mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); history.replaceState(null, "", "/" + location.hash); await boot(); }
+      else { const r = await api("/api/login", { method: "POST", body: pending && (mode === "phone" || mode === "pin") ? { code: code.value, pending } : mode === "sent" ? { code: code.value, phone: telIn.value } : { code: code.value, tenantId: TENANT_HINT } }); if (r.step) { pending = r.pending; go(r.step); return; } history.replaceState(null, "", "/" + location.hash); await boot(); }
     } catch (er) { el("err").textContent = er.message; (mode === "tel" ? telIn : code).select(); }
     finally { btn.disabled = false; }
   };
@@ -461,7 +465,7 @@ function renderJoin() {
         '<div class="field"><label for="jn">השם שלך</label><input id="jn" type="text" autocomplete="name" maxlength="60" required></div>' +
         '<div class="field"><label for="jp">מספר הוואטסאפ של העסק<span class="hint">סמי יענה במספר הזה. לשם נשלח גם את קוד הכניסה ואת הודעת האישור.</span></label><input id="jp" type="tel" inputmode="tel" autocomplete="tel" placeholder="050-0000000" required></div>' +
         '<div class="field"><label for="je">מייל<span class="hint">אליו נפתח לכם את מערכת הלידים.</span></label><input id="je" type="email" autocomplete="email" maxlength="120" required></div>' +
-        '<label class="check"><input type="checkbox" id="jt"> <span>אני מאשר/ת שסמי יענה בשם העסק ללקוחות שכותבים לי בוואטסאפ, ושתשלחו לי בוואטסאפ את קוד הכניסה והודעות על המנוי שלי. <a href="/terms" target="_blank" rel="noopener">תנאי שימוש</a> · <a href="/privacy" target="_blank" rel="noopener">פרטיות</a></span></label>' +
+        '<label class="check"><input type="checkbox" id="jt"> <span>קראתי ואני מאשר/ת את <a href="/terms" target="_blank" rel="noopener">תנאי השימוש</a> ואת <a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></span></label>' +
         "</div>" +
         '<div data-step="1">' +
         '<fieldset class="plans" id="plans"><legend>בחרו מסלול</legend><div class="muted">טוען מסלולים…</div></fieldset>' +
@@ -611,6 +615,7 @@ async function renderHome() {
         '<div id="bLog" class="tlog" aria-live="polite"></div><form id="bForm" class="row" novalidate><label class="sr" for="bIn">הודעה</label><input id="bIn" type="text" placeholder="למשל: כמה זה עולה?" style="flex:1;min-width:160px"><button class="btn btn-primary" type="submit">שליחה</button></form></section>' : "") +
       '<section class="card"><h2>קישור לפרסום</h2><p class="muted" style="margin:0 0 14px;font-size:15px">מוביל לדף של סמי. כשעסק נרשם, רואים מאיפה הוא הגיע.</p><div class="row" style="margin-bottom:28px"><label class="sr" for="utmSrc">איפה מפרסמים</label><select id="utmSrc" style="flex:1;min-width:150px"><option value="whatsapp">וואטסאפ</option><option value="facebook">פייסבוק</option><option value="instagram">אינסטגרם</option><option value="google">גוגל</option><option value="email">מייל</option></select><button class="btn btn-primary" id="utmBtn" data-copy="">העתקת הקישור</button></div><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/sami") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div>' +
         '<h2 style="margin-top:28px">בדיקת תשלום וביטול</h2><p class="muted" style="margin:0 0 14px;font-size:15px">קישור שנפתח פעם אחת, בתוקף ל-24 שעות: משלמים 1 ₪ ומבטלים. פותחים בטלפון אחר או בחלון פרטי.</p><div class="row"><button class="btn btn-ghost" id="mkTest">יצירת קישור בדיקה</button></div><div id="testOut" aria-live="polite"></div><h2 style="margin-top:28px">תשלומים אוטומטיים</h2><div id="growBox"></div></section>' +
+      '<section class="card" id="secBox"></section>' +
     "</div>" + '<div id="addBox" style="margin-top:20px"></div>';
   const el = (i) => document.getElementById(i);
   const date = (n) => new Date(n).toLocaleDateString("he-IL");
@@ -655,6 +660,27 @@ async function renderHome() {
   const setUtm = () => { el("utmBtn").dataset.copy = location.origin + "/?utm_source=" + el("utmSrc").value + "&utm_medium=share&utm_campaign=sami"; el("utmBtn").textContent = "העתקת הקישור"; };
   setUtm(); el("utmSrc").onchange = setUtm;
   api("/api/grow").then(g => { const o = el("growBox"); o.innerHTML = '<p style="margin:0 0 12px"><span class="pill ' + (g.on ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (!g.on ? "עוד לא מחובר" : g.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + '</span></p><p class="muted" style="margin:0 0 14px;font-size:15px">הכתובת הזו סודית. מוסרים אותה רק לתמיכה של Grow.</p><button class="btn btn-ghost" data-copy="' + esc(g.hook) + '">העתקת הכתובת ל-Grow</button>'; wireCopy(o); }).catch(() => {});
+  const drawSec = async () => {
+    const o = el("secBox"); let s; try { s = await api("/api/admin/security"); } catch { return; }
+    if (!o.isConnected) return;
+    const line = (good, name, yes, no) => '<li><span>' + name + '</span><span class="pill ' + (good ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (good ? yes : no) + "</span></li>";
+    o.innerHTML = '<h2>אבטחה ומצב המערכת</h2><ul class="seclist">' + line(s.pin, "כניסה עם שני קודים", "פעיל", "צריך לבחור קוד אישי") + line(s.whatsapp, "וואטסאפ של המערכת", "מחובר", "לא מחובר") + line(s.grow, "תשלומים אוטומטיים", "מחובר", "עוד לא") + line(s.mail, "גיבוי במייל", "מחובר", "עוד לא") + "</ul>" +
+      '<form id="pinF" novalidate><h3>' + (s.pin ? "החלפת הקוד האישי" : "בחירת קוד אישי") + '</h3><p class="muted" style="margin:0 0 12px;font-size:15px">בכל כניסה תכתבי את הקוד מהוואטסאפ וגם את הקוד הזה. לפחות 6 תווים, ולא קוד שיש לך במקום אחר.</p>' +
+        (s.pin ? '<div class="field"><label for="pinOld">הקוד הקודם</label><input id="pinOld" type="password" autocomplete="current-password" maxlength="60"></div>' : "") +
+        '<div class="field"><label for="pinNew">קוד אישי חדש</label><input id="pinNew" type="password" autocomplete="new-password" maxlength="60"></div><div class="field"><label for="pinTwo">שוב, לוודא שאין טעות</label><input id="pinTwo" type="password" autocomplete="new-password" maxlength="60"></div>' +
+        '<button class="btn btn-primary" type="submit">שמירת הקוד</button><div class="err" id="pinErr" role="alert"></div></form>' +
+      '<h3 style="margin-top:28px">כניסות אחרונות לניהול</h3>' + (s.logins.length ? '<ul class="seclist">' + s.logins.slice(0, 5).map(x => "<li><span>" + esc(x.device) + '<br><small class="muted">' + esc(x.way) + '</small></span><span class="muted">' + new Date(x.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + "</span></li>").join("") + "</ul>" : '<p class="muted">הכניסות הבאות יופיעו כאן.</p>') +
+      '<button class="btn btn-ghost" type="button" id="outAll">ניתוק כל המכשירים</button><p class="muted" style="margin:10px 0 0;font-size:15px">המכשיר הזה נשאר מחובר.</p>';
+    el("pinF").onsubmit = async (e) => {
+      e.preventDefault(); const b = el("pinF").querySelector("[type=submit]"); el("pinErr").textContent = "";
+      if (el("pinNew").value !== el("pinTwo").value) { el("pinErr").textContent = "שני הקודים לא זהים"; return; }
+      b.disabled = true;
+      try { await api("/api/admin/pin", { method: "POST", body: { code: el("pinNew").value, old: el("pinOld")?.value } }); say("הקוד האישי נשמר"); await drawSec(); }
+      catch (er) { el("pinErr").textContent = er.message; b.disabled = false; }
+    };
+    el("outAll").onclick = async () => { el("outAll").disabled = true; try { await api("/api/admin/logout-all", { method: "POST", body: {} }); say("כל המכשירים האחרים נותקו"); } catch (er) { say(er.message); } el("outAll").disabled = false; };
+  };
+  drawSec();
   el("mkTest").onclick = async () => {
     el("mkTest").disabled = true;
     try { const r = await api("/api/tests", { method: "POST", body: {} }), o = el("testOut"); o.innerHTML = '<div class="secret"><code>' + esc(r.link) + '</code><button class="btn btn-primary" data-copy="' + esc(r.link) + '">העתקת הקישור</button></div>'; wireCopy(o); }
@@ -907,6 +933,7 @@ async function renderConn(id) {
       facts.push(["החיוב הבא", b.state === "past_due" ? r.gross + " ₪, עכשיו" : auto ? date + ", " + r.gross + " ₪, יורד לבד מהכרטיס" : b.state === "ready" ? "אחרי ${TRIAL_DAYS} הימים חינם, " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "trial" ? date + ", " + r.gross + " ₪, רק אם תבחרו להמשיך" : b.state === "active" ? date + ", " + r.gross + " ₪, לא יורד לבד" : r.gross + " ₪, כשתבחרו להמשיך"]);
       facts.push(["אמצעי תשלום", r.method ? NAME[r.method] + (auto ? ", הוראת קבע חודשית" : cardWaits ? ", מחכה לתשלום הראשון" : "") : "עוד לא נבחר"]);
     }
+    if (isAdmin && t.agreed) facts.push(["אישרו את תנאי השימוש", new Date(t.agreed.at).toLocaleDateString("he-IL")]);
     const grow = r.grow || {}, has = { card: grow.card || r.cardUrl, bit: grow.bit || r.bitUrl || r.bit, paypal: /paypal/i.test(r.payUrl || "") && r.payUrl };
     const only = cardWaits ? ["card"] : ["card", "bit", "paypal"];
     const byHand = !cardWaits && ((has.card && !grow.card) || (has.bit && !grow.bit) || r.payUrl) || (cardWaits && !grow.card); // יש כאן דרך תשלום שצריך לדווח עליה
@@ -917,12 +944,12 @@ async function renderConn(id) {
     const hands = [has.bit && !grow.bit && "בביט", has.paypal && "ב-PayPal"].filter(Boolean).join(" ו"), once = cardWaits || r.test;
     const claim = '<button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>";
     const payText = (r.waiting && !isAdmin ? '<p><b>אם שילמתם, זה יתעדכן כאן לבד תוך רגע.</b></p>' : "") +
-      (grow.card ? "<p>" + (once ? "משלמים בדף המאובטח של Grow, והתשלום מתעדכן כאן לבד." : (grow.bit ? "אשראי וביט מתעדכנים" : "אשראי מתעדכן") + " כאן לבד. באשראי זו הוראת קבע שמתחדשת כל חודש." + (grow.bit ? " בביט משלמים כל חודש מחדש." : "")) + "</p>" +
-        (byHand && hands ? "<p>" + hands + ' משלמים כל חודש מחדש, כותבים בהערה את שם העסק, ואז חוזרים לכאן ולוחצים "שילמתי".</p>' + claim : "")
-      : "<p>" + (once ? "" : has.card ? "באשראי זו הוראת קבע שמתחדשת כל חודש. בביט וב-PayPal משלמים כל חודש מחדש, וכותבים בהערה את שם העסק.<br>" : "בהערה לתשלום כותבים את שם העסק. ") + 'אחרי התשלום חוזרים לכאן ולוחצים "שילמתי".</p>' + claim);
+      (grow.card ? (once ? "" : "<p>באשראי מתחדש כל חודש.</p>") +
+        (byHand && hands ? "<p>שילמתם " + hands + '? כותבים בהערה את שם העסק ולוחצים "שילמתי".</p>' + claim : "")
+      : "<p>" + (once ? "" : has.card ? "באשראי מתחדש כל חודש. " : "") + (r.test ? "" : "בהערה כותבים את שם העסק. ") + 'אחרי התשלום לוחצים "שילמתי".</p>' + claim);
     const payBox = !payable ? "" : has.card || has.bit || r.payUrl
       ? '<h3 class="sub-h">' + (r.swap ? "תשלום עם הכרטיס החדש" : r.test ? "תשלום בדיקה: 1 ₪, פעם אחת" : "לתשלום: " + r.gross + " ₪ לחודש") + "</h3>" +
-        (r.swap ? "<p>פותחים הוראת קבע חדשה עם הכרטיס החדש. את הישנה אנחנו עוצרים, ועל הימים שכבר שילמתם תקבלו החזר.</p>" : cardWaits ? "<p>התשלום באשראי מתחיל היום, ועל הימים שכבר שילמתם תקבלו החזר.</p>" : (!r.test && ["trial", "ready"].includes(b.state) ? '<p>משלמים כבר עכשיו? ימי הניסיון שנשארו לא הולכים לאיבוד. בביט וב-PayPal הם מתווספים לחודש. באשראי החיוב מתחיל היום, ואם תבטלו הם ייכנסו להחזר.</p>' : "") + '<p style="margin:0">לוחצים על דרך התשלום:</p>') +
+        (r.swap ? "<p>הכרטיס הישן מוסר, ועל הימים ששילמתם תקבלו החזר.</p>" : cardWaits ? "<p>החיוב מתחיל היום, ועל הימים ששילמתם תקבלו החזר.</p>" : "") +
         '<div class="pays">' + payLink("card") + payLink("bit") + payLink("paypal") + (r.payUrl && !has.paypal && !cardWaits ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
         (has.bit && !grow.bit && !cardWaits ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
         payText +
@@ -931,10 +958,10 @@ async function renderConn(id) {
     // הוספה, החלפה והסרה. מוצג רק מה שבאמת עובד כרגע.
     const others = Object.keys(NAME).filter(m => has[m] && !(m === r.method && m !== "card"));
     const methodBox = isAdmin || r.test || b.state === "canceled" ? "" : '<h3 class="sub-h">אמצעי תשלום</h3>' +
-      "<p>" + (auto ? "הכרטיס מחויב כל חודש דרך Grow. פרטי הכרטיס שמורים אצלם ולא אצלנו." : r.method ? "נבחר: " + NAME[r.method] + "." : "עוד לא בחרתם איך לשלם.") + "</p>" +
+      "<p>" + (auto ? "כרטיס אשראי, מתחדש כל חודש." : r.method ? "נבחר: " + NAME[r.method] + "." : "עוד לא בחרתם איך לשלם.") + "</p>" +
       '<div class="row"><button class="btn btn-ghost" type="button" id="mChange" aria-expanded="false" aria-controls="mPick">' + (r.method ? "החלפה" : "הוספת אמצעי תשלום") + "</button>" + (r.method ? '<button class="btn btn-ghost" type="button" id="mRemove">הסרה</button>' : "") + "</div>" +
       '<div id="mPick" hidden><p style="margin:14px 0 0">במה תרצו לשלם?</p><div class="pays">' + others.map(m => '<button type="button" class="pay ' + m + '" data-method="' + m + '" aria-label="' + NAME[m] + '">' + (m === "card" && r.method === "card" ? "<span>כרטיס אחר</span>" : PAY_LOGO[m]) + "</button>").join("") + "</div>" +
-        '<p class="muted" style="margin:0;font-size:15px">' + (auto ? "במעבר לביט או ל-PayPal הכרטיס מוסר, והמנוי נשאר פעיל עד " + date + ". " : "") + "רק באשראי החיוב יורד לבד כל חודש. בביט וב-PayPal תקבלו תזכורת ותשלמו בעצמכם.</p></div>" +
+        "</div>" +
       '<div id="mAsk" class="cancelbox" hidden><p><b>להסיר את אמצעי התשלום?</b> ' + (auto ? "לא תחויבו יותר, וסמי ימשיך לענות עד " + date + "." : "הימים ששילמתם עליהם נשארים.") + '</p><div class="row"><button class="btn btn-danger" type="button" data-method="">כן, להסיר</button><button class="btn btn-ghost" type="button" id="mNo">להשאיר</button></div></div>';
     const VIA = (x) => x.via ? NAME[x.via] : "";
     const line = (x) => ({ paid: ["תשלום" + (x.via ? ", " + VIA(x) : ""), x.amount], renew: ["חיוב חודשי, כרטיס אשראי", x.amount], failed: ["חיוב באשראי שלא עבר", 0], cancel: ["ביטול המנוי", 0], refund: ["החזר", -x.amount], method: [x.via ? "אמצעי תשלום חדש: " + VIA(x) : "אמצעי התשלום הוסר", 0] }[x.type] || [x.type, 0]);
@@ -946,7 +973,7 @@ async function renderConn(id) {
       '<dl class="facts">' + facts.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>" +
       (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + "\u00a0₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "הוראת הקבע נעצרה." : "אנחנו עוצרים את הוראת הקבע." : "") + "</p>" + (isAdmin && !b.refunded && !r.hand ? '<p class="muted">מטופל לבד, אין מה לעשות.</p>' : isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": הוראת הקבע נעצרה ב-Grow" + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
       (r.todo ? isAdmin ? '<div class="cancelbox"><h3>לטיפול שלך</h3><p>' + esc(r.todo.text) + '.</p>' + (r.hand ? '<button class="btn btn-gold" type="button" id="todoBtn">טופל</button>' : "") + '</div>' : "<p>" + (r.todo.stop === "all" ? "אנחנו עוצרים את הוראת הקבע. " : "") + (r.todo.refund ? "החזר בטיפול: <b>" + nis(r.todo.refund) + "</b>." : "") + "</p>" : "") +
-      payBox + methodBox + hist +
+      payBox + methodBox + (payable || r.method ? '<p class="muted" style="margin:14px 0 0;font-size:15px">כל הפרטים על תשלום, החזר וביטול ב<a href="/terms" target="_blank" rel="noopener">תנאי השימוש</a>.</p>' : "") + hist +
       (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.test && r.refund.amount ? "אם תבטלו, השקל יוחזר לכם במלואו." : r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + "\u00a0₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : b.paid ? "אין ימים מלאים להחזר, ולא יהיו חיובים נוספים." : "לא שילמתם, אז אין חיוב.") + (b.auto ? " הוראת הקבע באשראי תיעצר." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> ' + (r.test ? "" : "הבוט יפסיק לענות ללקוחות מיד.") + '</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
       (!isAdmin ? "" : '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">' + (auto ? (r.swap ? '<button class="btn btn-gold" type="button" data-paid="card">הכרטיס החדש חויב</button>' : "") + '<button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button>' :
         r.test ? (["active", "canceled"].includes(b.state) ? "" : '<button class="btn btn-gold" type="button" data-paid="card">השקל התקבל ב-Grow</button>') : '<button class="btn btn-gold" type="button" data-paid="card">שילמו באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="bit">שילמו בביט: 30 יום</button><button class="btn btn-gold" type="button" data-paid="paypal">שילמו ב-PayPal: 30 יום</button>') + "</div>");
@@ -1050,6 +1077,7 @@ async function renderConn(id) {
         '<p style="margin:0 0 6px">' + esc(t.name) + (c.name ? " · " + esc(c.name) : "") + " · " + esc(phone(t.ownerNumber)) + (c.email ? " · " + esc(c.email) : "") + "</p>" +
         (t.plan ? '<p style="margin:0 0 6px">מסלול <b>' + esc(t.plan.name) + "</b>" + (t.plan.leads ? " · " + t.plan.leads.toLocaleString("he-IL") + " לידים בחודש" : "") + " · " + t.plan.price.toLocaleString("he-IL") + " ₪ (כרגע בניסיון, 0 ₪)</p>" : "") +
         (c.source ? '<p style="margin:0 0 6px">הגיעו מ: <b>' + esc(c.source) + "</b></p>" : "") +
+        (t.agreed ? '<p style="margin:0 0 6px">אישרו את תנאי השימוש: <b>' + new Date(t.agreed.at).toLocaleString("he-IL", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) + "</b>, נוסח " + esc(t.agreed.version) + "</p>" : "") +
         (t.target ? '<p style="margin:0 0 6px">רוצים לקוחות מ: ' + esc((t.target.sectors || []).join(", ")) + (t.target.regions ? " · אזור: " + esc(t.target.regions) : "") + "</p>" : "") +
         '<p class="muted" style="margin:0 0 16px">' + (t.plan?.id === "bot" ? "באישור הלקוח מקבל הודעה בוואטסאפ שאפשר להתחבר." : "באישור נפתח להם אוטומטית חשבון במערכת הלידים (איתור יומי ב-8 בבוקר), והם יוכלו לחבר את הוואטסאפ.") + '</p>' +
         '<div class="row"><button class="btn btn-primary" id="approve">אישור החשבון</button><button class="btn btn-danger" id="reject">דחייה ומחיקה</button></div><div class="err" id="aperr" role="alert"></div>'
