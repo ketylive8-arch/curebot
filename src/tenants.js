@@ -271,11 +271,19 @@ export function markPaid(id, via = "", now = Date.now()) {
   // עבר לאשראי באמצע חודש ששולם (או החליף כרטיס): ההוראה החדשה מחייבת מהיום, ולכן הימים שנשארו מוחזרים
   else if (via === "card" && b.paidUntil > now && !b.pastDue) addTodo(b, b.via === "card" ? "old" : "", refundOf(t, now).amount, now);
   else if (via === "card" && b.pastDue) addTodo(b, "old", 0, now);
+  // ימי הניסיון שעוד לא נוצלו לא הולכים לאיבוד: בביט וב-PayPal החודש מתחיל אחריהם, ובאשראי (שמחויב מהיום) הם נזקפים בהחזר
+  const DAY = 24 * 3600 * 1000, fresh = !b.canceled && !b.paidUntil && !test;
+  let free = 0;
+  if (fresh) free = b.since ? b.since + TRIAL_DAYS * DAY - now : usedTrial(id, t.ownerNumber) ? 0 : TRIAL_DAYS * DAY;
+  else if (!b.canceled && b.free) free = b.pastDue ? b.free : b.months > 1 ? 0 : b.periodStart + b.free - now; // בהחלפת כרטיס השאר כבר בהחזר
+  else if (!b.canceled) free = (b.freeUntil || 0) - now;
+  free = Math.max(0, free);
+  if (fresh) noteTrial(id, t.ownerNumber);
   const from = b.canceled || b.via === "card" ? 0 : b.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
   if (via !== "card" && b.via === "card") addTodo(b, "all", 0, now); // החיוב באשראי נכשל ושילמו בדרך אחרת
-  for (const k of ["canceled", "claimedAt", "claimedVia", "pastDue", "via", "anchor", "months", "periodStart", "swap", "warned", "live", "failAt"]) delete b[k];
-  if (via === "card" && !test) Object.assign(b, { via, anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1) });
-  else b.paidUntil = Math.max(from, now) + PAID_DAYS * 24 * 3600 * 1000;
+  for (const k of ["canceled", "claimedAt", "claimedVia", "pastDue", "via", "anchor", "months", "periodStart", "swap", "warned", "live", "failAt", "free", "freeUntil"]) delete b[k];
+  if (via === "card" && !test) Object.assign(b, { via, anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1), ...(free && { free }) });
+  else { b.paidUntil = Math.max(from, now + free) + PAID_DAYS * DAY; if (free) b.freeUntil = now + free; }
   b.used = 0;
   if (was) b.method = was;
   note(b, "paid", { via: was, amount: priceOf(t) }, now);
@@ -330,8 +338,9 @@ export function setMethod(id, method, now = Date.now()) {
     if (card && method !== "card") { // המנוי נשאר עד סוף החודש ששולם, ולא מתחדש
       stop = true;
       if (b.pastDue) b.paidUntil = Math.min(b.paidUntil, now);
+      else if (b.free) { b.periodStart += b.free; b.paidUntil += b.free; if (b.periodStart > now) b.freeUntil = b.periodStart; } // לא מתחדש יותר: הימים החינמיים מתווספים בסוף
       addTodo(b, "all", 0, now);
-      for (const k of ["via", "anchor", "months", "pastDue", "swap", "live", "failAt"]) delete b[k];
+      for (const k of ["via", "anchor", "months", "pastDue", "swap", "live", "failAt", "free"]) delete b[k];
     }
     if (method) b.method = method; else delete b.method;
     note(b, "method", { via: method }, now);
@@ -374,13 +383,13 @@ export function setInvoice(id, row, invoice) {
 export function cancelBilling(id, now = Date.now()) {
   const t = getTenant(id), b = t?.billing;
   if (!b || b.canceled) return null;
-  if (b.pastDue) b.paidUntil = Math.min(b.paidUntil, now); // החודש הזה לא שולם
+  if (b.pastDue) { b.paidUntil = Math.min(b.paidUntil, now); delete b.free; } // החודש הזה לא שולם
   const r = refundOf(t, now), amount = Math.round((r.amount + (b.todo?.refund || 0)) * 100) / 100; // כולל החזר קודם שעוד לא בוצע
   const wasPaid = b.paidUntil > 0;
   b.canceled = { at: now, days: r.days, refund: amount, ...(!t.test && (b.via === "card" || b.claimedVia === "card" || b.todo?.stop) && { card: true }) };
   b.canceled.auto = b.todo?.auto || 0;
   if (b.canceled.card && (b.todo?.hand || !b.live && (b.via === "card" || b.claimedVia === "card"))) b.canceled.hand = true;
-  for (const k of ["pastDue", "todo", "swap", "failAt"]) delete b[k];
+  for (const k of ["pastDue", "todo", "swap", "failAt", "free", "freeUntil"]) delete b[k];
   note(b, "cancel", { amount }, now);
   save(tenants);
   return { days: r.days, amount, wasPaid, claimed: !!b.claimedAt, card: !!b.canceled.card };

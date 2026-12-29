@@ -60,10 +60,11 @@ export function refundOf(t, now = Date.now()) {
   if (b?.periodStart && !b.canceled) { // הוראת קבע (גם אחרי שהכרטיס הוסר): לפי התקופה האמיתית (28 עד 31 ימים). יום שהתחיל נחשב
     const total = Math.round((b.paidUntil - b.periodStart) / DAY);
     if (total <= 0) return { days: 0, amount: 0 };
-    const used = Math.min(total, Math.max(1, Math.ceil((now - b.periodStart) / DAY)));
-    return { days: total - used, amount: Math.round(PRICE_ILS * (total - used) / total * 100) / 100 };
+    const start = b.periodStart + (b.free || 0), raw = Math.ceil((now - start) / DAY), used = Math.min(total, now < start ? raw : Math.max(1, raw)); // free: ימי ניסיון שנשארו כשהכרטיס חויב
+    const days = b.free && b.months > 1 ? total - used : Math.min(total, total - used); // בחודש הראשון לא יותר ממה ששולם
+    return { days, amount: Math.round(PRICE_ILS * days / total * 100) / 100 };
   }
-  const left = Math.max(0, Math.floor(((t?.billing?.paidUntil || 0) - now) / DAY));
+  const left = Math.max(0, Math.floor(((t?.billing?.paidUntil || 0) - Math.max(now, t?.billing?.freeUntil || 0)) / DAY)); // ימי ניסיון חינם לא נכנסים להחזר
   return t?.billing?.canceled ? { days: 0, amount: 0 } : { days: left, amount: Math.round(PRICE_ILS * left / PAID_DAYS * 100) / 100 };
 }
 export const blockReason = (t, now) => {

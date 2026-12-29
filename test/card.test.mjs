@@ -8,7 +8,7 @@ const D = 86400000, now = Date.now();
 ok(B.CARD_URL && B.PAYMENT_URL === "https://paypal.me/someone/349ILS", "card link accepted, PayPal amount follows the price");
 const iso = (x) => new Date(x).toISOString().slice(0, 10), jan = Date.UTC(2027, 0, 31, 12);
 ok(iso(B.addMonths(jan, 1)) === "2027-02-28" && iso(B.addMonths(jan, 2)) === "2027-03-31" && iso(B.addMonths(jan, 12)) === "2028-01-31", "same day each month, short months included");
-let n = 0; const mk = () => { const { id } = T.createTenant({ name: "ע" + ++n, ownerNumber: "05012345" + (10 + n) }).tenant; T.getTenant(id).billing = B.newBilling(); return id; };
+let n = 0; const mk = () => { const { id } = T.createTenant({ name: "ע" + ++n, ownerNumber: "05012345" + (10 + n) }).tenant; T.getTenant(id).billing = B.newBilling(now - 7 * D); /* הניסיון נגמר */ return id; };
 const b = (id) => T.getTenant(id).billing, st = (id, at) => B.billingState(T.getTenant(id), at);
 const a = mk(); T.claimPaid(a, "card"); T.markPaid(a, "card");
 ok(st(a).state === "active" && st(a).auto && !b(a).claimedVia, "card payment activates");

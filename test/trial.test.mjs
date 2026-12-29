@@ -25,6 +25,24 @@ T.markPaid(id, "bit", now); T.startTrial(id, now + D); ok(!t.billing.since && bi
   const d = mk("0501234514"); T.startTrial(d, now); ok(st(d) === "trial", "a new number still gets its trial");
   ok(!/50123451/.test(fs.readFileSync(path.join(process.env.DATA_DIR, "trials.json"), "utf8")), "numbers are not stored");
 }
+{ // תשלום באמצע הניסיון: הימים שנשארו לא הולכים לאיבוד
+  const { refundOf } = await import("../src/billing.js"); let n = 0;
+  const mk = (link = true) => { const x = T.createTenant({ name: "עסק", ownerNumber: "05099000" + String(10 + n++) }).tenant.id; T.startBilling(x, now); if (link) T.startTrial(x, now); return x; };
+  const B = (x) => T.getTenant(x).billing, R = (x, at) => refundOf(T.getTenant(x), at);
+  const p = mk(); T.markPaid(p, "bit", now + 2 * D);
+  ok(B(p).paidUntil === now + 37 * D && R(p, now + 3 * D).amount === 349 && R(p, now + 7 * D).days === 30 && R(p, now + 9 * D).days === 28, "Bit on day 2: 5 free days, then 30 paid, refund never above the payment");
+  T.markPaid(p, "bit", now + 3 * D); ok(B(p).paidUntil === now + 67 * D && R(p, now + 4 * D).amount === 698, "a second payment adds 30 days, both refundable");
+  const q = mk(false); T.markPaid(q, "paypal", now); ok(B(q).paidUntil === now + 37 * D, "paid before linking: all free days kept");
+  const o = mk(); T.markPaid(o, "bit", now + 8 * D); ok(B(o).paidUntil === now + 38 * D && !B(o).freeUntil, "after the trial: exactly 30 days");
+  const z = mk(); T.cancelBilling(z, now + D); T.markPaid(z, "bit", now + 2 * D); ok(B(z).paidUntil === now + 32 * D, "canceled the trial: exactly 30 days");
+  const c = mk(); T.markPaid(c, "card", now + 2 * D); const s = now + 2 * D, full = Math.round((B(c).paidUntil - s) / D);
+  ok(R(c, s + 3 * D).amount === 349 && R(c, s + 10 * D).days === full - 5, "card: canceling inside the free days returns everything, later the free days count");
+  T.renewCards(B(c).paidUntil); const s2 = B(c).periodStart, f2 = Math.round((B(c).paidUntil - s2) / D); ok(B(c).months === 2 && R(c, s2 + 10 * D).days === f2 - 5, "card: free days still count after a renewal");
+  const end = B(c).paidUntil, before = R(c, s2 + 10 * D).amount; T.setMethod(c, "bit", s2 + 10 * D); ok(B(c).paidUntil === end + 5 * D && R(c, s2 + 10 * D).amount === before, "card removed: free days are added at the end, same refund");
+  const w = mk(); T.markPaid(w, "bit", s); T.markPaid(w, "card", s + D); ok(B(w).todo.refund === 349 && B(w).free === 4 * D, "Bit to card inside the trial: Bit returned, free days kept");
+  const u = mk(); T.markPaid(u, "card", s); T.cardFailed(u, s + 20 * D); ok(T.cancelBilling(u, s + 20 * D).amount === 0, "an unpaid month is never refunded");
+  const v = mk(); T.markPaid(v, "card", s); T.cancelBilling(v, s + D); T.markPaid(v, "bit", s + 2 * D); ok(B(v).paidUntil === s + 32 * D && !B(v).free, "after cancel and full refund: exactly 30 days");
+}
 const port = "39" + (10 + process.pid % 80), srv = spawn(process.execPath, ["src/server.js"], { stdio: "ignore", env: { PATH: process.env.PATH, HOME: process.env.HOME, DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "trial-")), PORT: port, ADMIN_CODE: "testcode123" } });
 try {
   const B = "http://localhost:" + port, get = (u, h = { accept: "text/html,*/*" }) => fetch(B + u, { headers: h, redirect: "manual" });

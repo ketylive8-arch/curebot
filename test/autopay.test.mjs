@@ -20,7 +20,7 @@ const T = await import("../src/tenants.js"), B = await import("../src/billing.js
 let bad = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) bad++; };
 const said = [], kety = []; A.out.customer = (t, x) => said.push([t.id, x]); A.out.kety = (x) => kety.push(x);
 const pay = (pid, sum) => { const id = String(++seq); procs.get(pid).tx.push({ transactionId: id, transactionToken: "tk" + id, asmachta: "as" + id, statusCode: "2", sum: String(sum ?? procs.get(pid).f.sum), paymentType: "1", transactionTypeId: "1", cardExp: "1129" }); return id; };
-let n = 0; const mk = (x = {}) => { const { id } = T.createTenant({ name: "עסק " + ++n, ownerNumber: "05012345" + (10 + n) }).tenant, t = T.getTenant(id); t.contact = { name: "דנה", email: "d@example.com" }; t.billing = B.newBilling(now); Object.assign(t, x); return t; };
+let n = 0; const mk = (x = {}) => { const { id } = T.createTenant({ name: "עסק " + ++n, ownerNumber: "05012345" + (10 + n) }).tenant, t = T.getTenant(id); t.contact = { name: "דנה", email: "d@example.com" }; t.billing = B.newBilling(now - 7 * D); /* הניסיון נגמר */ Object.assign(t, x); return t; };
 const now = Date.UTC(2027, 0, 10, 9), st = (t, at) => B.billingState(t, at), calls = (m) => log.filter(x => x.m === m), pid = (t) => t.grow.pays.at(-1).processId;
 const cancel = async (t, at) => { const r = T.cancelBilling(t.id, at); A.voidPays(t); A.plan(t); await A.carryOn(t.id, at); return r; };
 
@@ -62,6 +62,13 @@ await A.round(e3 + 6 * D); await A.carryOn(a.id, e3 + 6 * D); ok(calls("refundTr
 const late = pay(pid(a)); await hook({ asmachta: "as" + late, at: e3 + 40 * D }); await A.carryOn(a.id, e3 + 41 * D);
 ok(calls("refundTransaction").at(-1).f.transactionId === late && calls("updateDirectDebit").length === 2 && a.billing.canceled, "charge after cancel is returned in full");
 
+{ // שילם באשראי ביום השני של הניסיון
+  const early = () => { const t = mk(); t.billing.since = now - 2 * D; return t; }, sums = () => calls("refundTransaction").map(c => Number(c.f.refundSum));
+  const x = early(); await A.openPay(x.id, "card", now); pay(pid(x)); await A.settle(x.id, now); log.length = 0;
+  ok((await cancel(x, now + D)).amount === 349 && sums().join() === "349" && x.billing.canceled.refunded, "canceled inside the free days: everything returned, no manager");
+  const y = early(); await A.openPay(y.id, "card", now); pay(pid(y)); await A.settle(y.id, now); const e = y.billing.paidUntil; const again = pay(pid(y)); await hook({ asmachta: "as" + again, directDebitId: "9" + y.grow.orders[0].processId, at: e + 3600000 }); log.length = 0;
+  const back = await cancel(y, e + 2 * D + 7200000); ok(y.billing.canceled.refunded && back.amount > 349 && sums().length === 2 && Math.abs(sums().reduce((p, c) => p + c, 0) - back.amount) < 0.01 && sums().every(s => s <= 349), "free days after a renewal: returned from two charges, never above each one");
+}
 // ביטול ביום התשלום: Grow לא מחזירים חלק באותו יום
 const b = mk(); await A.openPay(b.id, "card", now); pay(pid(b)); await A.settle(b.id, now); log.length = 0;
 await cancel(b, now + 3600000); ok(calls("refundTransaction").length === 0 && !b.billing.canceled.refunded && !A.byHand(b), "same day: waits");

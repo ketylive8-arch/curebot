@@ -8,7 +8,7 @@ let t = mk("01"), b = t.billing;
 ok(T.setMethod(t.id, "bit", t0).stop === false && b.method === "bit" && billingState(t, t0).state === "trial", "trial: choosing Bit starts no charge");
 ok(T.setMethod(t.id, "stripe") === null, "unknown method refused");
 T.claimPaid(t.id, "", t0 + D); ok(b.claimedVia === "bit", "claim uses the chosen method");
-T.markPaid(t.id, "", t0 + D); ok(b.history.at(-1).via === "bit" && b.paidUntil === t0 + 31 * D, "history says Bit, 30 days");
+b.since = t0 - 6 * D; /* הניסיון נגמר */ T.markPaid(t.id, "", t0 + D); ok(b.history.at(-1).via === "bit" && b.paidUntil === t0 + 31 * D, "history says Bit, 30 days");
 // מעבר לאשראי באמצע חודש: הימים שנשארו מוחזרים, החיוב מתחיל היום
 T.setMethod(t.id, "card", t0 + 11 * D); T.markPaid(t.id, "card", t0 + 11 * D);
 ok(b.via === "card" && b.todo.refund === 232.67 && b.todo.stop === "" && new Date(b.paidUntil).getUTCMonth() === 1, "Bit to card: 20 days refunded, monthly from today");
