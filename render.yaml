@@ -21,6 +21,13 @@ services:
         sync: false        # אופציונלי: תשובות זורמות + תמלול קולי
       - key: CARD_URL
         sync: false        # קישור הוראת הקבע באשראי (Grow). הסכום בקישור חייב להיות זהה ל-PRICE_ILS
+      # תשלומים אוטומטיים דרך PayPal: תשלום, חידוש חודשי, ביטול והחזר. כבוי עד ששני המפתחות קיימים
+      - key: PAYPAL_CLIENT_ID
+        sync: false
+      - key: PAYPAL_SECRET
+        sync: false
+      - key: PAYPAL_ENV
+        sync: false        # "sandbox" = ניסיון, רק חשבון הבדיקה. ריק = אמיתי
       # תשלומים אוטומטיים דרך Grow. כבוי עד שמזינים GROW_USER_ID ו-GROW_PAGE_CODE (מתקבלים מהתמיכה של Grow)
       - key: GROW_USER_ID
         sync: false

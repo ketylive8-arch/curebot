@@ -15,7 +15,8 @@ import { verifyToken } from "./hubspot.js";
 import { verifyCrm, CRM_PROVIDERS } from "./crm.js";
 import { BIT_QR } from "./pay.js";
 import { BOT_PLAN, SINGLE_PLAN, TRIAL_DAYS, billingState, refundOf, PRICE_ILS, priceOf, TEST_URL, CARD_URL, PAYMENT_URL, BIT_PHONE, BIT_URL, reminderDue, reminderText, usageText, blockReason, cancelText, periodEnd, SITE, endedDue, endedText } from "./billing.js";
-import { GROW_ON, SANDBOX, growPages, hookKeyOk } from "./grow.js";
+import { GROW_ON, SANDBOX, hookKeyOk } from "./grow.js";
+import { PP_ON, ppState, connect as connectPaypal } from "./paypal.js";
 import * as autopay from "./autopay.js";
 import { landing, privacy, terms, notFound, tryPage, SITE_URL, TERMS_DATE } from "./landing.js";
 import { startSession, getSession, dropSession, onFirstLink } from "./session.js";
@@ -172,6 +173,13 @@ app.post("/grow/hook/:key", rawBody, async (req, res) => {
   res.json({ ok: true }); // עונים מיד, והבדיקה מול Grow ממשיכה אחר כך
   autopay.onHook(m).then(k => console.log(`[grow] הודעה: ${k || "לא מוכרת"}`)).catch(e => console.error("[grow]", e.message));
 });
+// PayPal: אותו דבר. הכתובת סודית, ומההודעה לוקחים רק את מספר המנוי.
+app.post("/paypal/hook/:key", rawBody, (req, res) => {
+  if (!autopay.hookOk(req.params.key)) return res.status(404).json({ error: "לא נמצא" });
+  let m; try { m = Buffer.isBuffer(req.body) ? JSON.parse(req.body.toString("utf8")) : req.body; } catch { return res.status(400).json({ error: "בקשה לא תקינה" }); }
+  res.json({ ok: true });
+  autopay.onPaypal(m).then(ok => console.log(`[paypal] הודעה: ${String(m?.event_type || "").replace(/[^\w.]/g, "").slice(0, 60)}${ok ? "" : " (לא מוכר)"}`)).catch(e => console.error("[paypal]", e.message));
+});
 // חזרה מדף התשלום: ישר ל"מנוי ותשלומים" של מי שמחובר.
 app.get("/pay/done", (req, res) => res.redirect(302, req.who?.role === "tenant" ? `/#/c/${req.who.t}/pay` : "/login"));
 // קישור "ביטול מנוי" מדף הבית: ישר למסך הביטול, ומי שלא מחובר נכנס קודם.
@@ -180,7 +188,7 @@ app.get("/cancel", (req, res) => res.redirect(302, req.who?.role === "tenant" ? 
 // מסך "אבטחה" של המנהלת.
 app.get("/api/admin/security", requireAdmin, (_req, res) => {
   const s = systemSession(ownerJid().split("@")[0]);
-  res.json({ ...adminState(), phone: ownerJid().slice(0, 12).replace(/^972/, "0"), whatsapp: !!s, mail: MAIL_ON, grow: GROW_ON });
+  res.json({ ...adminState(), phone: ownerJid().slice(0, 12).replace(/^972/, "0"), whatsapp: !!s, mail: MAIL_ON, grow: PP_ON ? ppState.ok : GROW_ON });
 });
 app.post("/api/admin/pin", requireAdmin, (req, res) => {
   if (!loginAllowed(ipOf(req))) return res.status(429).json({ error: "יותר מדי ניסיונות. נסי שוב בעוד 15 דקות." });
@@ -192,7 +200,7 @@ app.post("/api/admin/pin", requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 app.post("/api/admin/logout-all", requireAdmin, (_req, res) => { signOutAll(); setSession(res, { role: "admin" }); res.json({ ok: true }); });
-app.get("/api/grow", requireAdmin, (_req, res) => res.json({ on: GROW_ON, sandbox: SANDBOX, hook: SITE + autopay.hookPath() }));
+app.get("/api/grow", requireAdmin, (_req, res) => res.json({ on: GROW_ON, sandbox: SANDBOX, hook: SITE + autopay.hookPath(), paypal: { on: ppState.on, sandbox: ppState.sandbox, ok: ppState.ok, error: ppState.error } }));
 
 app.get("/u/:id", async (req, res) => {
   const id = String(req.params.id);
@@ -462,19 +470,23 @@ function cardRound() {
 setInterval(cardRound, 30 * 60 * 1000).unref();
 autopay.out.kety = (text) => tellKety(text);
 autopay.out.customer = (t, text) => { toCustomer(t, text, "עדכון על התשלום"); };
-if (GROW_ON) setInterval(() => autopay.round().catch(e => console.error("[grow]", e.message)), 5 * 60 * 1000).unref();
+if (GROW_ON || PP_ON) setInterval(() => autopay.round().catch(e => console.error("[pay]", e.message)), 5 * 60 * 1000).unref();
+if (PP_ON) { // בדיקת המפתחות והחיבור, ושוב כל עוד משהו חסר
+  const hook = `${SITE}/paypal/hook/${autopay.hookPath().split("/").pop()}`, go = () => connectPaypal(hook).then(s => { if (s.ok && !go.said) { go.said = true; console.log(`[paypal] מחובר${s.notices ? "" : ", בלי הודעות"}`); } });
+  go(); setInterval(() => { if (!ppState.ok || !ppState.notices) go(); }, 10 * 60 * 1000).unref();
+}
 // רק מה שלא קורה לבד
-const todoText = (t) => { const d = autopay.byHand(t); return !d ? "" : [d.stop ? t.billing.todo?.stop === "old" ? "לוודא שנשארה ב-Grow רק הוראת קבע אחת, החדשה" : "לעצור את הוראת הקבע ב-Grow" : "", d.refund ? `להחזיר ${d.refund.toFixed(2)} ₪` : ""].filter(Boolean).join(", ו"); };
+const todoText = (t) => { const d = autopay.byHand(t); return !d ? "" : [d.stop ? t.billing.todo?.stop === "old" ? `לוודא שנשאר ב-${d.firm} רק חיוב חודשי אחד, החדש` : `לעצור את החיוב החודשי ב-${d.firm}` : "", d.refund ? `להחזיר ${d.refund.toFixed(2)} ₪` : ""].filter(Boolean).join(", ו"); };
 // קטי מסמנת שההחזר הועבר, והלקוח רואה את זה באזור שלו.
 app.post("/api/tenants/:id/refunded", requireAdmin, (req, res) => {
   const c = getTenant(req.params.id)?.billing?.canceled;
-  if (GROW_ON && c && !c.refunded && !autopay.byHand(getTenant(req.params.id))) return res.status(400).json({ error: "זה מטופל לבד, אין צורך לסמן" });
+  if ((GROW_ON || PP_ON) && c && !c.refunded && !autopay.byHand(getTenant(req.params.id))) return res.status(400).json({ error: "זה מטופל לבד, אין צורך לסמן" });
   autopay.handled(getTenant(req.params.id));
   if (!(c?.refund || c?.card) || !markRefunded(req.params.id)) return res.status(400).json({ error: "אין כאן החזר לסימון" });
   res.json({ tenant: publicTenant(getTenant(req.params.id)) });
 });
 app.post("/api/tenants/:id/todo-done", requireAdmin, (req, res) => {
-  if (GROW_ON && getTenant(req.params.id)?.billing?.todo && !autopay.byHand(getTenant(req.params.id))) return res.status(400).json({ error: "זה מטופל לבד, אין צורך לסמן" });
+  if ((GROW_ON || PP_ON) && getTenant(req.params.id)?.billing?.todo && !autopay.byHand(getTenant(req.params.id))) return res.status(400).json({ error: "זה מטופל לבד, אין צורך לסמן" });
   autopay.handled(getTenant(req.params.id));
   if (!todoDone(req.params.id)) return res.status(400).json({ error: "אין כאן מה לסמן" });
   res.json({ tenant: publicTenant(getTenant(req.params.id)) });
@@ -492,31 +504,33 @@ app.post("/api/tenants/:id/leads-account", requireAdmin, async (req, res) => {
 });
 
 const settledAt = new Map();
-/** בודק מול Grow אם תשלום פתוח נכנס, בלי לעכב את הדף יותר מכמה שניות. */
+/** בודק מול חברת התשלומים אם תשלום פתוח נכנס, בלי לעכב את הדף יותר מכמה שניות. */
 async function settleSoon(t) {
   if (!autopay.waiting(t) || Date.now() - (settledAt.get(t.id) || 0) < 3000) return;
   settledAt.set(t.id, Date.now());
   await Promise.race([autopay.settle(t.id).catch(e => console.error("[grow]", e.message)), new Promise(r => setTimeout(r, 6000))]);
 }
 app.get("/api/billing/:id", requireTenantAccess, async (req, res) => {
-  const t = getTenant(req.params.id), test = !!t?.test, pages = growPages(t);
+  const t = getTenant(req.params.id), test = !!t?.test, pages = autopay.payPages(t);
   await settleSoon(t);
   const hand = autopay.byHand(t);
-  res.json({ grow: { card: !!pages.card, bit: !!pages.bit }, waiting: autopay.waiting(t), hand: !!hand, billing: billingState(t), test, payUrl: test ? "" : PAYMENT_URL, bit: test ? "" : BIT_PHONE, bitUrl: test ? "" : BIT_URL, bitQr: test ? "" : BIT_QR, cardUrl: test ? TEST_URL : CARD_URL, gross: priceOf(t), refund: refundOf(t), claimed: !!t?.billing?.claimedAt,
-    method: t?.billing?.via === "card" ? "card" : t?.billing?.method || "", swap: !!t?.billing?.swap, history: [...(t?.billing?.history || [])].reverse(), todo: t?.billing?.todo ? { stop: t.billing.todo.stop, refund: t.billing.todo.refund, ...(req.who.role === "admin" && { text: todoText(t) || "זה מטופל לבד" }) } : null });
+  res.json({ grow: { card: !!pages.card, bit: !!pages.bit, paypal: !!pages.paypal }, firm: hand?.firm || "", waiting: autopay.waiting(t), hand: !!hand, billing: billingState(t), test, payUrl: test ? "" : PAYMENT_URL, bit: test ? "" : BIT_PHONE, bitUrl: test ? "" : BIT_URL, bitQr: test ? "" : BIT_QR, cardUrl: test ? (pages.paypal ? "" : TEST_URL) : CARD_URL, gross: priceOf(t), refund: refundOf(t), claimed: !!t?.billing?.claimedAt,
+    method: t?.billing?.via === "card" ? t.billing.prov || "card" : t?.billing?.method || "", want: !!t?.billing?.want, swap: !!t?.billing?.swap, history: [...(t?.billing?.history || [])].reverse(), todo: t?.billing?.todo ? { stop: t.billing.todo.stop, refund: t.billing.todo.refund, ...(req.who.role === "admin" && { text: todoText(t) || "זה מטופל לבד" }) } : null });
 });
 // הלקוח מוסיף, מחליף או מסיר אמצעי תשלום. הסרה לא נוגעת בימים ששולמו.
 app.post("/api/billing/:id/method", requireTenantAccess, (req, res) => {
-  const r = setMethod(req.params.id, String(req.body?.method ?? ""));
+  const m = String(req.body?.method ?? ""), me = getTenant(req.params.id), pp = autopay.payPages(me).paypal;
+  if (pp && !["", "keep", "paypal"].includes(m) || (pp && m === "paypal" && me.billing?.prov)) return res.status(400).json({ error: "אי אפשר לשנות אמצעי תשלום במנוי הזה" });
+  const firm = me.billing?.prov === "paypal" ? "PayPal" : "Grow", r = pp && m === "paypal" ? setMethod(req.params.id, "card", Date.now(), "paypal") : setMethod(req.params.id, m); // דרך PayPal זה תמיד מתחדש לבד
   if (!r) return res.status(400).json({ error: "אי אפשר לשנות אמצעי תשלום במנוי הזה" });
   const t = getTenant(req.params.id);
   autopay.plan(t);
-  if (r.stop && !autopay.byHand(t)) tellKety(`${t.name} הסיר את כרטיס האשראי. הוראת הקבע נעצרת לבד, והמנוי נשאר עד סוף החודש ששולם.`);
+  if (r.stop && !autopay.byHand(t)) tellKety(`${t.name} עצר את החידוש החודשי ב-${firm}. זה נעצר לבד, והמנוי נשאר עד סוף החודש ששולם.`);
   else if (r.stop) tellKety(`${t.name} (${t.ownerNumber}) הסיר את כרטיס האשראי. המנוי נשאר עד סוף החודש ששולם.\nלעצור את הוראת הקבע ב-Grow, אחרת הוא ימשיך להיות מחויב. בסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}`);
   if (t.grow) autopay.carryOn(t.id).catch(e => console.error("[grow]", e.message));
   res.json({ ok: true });
 });
-// פותח דף תשלום אישי ב-Grow. רק הלקוח עצמו, והסכום נקבע בשרת.
+// פותח דף תשלום אישי. רק הלקוח עצמו, והסכום נקבע בשרת.
 app.post("/api/billing/:id/pay", requireTenantAccess, async (req, res) => {
   if (req.who.role !== "tenant") return res.status(403).json({ error: "רק הלקוח פותח תשלום" });
   try { res.json({ url: await autopay.openPay(req.params.id, String(req.body?.via || "")) }); }
@@ -535,10 +549,10 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
   const hand = autopay.byHand(t);
   const todo = [
     r.claimed && "הלקוח דיווח על תשלום שעוד לא אושר. לבדוק באשראי, בביט וב-PayPal, ואם הכסף נכנס להחזיר אותו.",
-    hand?.stop && "לעצור את הוראת הקבע ב-Grow, אחרת הלקוח ימשיך להיות מחויב.",
+    hand?.stop && `לעצור את החיוב החודשי ב-${hand.firm}, אחרת הלקוח ימשיך להיות מחויב.`,
     hand?.refund && `להחזיר ${hand.refund.toFixed(2)} ₪ (${r.days} ימים שנותרו) באותה דרך שבה שילמו.`
   ].filter(Boolean);
-  tellKety(`ביטול מנוי: ${t.name}${t.test ? "" : ` (${t.ownerNumber})`}.\n` + (todo.length ? todo.join("\n") + (hand ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : r.card || r.amount ? "הוראת הקבע וההחזר מטופלים לבד." : "אין מה להחזיר."));
+  tellKety(`ביטול מנוי: ${t.name}${t.test ? "" : ` (${t.ownerNumber})`}.\n` + (todo.length ? todo.join("\n") + (hand ? `\nבסיום ללחוץ "טופל":\n${baseUrl(req)}/#/c/${t.id}` : "") : r.card || r.amount ? "עצירת החיוב וההחזר מטופלים לבד." : "אין מה להחזיר."));
   if (!t.test) toCustomer(t, cancelText(t, r, SITE), "המנוי בוטל");
   if (t.grow) autopay.carryOn(t.id).catch(e => console.error("[grow]", e.message));
   res.json({ ok: true, refund: r });
@@ -546,7 +560,7 @@ app.post("/api/billing/:id/cancel", requireTenantAccess, async (req, res) => {
 app.post("/api/billing/:id/claim", requireTenantAccess, (req, res) => {
   if (!getTenant(req.params.id)?.billing) return res.status(400).json({ error: "לחיבור הזה אין מנוי" });
   const me = getTenant(req.params.id), how = req.body?.via || (me.billing.swap ? "card" : me.billing.method);
-  if (growPages(me)[how]) return res.json({ ok: true }); // תשלום ב-Grow מתעדכן לבד, אין מה לדווח
+  if (autopay.payPages(me).paypal || Object.hasOwn(autopay.payPages(me), String(how))) return res.json({ ok: true }); // תשלום אוטומטי מתעדכן לבד, אין מה לדווח
   if (claimPaid(req.params.id, req.body?.via)) {
     const t = getTenant(req.params.id);
     tellKety(`${t.name}${t.test ? "" : ` (${t.ownerNumber})`} מדווח ששילם${{ card: " באשראי (Grow)", bit: " בביט", paypal: " ב-PayPal" }[t.billing.claimedVia] || ""}. לבדוק שהכסף נכנס, ואז ללחוץ על כפתור האישור:\n${baseUrl(req)}/#/c/${t.id}`);

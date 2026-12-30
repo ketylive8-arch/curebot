@@ -1,9 +1,9 @@
 // אמצעי התשלום כאייקונים בתלת מימד. באזור האישי הם פותחים תשלום; ליד התוכניות הם רק מסבירים מתי משלמים,
 // כי תשלום לפני הרשמה לא היה משויך לאף לקוח.
 import QRCode from "qrcode";
-import { CARD_URL, BIT_URL, BIT_PHONE, PAYMENT_URL } from "./billing.js";
+import { CARD_URL, BIT_URL, BIT_PHONE, PAYMENT_URL, PP } from "./billing.js";
 
-export const payMethods = () => [CARD_URL && "card", (BIT_URL || BIT_PHONE) && "bit", /paypal/i.test(PAYMENT_URL) && "paypal"].filter(Boolean);
+export const payMethods = () => [CARD_URL && "card", (BIT_URL || BIT_PHONE) && "bit", (PP || /paypal/i.test(PAYMENT_URL)) && "paypal"].filter(Boolean);
 
 function qrSvg(text) {
   const { size, data } = QRCode.create(text, { errorCorrectionLevel: "M" }).modules;

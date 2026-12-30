@@ -260,14 +260,14 @@ function addTodo(b, stop, refund, now) {
   b.todo = { at: now, stop: stop || b.todo?.stop || "", refund: Math.round(((b.todo?.refund || 0) + refund) * 100) / 100, auto: b.todo?.auto || 0, ...((b.todo?.hand || (stop && b.via === "card" && !b.live)) && { hand: true }) };
 }
 /** קטי אישרה שהתשלום נכנס, והמונה מתאפס.
- *  via="card": הוראת קבע ב-Grow שמתחדשת לבד. אחרת תשלום חד-פעמי ל-30 יום. */
-export function markPaid(id, via = "", now = Date.now()) {
+ *  via="card": מתחדש לבד כל חודש, ב-Grow או ב-PayPal (prov="paypal"). אחרת תשלום חד-פעמי ל-30 יום. */
+export function markPaid(id, via = "", now = Date.now(), prov = "") {
   const t = getTenant(id), b = t?.billing;
   if (!b) return null;
   const test = !!t.test;
   if (test && b.paidUntil > now && !b.canceled) return null;
   if (b.via === "card" && !b.canceled && !b.pastDue && !(b.swap && via === "card")) return null; // כבר מתחדש לבד
-  const was = METHODS.includes(via) ? via : METHODS.includes(b.claimedVia) && b.claimedVia !== "card" ? b.claimedVia : "";
+  const was = prov || (METHODS.includes(via) ? via : METHODS.includes(b.claimedVia) && b.claimedVia !== "card" ? b.claimedVia : "");
   if (b.canceled) { const c = b.canceled; if (!c.refunded) { addTodo(b, c.card ? "old" : "", c.refund || 0, now); if (b.todo) { b.todo.auto = c.auto || 0; if (c.hand || (c.card && c.auto === undefined)) b.todo.hand = true; else delete b.todo.hand; } } } // ביטל וחזר לפני שהטיפול הסתיים
   // עבר לאשראי באמצע חודש ששולם (או החליף כרטיס): ההוראה החדשה מחייבת מהיום, ולכן הימים שנשארו מוחזרים
   else if (via === "card" && b.paidUntil > now && !b.pastDue) addTodo(b, b.via === "card" ? "old" : "", refundOf(t, now).amount, now);
@@ -282,8 +282,8 @@ export function markPaid(id, via = "", now = Date.now()) {
   if (fresh) noteTrial(id, t.ownerNumber);
   const from = b.canceled || b.via === "card" ? 0 : b.paidUntil; // אחרי ביטול הימים שהוחזרו לא נספרים שוב
   if (via !== "card" && b.via === "card") addTodo(b, "all", 0, now); // החיוב באשראי נכשל ושילמו בדרך אחרת
-  for (const k of ["canceled", "claimedAt", "claimedVia", "pastDue", "via", "anchor", "months", "periodStart", "swap", "warned", "live", "failAt", "free", "freeUntil"]) delete b[k];
-  if (via === "card" && !test) Object.assign(b, { via, anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1), ...(free && { free }) });
+  for (const k of ["canceled", "claimedAt", "claimedVia", "pastDue", "via", "anchor", "months", "periodStart", "swap", "warned", "live", "failAt", "free", "freeUntil", "prov", "want"]) delete b[k];
+  if (via === "card" && !test) Object.assign(b, { via, ...(prov && { prov }), anchor: now, months: 1, periodStart: now, paidUntil: addMonths(now, 1), ...(free && { free }) });
   else { b.paidUntil = Math.max(from, now + free) + PAID_DAYS * DAY; if (free) b.freeUntil = now + free; }
   b.used = 0;
   if (was) b.method = was;
@@ -311,7 +311,7 @@ export function markRenewed(id, now = Date.now()) {
   if (b?.via !== "card" || b.canceled || now < b.paidUntil - 5 * 24 * 3600 * 1000) return 0;
   b.periodStart = b.paidUntil; b.paidUntil = addMonths(b.anchor, ++b.months); b.used = 0;
   for (const k of ["warned", "pastDue", "failAt"]) delete b[k];
-  note(b, "renew", { via: "card", amount: PRICE_ILS }, now);
+  note(b, "renew", { via: b.prov || "card", amount: PRICE_ILS }, now);
   save(tenants);
   return b.seq;
 }
@@ -322,13 +322,13 @@ export function cardFailed(id, now = Date.now()) {
   b.pastDue = true;
   const last = b.history?.at(-1);
   if (last?.type === "renew" && !b.live) Object.assign(last, { type: "failed", at: now }); // החיוב שנרשם לא באמת עבר
-  else note(b, "failed", { via: "card", amount: PRICE_ILS }, now);
+  else note(b, "failed", { via: b.prov || "card", amount: PRICE_ILS }, now);
   save(tenants);
   return true;
 }
 /** הלקוח מוסיף, מחליף או מסיר אמצעי תשלום. method: card | bit | paypal | "" (להסיר) | "keep" (לבטל החלפת כרטיס).
  *  החיוב עצמו קורה ב-Grow, בביט או ב-PayPal; כאן נרשמת הבחירה, ומה שצריך לעצור אצל הספק. */
-export function setMethod(id, method, now = Date.now()) {
+export function setMethod(id, method, now = Date.now(), prov = "") {
   const b = getTenant(id)?.billing;
   if (!b || b.canceled || !["", "keep", ...METHODS].includes(method)) return null;
   const card = b.via === "card";
@@ -341,10 +341,12 @@ export function setMethod(id, method, now = Date.now()) {
       if (b.pastDue) b.paidUntil = Math.min(b.paidUntil, now);
       else if (b.free) { b.periodStart += b.free; b.paidUntil += b.free; if (b.periodStart > now) b.freeUntil = b.periodStart; } // לא מתחדש יותר: הימים החינמיים מתווספים בסוף
       addTodo(b, "all", 0, now);
-      for (const k of ["via", "anchor", "months", "pastDue", "swap", "live", "failAt", "free"]) delete b[k];
+      for (const k of ["via", "anchor", "months", "pastDue", "swap", "live", "failAt", "free", "prov"]) delete b[k];
     }
-    if (method) b.method = method; else delete b.method;
-    note(b, "method", { via: method }, now);
+    delete b.want;
+    if (method) b.method = prov || method; else delete b.method;
+    if (prov) b.want = true; // בחרו לחדש לבד ועוד לא אישרו ב-PayPal
+    note(b, "method", { via: prov || method }, now);
   }
   save(tenants);
   return { stop };

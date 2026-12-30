@@ -5,22 +5,25 @@ export const TRIAL_REPLIES = 100;
 export const MONTH_REPLIES = 1200;
 export const PAID_DAYS = 30;
 export const PRICE_ILS = 349; // המחיר הסופי שהלקוח משלם. חייב להיות זהה לסכום בקישור של Grow
+// PayPal מחובר (paypal.js): כל התשלומים דרכו, לבד, והדרכים הידניות לא מוצגות יותר.
+const ok = (k) => /^[\w-]{10,200}$/.test(String(process.env[k] || "").trim());
+export const PP = ok("PAYPAL_CLIENT_ID") && ok("PAYPAL_SECRET") && String(process.env.PAYPAL_ENV || "").trim() !== "sandbox";
 // תשלום באשראי: קישור הוראת קבע ב-Grow. הם מחייבים כל חודש לבד, אבל עצירה והחזר עושים אצלם ידנית.
-export const CARD_URL = /^https:\/\/pay\.grow\.link\/[\w~-]+$/.test(process.env.CARD_URL || "") ? process.env.CARD_URL : "";
+export const CARD_URL = !PP && /^https:\/\/pay\.grow\.link\/[\w~-]+$/.test(process.env.CARD_URL || "") ? process.env.CARD_URL : "";
 // כניסת בדיקה חד-פעמית של המנהלת: תשלום חד-פעמי של 1 ₪ ב-Grow. לקוחות לא רואים את הקישור הזה.
 export const TEST_PRICE = 1;
 export const TEST_URL = "https://pay.grow.link/NDcyNjY~1e50d0563954fa5ee8380c13eda08710-NDUyNzU5MQ";
 export const SITE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "https://curebot-whatsapp.onrender.com";
 // תשלום אוטומטי מלא דרך Grow (grow.js): הלקוח משלם מהאזור האישי, ולא מקישור קבוע.
-export const AUTO = !!(process.env.GROW_USER_ID && process.env.GROW_PAGE_CODE) && process.env.GROW_ENV !== "sandbox";
+export const AUTO = !PP && !!(process.env.GROW_USER_ID && process.env.GROW_PAGE_CODE) && process.env.GROW_ENV !== "sandbox";
 const AUTO_BIT = AUTO && !!process.env.GROW_PAGE_CODE_ONCE;
 export const priceOf = (t) => t?.test ? TEST_PRICE : PRICE_ILS;
 // תשלום בביט: המספר שאליו מעבירים. ריק = לא מוצג.
-export const BIT_PHONE = /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
+export const BIT_PHONE = !PP && /^05\d{8}$/.test((process.env.BIT_PHONE || "").replace(/\D/g, "")) ? process.env.BIT_PHONE.replace(/\D/g, "") : "";
 // הקישור האישי מתוך קוד ה-QR של ביט. כשהוא קיים מציגים קוד וקישור, ולא את מספר הטלפון.
-export const BIT_URL = /^https:\/\/www\.bitpay\.co\.il\/app\/me\/[\w-]+$/.test(process.env.BIT_URL || "") ? process.env.BIT_URL : "";
+export const BIT_URL = !PP && /^https:\/\/www\.bitpay\.co\.il\/app\/me\/[\w-]+$/.test(process.env.BIT_URL || "") ? process.env.BIT_URL : "";
 // הסכום בקישור paypal.me נקבע תמיד לפי המחיר כאן.
-export const PAYMENT_URL = /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL.replace(/^(https:\/\/paypal\.me\/[\w.-]+)(\/.*)?$/, `$1/${PRICE_ILS}ILS`) : "";
+export const PAYMENT_URL = !PP && /^https:\/\//.test(process.env.PAYMENT_URL || "") ? process.env.PAYMENT_URL.replace(/^(https:\/\/paypal\.me\/[\w.-]+)(\/.*)?$/, `$1/${PRICE_ILS}ILS`) : "";
 export const SINGLE_PLAN = process.env.SINGLE_PLAN !== "0"; // "0" מחזיר את ארבעת מסלולי הלידים לדף ההרשמה
 export const BOT_PLAN = {
   id: "bot", name: "סמי, בוט לוואטסאפ", price: PRICE_ILS, leads: 0,
@@ -106,6 +109,7 @@ export function usageText(t, level, s, payUrl = PAYMENT_URL) {
   return `${hi} הגענו לגבול השימוש החודשי ב-${t.name}, ולכן הפסקתי לענות ללקוחות. לא חויבתם בתוספת.\n${s.auto ? `אחזור לענות ב-${date}, כשיתחיל חודש חדש.` : "כדי שאמשיך עכשיו, אפשר לשלם על חודש נוסף באזור האישי."}\nצריכים יותר? כתבו לנו: segevmkg@gmail.com`;
 }
 const payLines = (payUrl) => [
+  PP && payUrl === PAYMENT_URL && `לתשלום ב-PayPal, מהאזור האישי: ${SITE}/login`,
   AUTO && payUrl === PAYMENT_URL && `לתשלום באשראי${AUTO_BIT ? " או בביט" : ""}, מהאזור האישי: ${SITE}/login`,
   !AUTO && CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
   payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),
@@ -114,7 +118,7 @@ const payLines = (payUrl) => [
 ].filter(Boolean).join("\n") || "לתשלום כתבו אלינו: segevmkg@gmail.com";
 /** אישור ללקוח שהמנוי בוטל. r = מה שחזר מ-cancelBilling. */
 export const cancelText = (t, r, site = "") => [`היי ${t.contact?.name || ""}, כאן סמי. המנוי של ${t.name} בוטל, והפסקתי לענות ללקוחות.`,
-  r.card && "אנחנו עוצרים את הוראת הקבע.",
+  r.card && (PP ? "לא יהיו חיובים נוספים." : "אנחנו עוצרים את הוראת הקבע."),
   r.amount > 0 && `יוחזרו לכם ${r.amount.toFixed(2)} ₪, באותה דרך שבה שילמתם.`,
   r.claimed && "דיווחתם על תשלום שעוד לא אישרנו. נבדוק, ואם הוא נכנס נחזיר אותו.",
   !r.wasPaid && !r.claimed && "לא שילמתם, ולכן אין חיוב.",
