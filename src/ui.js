@@ -939,7 +939,7 @@ async function renderConn(id) {
     const only = pp ? ["paypal"] : cardWaits ? ["card"] : ["card", "bit", "paypal"];
     const byHand = !pp && !cardWaits && ((has.card && !grow.card) || (has.bit && !grow.bit) || r.payUrl) || (!pp && cardWaits && !grow.card); // יש כאן דרך תשלום שצריך לדווח עליה
     const payLink = (m) => !has[m] || !only.includes(m) ? "" : grow[m]
-      ? '<button type="button" class="pay ' + m + '" data-grow="' + m + '" aria-label="' + (m === "bit" ? "bit, תשלום" : m === "paypal" ? r.test ? "PayPal, תשלום בדיקה של 1 ₪" : "PayPal, מתחדש כל חודש" : r.test ? "אשראי, תשלום בדיקה של 1 ₪" : "אשראי, הוראת קבע חודשית") + '">' + PAY_LOGO[m] + "</button>" : m === "bit"
+      ? '<button type="button" class="pay ' + m + '" data-grow="' + m + '" aria-label="' + (m === "bit" ? "bit, תשלום" : m === "paypal" ? r.test ? "כרטיס אשראי או PayPal, תשלום בדיקה של 1 ₪" : "כרטיס אשראי או PayPal, מתחדש כל חודש" : r.test ? "אשראי, תשלום בדיקה של 1 ₪" : "אשראי, הוראת קבע חודשית") + '">' + PAY_LOGO[m] + "</button>" : m === "bit"
       ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="bit, תשלום">' + PAY_LOGO.bit + "</button>"
       : '<a class="pay ' + m + '" data-via="' + m + '" href="' + esc(has[m]) + '" target="_blank" rel="noopener" aria-label="' + (r.test ? "אשראי, תשלום חד-פעמי של 1 ₪" : m === "card" ? "אשראי, הוראת קבע חודשית" : "PayPal, תשלום") + '">' + PAY_LOGO[m] + "</a>";
     const hands = [has.bit && !grow.bit && "בביט", has.paypal && "ב-PayPal"].filter(Boolean).join(" ו"), once = cardWaits || r.test;

@@ -14,7 +14,7 @@ function qrSvg(text) {
 export const BIT_QR = BIT_URL ? qrSvg(BIT_URL) : "";
 
 const CARD_ICON = '<svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M1 8.5h30" stroke="currentColor" stroke-width="4"/><path d="M6 17h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bit</bdi>", paypal: "<bdi>Pay<i>Pal</i></bdi>" };
+export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bit</bdi>", paypal: (PP ? `<span class="cm">${CARD_ICON}</span>` : "") + "<bdi>Pay<i>Pal</i></bdi>" }; // דרך PayPal משלמים גם בכרטיס
 const LOGO_EN = { ...LOGO, card: CARD_ICON + "<span>Card</span>" };
 const WITH_EN = { card: "by card, as a monthly standing order,", bit: "with Bit", paypal: "with PayPal" };
 const WITH = { card: "באשראי, בהוראת קבע חודשית,", bit: "בביט", paypal: "ב-PayPal" };
@@ -26,6 +26,7 @@ export const PAY_CSS = `
 .pays .pay i{font-style:normal}
 .pays .pay.bit{color:#006873}
 .pays .pay.paypal{color:#003087}.pays .pay.paypal i{color:#006CB3}
+.pays .pay:has(.cm){flex:0 0 auto;height:44px;min-width:0;padding:0 16px;font-size:17px;gap:10px}.pays .cm{display:flex;color:#1D2F3A;padding-inline-end:10px;border-inline-end:1px solid #D8CCB9}.pays .cm svg{width:24px;height:18px}
 .pays .pay:hover{transform:translateY(-2px)}
 .pays .pay:active,.pays .pay[aria-expanded=true]{transform:translateY(3px);background:#D3F1F8;box-shadow:0 0 0 1.5px #D9B45B,0 1px 0 #D8CCB9}
 .pays .pay:focus-visible{outline:3px solid #1F7688;outline-offset:3px}
