@@ -659,7 +659,7 @@ async function renderHome() {
   draw();
   const setUtm = () => { el("utmBtn").dataset.copy = location.origin + "/?utm_source=" + el("utmSrc").value + "&utm_medium=share&utm_campaign=sami"; el("utmBtn").textContent = "העתקת הקישור"; };
   setUtm(); el("utmSrc").onchange = setUtm;
-  api("/api/grow").then(g => { const o = el("growBox"), on = [["כרטיס אשראי (Allpay)", g.allpay], ["PayPal", g.paypal]].filter(x => x[1].on); if (on.length) { o.innerHTML = on.map(([n, p]) => '<p style="margin:0 0 10px"><span class="pill ' + (!p.ok ? "bad" : p.sandbox ? "wait" : "ok") + '"><i aria-hidden="true"></i>' + n + ": " + (!p.ok ? p.error || "מתחבר" : p.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + "</span></p>").join(""); return; } o.innerHTML = '<p style="margin:0 0 12px"><span class="pill ' + (g.on ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (!g.on ? "עוד לא מחובר" : g.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + '</span></p><p class="muted" style="margin:0 0 14px;font-size:15px">הכתובת הזו סודית. מוסרים אותה רק לתמיכה של Grow.</p><button class="btn btn-ghost" data-copy="' + esc(g.hook) + '">העתקת הכתובת ל-Grow</button>'; wireCopy(o); }).catch(() => {});
+  api("/api/grow").then(g => { const o = el("growBox"), on = [["כרטיס אשראי (SUMIT)", g.sumit], ["PayPal", g.paypal]].filter(x => x[1].on); if (on.length) { o.innerHTML = on.map(([n, p]) => '<p style="margin:0 0 10px"><span class="pill ' + (!p.ok ? "bad" : p.sandbox ? "wait" : "ok") + '"><i aria-hidden="true"></i>' + n + ": " + (!p.ok ? p.error || "מתחבר" : p.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + "</span></p>").join(""); return; } o.innerHTML = '<p style="margin:0 0 12px"><span class="pill ' + (g.on ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (!g.on ? "עוד לא מחובר" : g.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + '</span></p><p class="muted" style="margin:0 0 14px;font-size:15px">הכתובת הזו סודית. מוסרים אותה רק לתמיכה של Grow.</p><button class="btn btn-ghost" data-copy="' + esc(g.hook) + '">העתקת הכתובת ל-Grow</button>'; wireCopy(o); }).catch(() => {});
   const drawSec = async () => {
     const o = el("secBox"); let s; try { s = await api("/api/admin/security"); } catch { return; }
     if (!o.isConnected) return;
@@ -925,7 +925,7 @@ async function renderConn(id) {
     if (!b.open) { mood("remind"); document.getElementById("toPay").onclick = () => showView("pay"); if (!isAdmin && wasOpen && !wanted && b.state !== "canceled") showView("pay"); }
     else if (!wasOpen) mood("");
     const auto = b.auto && b.state !== "canceled" && b.state !== "past_due";
-    const self = !!r.self, viaPP = r.method === "paypal", want = r.swapTo || r.method; // self: Allpay או PayPal מחוברים, הכל דרכם ומתחדש לבד
+    const self = !!r.self, viaPP = r.method === "paypal", want = r.swapTo || r.method; // self: SUMIT או PayPal מחוברים, הכל דרכם ומתחדש לבד
     const cardWaits = !r.test && (r.swap || (b.state === "active" && !b.auto && (self ? r.want || (r.method === "card" && r.grow.card) : r.method === "card"))); // בחרו אשראי ועוד לא שילמו שם
     const payable = !(r.test && b.state === "canceled") && !(b.state === "active" || (b.auto && b.state === "cap")) || cardWaits;
     const facts = [["סטטוס", b.state === "ready" ? "מחכה לחיבור הוואטסאפ" : b.state === "trial" ? "ניסיון חינם" : b.state === "active" ? "פעיל" : b.state === "canceled" ? "בוטל" : "לא פעיל"]];

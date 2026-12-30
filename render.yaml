@@ -21,15 +21,13 @@ services:
         sync: false        # אופציונלי: תשובות זורמות + תמלול קולי
       - key: CARD_URL
         sync: false        # קישור הוראת הקבע באשראי (Grow). הסכום בקישור חייב להיות זהה ל-PRICE_ILS
-      # כרטיס אשראי דרך Allpay: תשלום, חידוש חודשי, ביטול והחזר. כבוי עד ששני המפתחות קיימים
-      - key: ALLPAY_LOGIN
+      # כרטיס אשראי דרך SUMIT: תשלום, חידוש חודשי, ביטול והחזר. כבוי עד ששני המפתחות קיימים
+      - key: SUMIT_COMPANY_ID
         sync: false
-      - key: ALLPAY_KEY
+      - key: SUMIT_API_KEY
         sync: false
-      - key: ALLPAY_VAT
-        sync: false        # "0" = עוסק פטור. ריק = המחיר כולל מע"מ
-      - key: ALLPAY_ENV
-        sync: false        # "test" = רק חשבון הבדיקה משלם כאן. ריק = כל הלקוחות
+      - key: SUMIT_ENV
+        sync: false        # "live" = כל הלקוחות. ריק = רק חשבון הבדיקה משלם כאן
       # תשלומים אוטומטיים דרך PayPal: תשלום, חידוש חודשי, ביטול והחזר. כבוי עד ששני המפתחות קיימים
       - key: PAYPAL_CLIENT_ID
         sync: false

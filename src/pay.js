@@ -1,9 +1,9 @@
 // אמצעי התשלום כאייקונים בתלת מימד. באזור האישי הם פותחים תשלום; ליד התוכניות הם רק מסבירים מתי משלמים,
 // כי תשלום לפני הרשמה לא היה משויך לאף לקוח.
 import QRCode from "qrcode";
-import { CARD_URL, BIT_URL, BIT_PHONE, PAYMENT_URL, PP, AP } from "./billing.js";
+import { CARD_URL, BIT_URL, BIT_PHONE, PAYMENT_URL, PP, SM } from "./billing.js";
 
-export const payMethods = () => [(CARD_URL || AP) && "card", (BIT_URL || BIT_PHONE) && "bit", (PP || /paypal/i.test(PAYMENT_URL)) && "paypal"].filter(Boolean);
+export const payMethods = () => [(CARD_URL || SM) && "card", (BIT_URL || BIT_PHONE) && "bit", (PP || /paypal/i.test(PAYMENT_URL)) && "paypal"].filter(Boolean);
 
 function qrSvg(text) {
   const { size, data } = QRCode.create(text, { errorCorrectionLevel: "M" }).modules;
@@ -14,10 +14,10 @@ function qrSvg(text) {
 export const BIT_QR = BIT_URL ? qrSvg(BIT_URL) : "";
 
 const CARD_ICON = '<svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><rect x="1.2" y="1.2" width="29.6" height="21.6" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M1 8.5h30" stroke="currentColor" stroke-width="4"/><path d="M6 17h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bit</bdi>", paypal: (PP && !AP ? `<span class="cm">${CARD_ICON}</span>` : "") + "<bdi>Pay<i>Pal</i></bdi>" }; // כשאין כפתור אשראי, גם בכרטיס משלמים דרך PayPal
+export const LOGO = { card: CARD_ICON + "<span>אשראי</span>", bit: "<bdi>bit</bdi>", paypal: (PP && !SM ? `<span class="cm">${CARD_ICON}</span>` : "") + "<bdi>Pay<i>Pal</i></bdi>" }; // כשאין כפתור אשראי, גם בכרטיס משלמים דרך PayPal
 const LOGO_EN = { ...LOGO, card: CARD_ICON + "<span>Card</span>" };
-const WITH_EN = { card: AP ? "by card" : "by card, as a monthly standing order,", bit: "with Bit", paypal: "with PayPal" };
-const WITH = { card: AP ? "באשראי" : "באשראי, בהוראת קבע חודשית,", bit: "בביט", paypal: "ב-PayPal" };
+const WITH_EN = { card: SM ? "by card" : "by card, as a monthly standing order,", bit: "with Bit", paypal: "with PayPal" };
+const WITH = { card: SM ? "באשראי" : "באשראי, בהוראת קבע חודשית,", bit: "בביט", paypal: "ב-PayPal" };
 
 export const PAY_CSS = `
 .pays{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px}

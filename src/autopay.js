@@ -1,11 +1,11 @@
 // תשלומים בלי ידיים: מאשר תשלום, מחדש כל חודש, מטפל בחיוב שנכשל, מצרף קבלות, עוצר הוראת קבע ומחזיר כסף.
 // הכלל: הודעה שמגיעה מבחוץ היא רק סימן לבדוק. מה ששולם נקבע לפי מה שחברת התשלומים עונה לשרת שלנו.
-// שלוש חברות: Allpay (prov: "ap", כרטיס אשראי), PayPal (prov: "pp") ו-Grow. "card" = מתחדש כל חודש לבד, אצל כולן.
+// שלוש חברות: SUMIT (prov: "sm", כרטיס אשראי), PayPal (prov: "pp") ו-Grow. "card" = מתחדש כל חודש לבד, אצל כולן.
 import crypto from "node:crypto"; import fs from "node:fs"; import path from "node:path";
 import { allTenants, getTenant, saveTenants, markPaid, markRenewed, cardFailed, setInvoice, markRefunded, todoDone, setMethod, DATA_DIR } from "./tenants.js";
 import { billingState, daysLeft, priceOf, SITE } from "./billing.js";
 import { growPages, payer, openProcess, chargesOf, confirmCharge, stopOrder, refundCharge, invoiceHost, GrowError } from "./grow.js";
-import * as PAL from "./paypal.js"; import * as ALL from "./allpay.js";
+import * as PAL from "./paypal.js"; import * as SUM from "./sumit.js";
 
 const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR, r2 = (n) => Math.round(n * 100) / 100, nis = (n) => `${Number.isInteger(n) ? n : n.toFixed(2)} ₪`;
 const day = (n) => new Date(n).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" });
@@ -31,21 +31,21 @@ function lock(id, fn) {
   const q = p.catch(() => {}); busy.set(id, q); q.then(() => { if (busy.get(id) === q) busy.delete(id); });
   return p;
 }
-const SELF = { pp: PAL, ap: ALL }, api = (x) => SELF[x?.prov], isPP = (x) => x?.prov === "pp"; // api ריק = Grow
-const firm = (x) => ({ pp: "PayPal", ap: "Allpay" })[x?.prov] || "Grow";
+const SELF = { pp: PAL, sm: SUM }, api = (x) => SELF[x?.prov], isPP = (x) => x?.prov === "pp"; // api ריק = Grow
+const firm = (x) => ({ pp: "PayPal", sm: "SUMIT" })[x?.prov] || "Grow";
 /** החברה שמחייבת עכשיו את הלקוח הזה. */
 export const firmOf = (t) => firm(t?.grow?.orders.filter(o => !o.stop).at(-1) || t?.grow?.orders.at(-1));
-/** Allpay או PayPal מחוברים אצל הלקוח הזה: הכל דרכם, בלי Grow ובלי דרכים ידניות. */
-export const selfPays = (t) => PAL.ppFor(t) || ALL.apFor(t);
+/** SUMIT או PayPal מחוברים אצל הלקוח הזה: הכל דרכם, בלי Grow ובלי דרכים ידניות. */
+export const selfPays = (t) => PAL.ppFor(t) || SUM.smFor(t);
 /** אילו תשלומים נפתחים לבד אצל הלקוח הזה. */
-export const payPages = (t) => selfPays(t) ? { ...(ALL.apFor(t) && { card: "month" }), ...(PAL.ppFor(t) && { paypal: "month" }) } : growPages(t);
+export const payPages = (t) => selfPays(t) ? { ...(SUM.smFor(t) && { card: "month" }), ...(PAL.ppFor(t) && { paypal: "month" }) } : growPages(t);
 const charges = (p) => api(p) ? api(p).chargesOfSub(p) : chargesOf(p);
 const G = (t) => t.grow ||= { pays: [], orders: [], tx: [] };
 
 /** פותח דף תשלום אישי. הסכום נקבע כאן בלבד. */
 export function openPay(id, via, now = Date.now()) {
   return lock(id, async () => {
-    const t = getTenant(id), pages = payPages(t), page = Object.hasOwn(pages, via) && pages[via], prov = !selfPays(t) ? "" : via === "paypal" ? "pp" : "ap", kind = prov ? "card" : via, s = billingState(t, now);
+    const t = getTenant(id), pages = payPages(t), page = Object.hasOwn(pages, via) && pages[via], prov = !selfPays(t) ? "" : via === "paypal" ? "pp" : "sm", kind = prov ? "card" : via, s = billingState(t, now);
     if (!page || !s) throw new GrowError("אי אפשר לשלם כך במנוי הזה", 0, true);
     if (s.state === "active" && (t.test || via === "bit" || (s.auto && !t.billing.swap))) throw new GrowError("המנוי כבר פעיל", 0, true);
     const who = payer(t);
@@ -54,7 +54,7 @@ export function openPay(id, via, now = Date.now()) {
     if (open) return open.url;
     if (g.pays.filter(p => now - p.at < HOUR).length >= 6) throw new GrowError("פתחתם כמה דפי תשלום ברצף. נסו שוב בעוד שעה.", 0, true);
     const ref = crypto.randomBytes(20).toString("hex");
-    const x = prov ? await SELF[prov].openSub({ sum, ref: ref.slice(0, 20), back: `${SITE}/pay/done`, notify: `${SITE}/allpay/hook/${box.hook}`, test: !!t.test }) : await openProcess({ page, sum, who, ref: ref.slice(0, 12), back: `${SITE}/pay/done`, notify: `${SITE}/grow/paid/${ref}`, invoice: `${SITE}/grow/invoice/${ref}` });
+    const x = prov ? await SELF[prov].openSub({ sum, ref: ref.slice(0, 20), back: `${SITE}/pay/done`, test: !!t.test, who }) : await openProcess({ page, sum, who, ref: ref.slice(0, 12), back: `${SITE}/pay/done`, notify: `${SITE}/grow/paid/${ref}`, invoice: `${SITE}/grow/invoice/${ref}` });
     g.pays = [...g.pays.filter(p => !p.done || now - p.at < 40 * DAY), { ...x, ref, via: kind, page, sum, at: now }].slice(-30);
     saveTenants();
     return x.url;
@@ -84,7 +84,6 @@ async function noPay(t, p, now) {
   if (p.off) return;
   try {
     const s = await api(p).stateOfSub(p);
-    if (p.void && !s.on && !s.ended && api(p).closePage) { await api(p).closePage(p); p.off = now; return saveTenants(); } // ביטלו, והדף עוד פתוח
     if (!(s.ended || (s.on && (p.void || s.failing)))) return;
     if (!s.ended) await api(p).stopSub(p);
     const told = !p.void; p.off = now; p.void = true; saveTenants(); // ממשיכים לבדוק: אם בכל זאת נכנס כסף, הוא חוזר
@@ -105,13 +104,22 @@ async function accept(t, p, x, now) {
   if (on) { tx.row = b.history.at(-1).id; if (b.via === "card") b.live = true; }
   else tx.due = tx.sum; // כבר יש מנוי פעיל, או שביטלו בינתיים: התשלום חוזר במלואו
   saveTenants();
-  attach(t, tx);
+  await paper(t, tx);
   if (on) {
     tell(t, `התשלום של ${nis(p.sum)} התקבל, תודה. ${b.via === "card" ? `המנוי של ${t.name} פעיל ומתחדש כל חודש לבד. החיוב הבא: ${day(b.paidUntil)}.` : `המנוי של ${t.name} פעיל עד ${day(b.paidUntil)}.`}\n${pp ? "אישור התשלום נשלח אליכם מ-PayPal. המנוי" : own ? "המנוי" : "הקבלות"} באזור האישי: ${area}`);
     out.kety(`${t.name} שילם ${nis(p.sum)}. המנוי הופעל לבד.`);
   } else tell(t, `קיבלנו תשלום ${p.void ? "אחרי הביטול" : "כפול"} של ${nis(p.sum)}. אנחנו מחזירים אותו.`);
   if (!own) await confirm(t, tx);
   await work(t, now);
+}
+/** חשבונית מ-SUMIT: מבקשים את הקישור שלה ומצרפים לשורה. לא הגיע? מנסים שוב בסבב הבא, עד שלוש פעמים. */
+async function paper(t, tx) {
+  if (tx.doc && tx.row && !tx.inv && !tx.receipt && (tx.papers || 0) < 3) {
+    tx.papers = (tx.papers || 0) + 1;
+    try { const u = await api(tx).receiptOf(tx); if (u) tx.receipt = u; } catch (e) { console.error("[pay]", e.message); }
+    saveTenants();
+  }
+  return attach(t, tx);
 }
 /** מאשרים ל-Grow שקיבלנו, ושומרים את מספר הוראת הקבע. אם לא הצליח, מנסים שוב בסבב הבא. */
 async function confirm(t, tx) {
@@ -142,8 +150,8 @@ async function sync(t, now) {
   for (const o of t.grow.orders) {
     if (o.stopped && now - o.stopped > 40 * DAY) continue;
     let list; try { list = await charges(o); } catch (e) { console.error("[pay]", e.message); continue; }
-    for (const x of list) if (!x.pending) charged(t, o, x, now);
-    if (api(o) && !o.stop && !o.stopped) await look(t, o, now);
+    for (const x of list) if (!x.pending) { charged(t, o, x, now); const tx = known(t.grow, x); if (tx?.doc && !tx.inv) await paper(t, tx); }
+    if (api(o) && !o.stop && !o.stopped && !(o.prov === "sm" && now < t.billing.paidUntil)) await look(t, o, now); // ב-SUMIT כל שאלה נספרת, ושואלים רק כשהחיוב היה אמור להגיע
   }
 }
 /** מה קרה למנוי אצל חברת התשלומים: החיוב נכשל, או שהמנוי נעצר שם. */
@@ -192,15 +200,6 @@ export async function onPaypal(m, now = Date.now()) {
   });
   return true;
 }
-/** הודעה מ-Allpay, אחרי שהחתימה נבדקה. גם כאן רק מספר המנוי נלקח, ואת השאר שואלים אותם. */
-export async function onAllpay(m, now = Date.now()) {
-  const id = String(m?.order_id || "");
-  const t = /^smi-[a-f0-9]{20}$/.test(id) && allTenants().find(x => x.grow?.pays.some(p => p.processId === id) || x.grow?.orders.some(o => o.processId === id));
-  if (!t) return false;
-  if (m.type === "chargeback") out.kety(`${t.name}: חברת האשראי החזירה ללקוח ${nis(Number(m.amount) || 0)} לבקשתו. כדאי להיכנס ל-Allpay ולבדוק.`);
-  await lock(t.id, async () => { await settleNow(t, now); await sync(t, now); t.grow.syncAt = 0; await work(t, now); });
-  return true;
-}
 export const onPaid = (ref, now) => { const t = byRef(ref); if (t) settle(t.id, now).catch(e => console.error("[pay]", e.message)); return !!t; };
 export function onInvoice(ref, m) { const t = byRef(ref); if (t) invoice({ ...m, ref }); return !!t; }
 function invoice(m) {
@@ -245,6 +244,17 @@ export function plan(t) {
   }
   saveTenants();
 }
+/** SUMIT: אחרי התשלום הראשון נפתח החיוב של החודשים הבאים. לא הצליח? מנסים שוב לבד. */
+async function renewal(t, o, now) {
+  const b = t.billing;
+  if (o.prov !== "sm" || o.sub || o.stop || t.test || !b.live || b.canceled || now < (o.open?.next || 0)) return;
+  try { o.sub = await SUM.startRenewal(o, priceOf(t), b.paidUntil, now); delete o.open; }
+  catch (e) {
+    console.error("[pay]", e.message); later(o.open ||= {}, now); // בנפרד מהעצירה, כדי שביטול לא יחכה
+    if (o.open.tries === 5) out.kety(`${t.name} שילם, אבל החיוב של החודש הבא עוד לא נפתח ב-SUMIT. אני ממשיך לנסות. אם לא יסתדר עד ${day(b.paidUntil)}, צריך לבדוק שם.`);
+  }
+  saveTenants();
+}
 const later = (x, now) => { x.tries = (x.tries || 0) + 1; x.next = now + Math.min(12 * HOUR, 10 * MIN * 3 ** (x.tries - 1)); };
 export const carryOn = (id, now) => lock(id, () => work(getTenant(id), now));
 async function work(t, now = Date.now()) {
@@ -260,16 +270,18 @@ async function work(t, now = Date.now()) {
     }
     saveTenants();
   }
+  for (const o of g.orders) await renewal(t, o, now);
   for (const tx of g.tx) {
     if (!(tx.due > 0) || tx.stuck || now < (tx.next || 0)) continue;
+    if (tx.prov === "sm" && !tx.seen && g.tx.some(y => y !== tx && y.token === tx.token && y.seen && y.due > 0)) continue; // החזר אחד בכל פעם לכל כרטיס, כדי לא לבלבל ביניהם
     if (tx.sending && !api(tx)) { hold(t, tx, "לא ברור אם ההחזר עבר"); continue; } // השרת נפל באמצע ההחזר הקודם
     if (!api(tx) && tx.due < tx.sum && daysLeft(tx.at, now) === 0) continue; // Grow לא מחזירים חלק מהסכום ביום החיוב עצמו. מחר
     if (!tx.token) { await sync(t, now); if (!tx.token) { hold(t, tx, "חסרים פרטי החיוב"); continue; } }
     const n = (((isPP(tx) && tx.sending) || tx.seen) && tx.n) || tx.due; // ניסיון נוסף הוא תמיד בדיוק אותו החזר, והוא מתבצע פעם אחת
-    tx.sending = now; tx.n = n; if (tx.prov === "ap") tx.next = now + 10 * MIN; saveTenants(); // נפל באמצע: לא בודקים שוב לפני שההחזר הספיק להירשם אצלם
+    tx.sending = now; tx.n = n; if (tx.prov === "sm") tx.next = now + 10 * MIN; saveTenants(); // נפל באמצע: לא בודקים שוב לפני שההחזר הספיק להירשם אצלם
     try {
-      await (tx.prov === "ap" ? ALL.refundSub(tx, n, saveTenants, now) : isPP(tx) ? PAL.refundSub(tx, n, `sami-refund-${tx.id}-${tx.no || 0}-${Math.round(tx.back * 100)}-${Math.round(n * 100)}`) : refundCharge(tx.page, tx, n));
-      tx.back = r2(tx.back + n); tx.due = r2(tx.due - n); g.done = r2((g.done || 0) + n); for (const k of ["sending", "next", "tries", "n", "seen", "first"]) delete tx[k];
+      await (tx.prov === "sm" ? SUM.refundSub(tx, n, saveTenants) : isPP(tx) ? PAL.refundSub(tx, n, `sami-refund-${tx.id}-${tx.no || 0}-${Math.round(tx.back * 100)}-${Math.round(n * 100)}`) : refundCharge(tx.page, tx, n));
+      tx.back = r2(tx.back + n); tx.due = r2(tx.due - n); g.done = r2((g.done || 0) + n); for (const k of ["sending", "next", "tries", "n", "seen"]) delete tx[k];
     }
     catch (e) {
       console.error("[pay]", e.message);
@@ -292,7 +304,7 @@ function hold(t, tx, why) {
 export function handled(t, now = Date.now()) {
   if (!t?.grow) return;
   for (const o of t.grow.orders) if (o.stop) o.stopped ||= now;
-  for (const x of t.grow.tx) if (x.due) { x.back = r2(x.back + x.due); x.due = 0; for (const k of ["stuck", "sending", "n", "seen", "first"]) delete x[k]; }
+  for (const x of t.grow.tx) if (x.due) { x.back = r2(x.back + x.due); x.due = 0; for (const k of ["stuck", "sending", "n", "seen"]) delete x[k]; }
   saveTenants();
 }
 /** יש עוד הוראת קבע פתוחה או כסף בדרך: אסור למחוק את החשבון. */
@@ -303,10 +315,11 @@ export async function round(now = Date.now()) {
   for (const { id } of allTenants().filter(t => t.grow)) await lock(id, async () => {
     const t = getTenant(id), g = t?.grow, b = t?.billing;
     if (!g || !b) return;
-    if (g.pays.some(p => !p.done && now - p.at < 7 * DAY && now - (p.checked || 0) > (now - p.at < 2 * HOUR ? 4 * MIN : 6 * HOUR))) await settleNow(t, now);
+    if (g.pays.some(p => !p.done && now - p.at < (p.prov === "sm" ? DAY : 7 * DAY) && now - (p.checked || 0) > (now - p.at < 2 * HOUR ? (p.prov === "sm" ? 20 : 4) * MIN : 6 * HOUR))) // דף של SUMIT נסגר אחרי שעה await settleNow(t, now);
+    for (const tx of g.tx) if (tx.doc && now - tx.at < 3 * DAY) await paper(t, tx);
     for (const tx of g.tx) if (!tx.ok && now - tx.at < 3 * DAY) await confirm(t, tx);
     if (b.live && b.via === "card" && !b.canceled && now > b.paidUntil - DAY && now < b.paidUntil + 20 * DAY) {
-      if (now - (g.syncAt || 0) > 6 * HOUR) await sync(t, now);
+      if (now - (g.syncAt || 0) > (b.pastDue && g.orders.at(-1)?.prov === "sm" ? DAY : 6 * HOUR)) await sync(t, now);
       if (now >= b.paidUntil && !b.pastDue) {
         if (b.failAt) failed(t, now);
         else if (now > b.paidUntil + 10 * DAY) failed(t, now);
