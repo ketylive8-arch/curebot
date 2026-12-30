@@ -11,6 +11,9 @@ export const PP = ok("PAYPAL_CLIENT_ID") && ok("PAYPAL_SECRET") && String(proces
 // SUMIT נפתח ללקוחות רק עם SUMIT_ENV=live. לפני כן רק חשבון הבדיקה משלם שם.
 export const SM = /^\d{3,15}$/.test(String(process.env.SUMIT_COMPANY_ID || "").trim()) && ok("SUMIT_API_KEY") && String(process.env.SUMIT_ENV || "").trim() === "live";
 export const SELF = PP || SM;
+// Grow פתוח ללקוחות. ליד PayPal הוא כפתור הכרטיס, אלא אם SUMIT מחובר.
+const GROW_LIVE = [process.env.GROW_USER_ID, process.env.GROW_PAGE_CODE].every(v => /^[\w-]{4,80}$/.test(String(v || "").trim())) && String(process.env.GROW_ENV || "").trim() !== "sandbox";
+export const GR = PP && !SM && GROW_LIVE, CARD = SM || GR;
 // תשלום באשראי: קישור הוראת קבע ב-Grow. הם מחייבים כל חודש לבד, אבל עצירה והחזר עושים אצלם ידנית.
 export const CARD_URL = !SELF && /^https:\/\/pay\.grow\.link\/[\w~-]+$/.test(process.env.CARD_URL || "") ? process.env.CARD_URL : "";
 // כניסת בדיקה חד-פעמית של המנהלת. הקישור של Grow מוצג רק כשאין SUMIT או PayPal.
@@ -18,7 +21,7 @@ export const TEST_PRICE = 1;
 export const TEST_URL = "https://pay.grow.link/NDcyNjY~1e50d0563954fa5ee8380c13eda08710-NDUyNzU5MQ";
 export const SITE = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "https://curebot-whatsapp.onrender.com";
 // תשלום אוטומטי מלא דרך Grow (grow.js): הלקוח משלם מהאזור האישי, ולא מקישור קבוע.
-export const AUTO = !SELF && !!(process.env.GROW_USER_ID && process.env.GROW_PAGE_CODE) && process.env.GROW_ENV !== "sandbox";
+export const AUTO = !SELF && GROW_LIVE;
 const AUTO_BIT = AUTO && !!process.env.GROW_PAGE_CODE_ONCE;
 export const priceOf = (t) => t?.test ? TEST_PRICE : PRICE_ILS;
 // תשלום בביט: המספר שאליו מעבירים. ריק = לא מוצג.
@@ -112,7 +115,7 @@ export function usageText(t, level, s, payUrl = PAYMENT_URL) {
   return `${hi} הגענו לגבול השימוש החודשי ב-${t.name}, ולכן הפסקתי לענות ללקוחות. לא חויבתם בתוספת.\n${s.auto ? `אחזור לענות ב-${date}, כשיתחיל חודש חדש.` : "כדי שאמשיך עכשיו, אפשר לשלם על חודש נוסף באזור האישי."}\nצריכים יותר? כתבו לנו: segevmkg@gmail.com`;
 }
 const payLines = (payUrl) => [
-  SELF && payUrl === PAYMENT_URL && `לתשלום ${SM ? "בכרטיס אשראי" : ""}${SM && PP ? " או " : ""}${PP ? "ב-PayPal" : ""}, מהאזור האישי: ${SITE}/login`,
+  SELF && payUrl === PAYMENT_URL && `לתשלום ${CARD ? "בכרטיס אשראי" : ""}${CARD && PP ? " או " : ""}${PP ? "ב-PayPal" : ""}, מהאזור האישי: ${SITE}/login`,
   AUTO && payUrl === PAYMENT_URL && `לתשלום באשראי${AUTO_BIT ? " או בביט" : ""}, מהאזור האישי: ${SITE}/login`,
   !AUTO && CARD_URL && payUrl === PAYMENT_URL && `לתשלום באשראי, בהוראת קבע חודשית: ${CARD_URL}`,
   payUrl && (/paypal/i.test(payUrl) ? `לתשלום ב-PayPal: ${payUrl}` : payUrl),

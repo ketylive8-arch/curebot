@@ -35,17 +35,17 @@ const SELF = { pp: PAL, sm: SUM }, api = (x) => SELF[x?.prov], isPP = (x) => x?.
 const firm = (x) => ({ pp: "PayPal", sm: "SUMIT" })[x?.prov] || "Grow";
 /** החברה שמחייבת עכשיו את הלקוח הזה. */
 export const firmOf = (t) => firm(t?.grow?.orders.filter(o => !o.stop).at(-1) || t?.grow?.orders.at(-1));
-/** SUMIT או PayPal מחוברים אצל הלקוח הזה: הכל דרכם, בלי Grow ובלי דרכים ידניות. */
+/** SUMIT או PayPal מחוברים אצל הלקוח הזה: הכל מתחדש לבד, בלי דרכים ידניות. כשאין SUMIT, הכרטיס ליד PayPal הוא דרך Grow. */
 export const selfPays = (t) => PAL.ppFor(t) || SUM.smFor(t);
 /** אילו תשלומים נפתחים לבד אצל הלקוח הזה. */
-export const payPages = (t) => selfPays(t) ? { ...(SUM.smFor(t) && { card: "month" }), ...(PAL.ppFor(t) && { paypal: "month" }) } : growPages(t);
+export const payPages = (t) => selfPays(t) ? { ...(SUM.smFor(t) ? { card: "month" } : growPages(t).card && { card: growPages(t).card }), ...(PAL.ppFor(t) && { paypal: "month" }) } : growPages(t);
 const charges = (p) => api(p) ? api(p).chargesOfSub(p) : chargesOf(p);
 const G = (t) => t.grow ||= { pays: [], orders: [], tx: [] };
 
 /** פותח דף תשלום אישי. הסכום נקבע כאן בלבד. */
 export function openPay(id, via, now = Date.now()) {
   return lock(id, async () => {
-    const t = getTenant(id), pages = payPages(t), page = Object.hasOwn(pages, via) && pages[via], prov = !selfPays(t) ? "" : via === "paypal" ? "pp" : "sm", kind = prov ? "card" : via, s = billingState(t, now);
+    const t = getTenant(id), pages = payPages(t), page = Object.hasOwn(pages, via) && pages[via], prov = !selfPays(t) ? "" : via === "paypal" ? "pp" : SUM.smFor(t) ? "sm" : "", kind = prov ? "card" : via, s = billingState(t, now);
     if (!page || !s) throw new GrowError("אי אפשר לשלם כך במנוי הזה", 0, true);
     if (s.state === "active" && (t.test || via === "bit" || (s.auto && !t.billing.swap))) throw new GrowError("המנוי כבר פעיל", 0, true);
     const who = payer(t);
@@ -315,7 +315,7 @@ export async function round(now = Date.now()) {
   for (const { id } of allTenants().filter(t => t.grow)) await lock(id, async () => {
     const t = getTenant(id), g = t?.grow, b = t?.billing;
     if (!g || !b) return;
-    if (g.pays.some(p => !p.done && now - p.at < (p.prov === "sm" ? DAY : 7 * DAY) && now - (p.checked || 0) > (now - p.at < 2 * HOUR ? (p.prov === "sm" ? 20 : 4) * MIN : 6 * HOUR))) // דף של SUMIT נסגר אחרי שעה await settleNow(t, now);
+    if (g.pays.some(p => !p.done && now - p.at < (p.prov === "sm" ? DAY : 7 * DAY) && now - (p.checked || 0) > (now - p.at < 2 * HOUR ? (p.prov === "sm" ? 20 : 4) * MIN : 6 * HOUR))) await settleNow(t, now); // דף של SUMIT נסגר אחרי שעה
     for (const tx of g.tx) if (tx.doc && now - tx.at < 3 * DAY) await paper(t, tx);
     for (const tx of g.tx) if (!tx.ok && now - tx.at < 3 * DAY) await confirm(t, tx);
     if (b.live && b.via === "card" && !b.canceled && now > b.paidUntil - DAY && now < b.paidUntil + 20 * DAY) {
