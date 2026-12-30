@@ -187,7 +187,7 @@ export function updateTenant(id, patch, { byAdmin = false } = {}) {
 
 export const isApproved = (t) => !!t && t.approved !== false;
 
-/** חשבון בדיקה: נכנסים אליו פעם אחת בקישור, משלמים 1 ₪ ומבטלים. בלי וואטסאפ. קישור קודם שלא נפתח נמחק. */
+/** חשבון בדיקה: נכנסים אליו פעם אחת בקישור, משלמים סכום קטן ומבטלים. בלי וואטסאפ. קישור קודם שלא נפתח נמחק. */
 const onceHash = (k) => crypto.createHash("sha256").update(String(k)).digest("hex");
 export function createTest(plan, now = Date.now()) {
   for (const t of tenants.filter(x => x.test && x.once)) removeTenant(t.id);
@@ -334,7 +334,7 @@ export function setMethod(id, method, now = Date.now(), prov = "") {
   const card = b.via === "card";
   let stop = false;
   if (method === "keep") { delete b.swap; delete b.claimedAt; delete b.claimedVia; }
-  else if (card && !b.pastDue && method === "card") { b.swap = { at: now }; delete b.claimedAt; delete b.claimedVia; }
+  else if (card && !b.pastDue && method === "card") { b.swap = { at: now, to: prov || "card" }; delete b.claimedAt; delete b.claimedVia; }
   else {
     if (card && method !== "card") { // המנוי נשאר עד סוף החודש ששולם, ולא מתחדש
       stop = true;

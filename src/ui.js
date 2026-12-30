@@ -4,7 +4,7 @@
 //  הודעות מצב ב-aria-live, ניגודיות AA, כבוד ל-"הפחתת תנועה".
 // ============================================================
 import { KNOW } from "./landing.js";
-import { SINGLE_PLAN, TRIAL_DAYS, PRICE_ILS } from "./billing.js";
+import { SINGLE_PLAN, TRIAL_DAYS, PRICE_ILS, TEST_PRICE } from "./billing.js";
 import { HOWTO, LOGO as SMI_LOGO, LOGO_CSS, SHARE, POP_CSS, POP_HTML, POP_JS, FACE_JS, FACE_CSS } from "./smi.js";
 import { PAY_CSS, PAY_JS, LOGO, planPays } from "./pay.js";
 import { CURETY } from "./curety.js";
@@ -614,13 +614,13 @@ async function renderHome() {
         (mine.length > 1 ? '<div class="field"><label for="bWho">בשם איזה עסק</label><select id="bWho">' + mine.map(d => '<option value="' + esc(d.tenant.id) + '">' + esc(d.tenant.name) + "</option>").join("") + "</select></div>" : "") +
         '<div id="bLog" class="tlog" aria-live="polite"></div><form id="bForm" class="row" novalidate><label class="sr" for="bIn">הודעה</label><input id="bIn" type="text" placeholder="למשל: כמה זה עולה?" style="flex:1;min-width:160px"><button class="btn btn-primary" type="submit">שליחה</button></form></section>' : "") +
       '<section class="card"><h2>קישור לפרסום</h2><p class="muted" style="margin:0 0 14px;font-size:15px">מוביל לדף של סמי. כשעסק נרשם, רואים מאיפה הוא הגיע.</p><div class="row" style="margin-bottom:28px"><label class="sr" for="utmSrc">איפה מפרסמים</label><select id="utmSrc" style="flex:1;min-width:150px"><option value="whatsapp">וואטסאפ</option><option value="facebook">פייסבוק</option><option value="instagram">אינסטגרם</option><option value="google">גוגל</option><option value="email">מייל</option></select><button class="btn btn-primary" id="utmBtn" data-copy="">העתקת הקישור</button></div><h2>לצרף עסק חדש</h2><p class="muted" style="margin:0 0 14px;font-size:15px">שולחים לעסק את הקישור. הוא נרשם לבד, ואת מאשרת כאן.</p><div class="row"><button class="btn btn-primary" data-copy="' + esc(location.origin + "/sami") + '">העתקת קישור ההרשמה</button><button class="btn btn-ghost" id="add">הוספה ידנית</button></div>' +
-        '<h2 style="margin-top:28px">בדיקת תשלום וביטול</h2><p class="muted" style="margin:0 0 14px;font-size:15px">קישור שנפתח פעם אחת, בתוקף ל-24 שעות: משלמים 1 ₪ ומבטלים. פותחים בטלפון אחר או בחלון פרטי.</p><div class="row"><button class="btn btn-ghost" id="mkTest">יצירת קישור בדיקה</button></div><div id="testOut" aria-live="polite"></div><h2 style="margin-top:28px">תשלומים אוטומטיים</h2><div id="growBox"></div></section>' +
+        '<h2 style="margin-top:28px">בדיקת תשלום וביטול</h2><p class="muted" style="margin:0 0 14px;font-size:15px">קישור שנפתח פעם אחת, בתוקף ל-24 שעות: משלמים ${TEST_PRICE} ₪ ומבטלים. פותחים בטלפון אחר או בחלון פרטי.</p><div class="row"><button class="btn btn-ghost" id="mkTest">יצירת קישור בדיקה</button></div><div id="testOut" aria-live="polite"></div><h2 style="margin-top:28px">תשלומים אוטומטיים</h2><div id="growBox"></div></section>' +
       '<section class="card" id="secBox"></section>' +
     "</div>" + '<div id="addBox" style="margin-top:20px"></div>';
   const el = (i) => document.getElementById(i);
   const date = (n) => new Date(n).toLocaleDateString("he-IL");
   const money = (t) => { const b = t.billing;
-    if (t.test) return b?.canceled ? "בדיקה, בוטל" : b?.paidUntil ? "בדיקה, שולם 1 ₪" : "בדיקת תשלום";
+    if (t.test) return b?.canceled ? "בדיקה, בוטל" : b?.paidUntil ? "בדיקה, שולם" : "בדיקת תשלום";
     if (t.adminOwned) return "העסק שלך";
     if (!b) return "בלי מנוי";
     if (b.canceled) return "המנוי בוטל";
@@ -659,7 +659,7 @@ async function renderHome() {
   draw();
   const setUtm = () => { el("utmBtn").dataset.copy = location.origin + "/?utm_source=" + el("utmSrc").value + "&utm_medium=share&utm_campaign=sami"; el("utmBtn").textContent = "העתקת הקישור"; };
   setUtm(); el("utmSrc").onchange = setUtm;
-  api("/api/grow").then(g => { const o = el("growBox"), p = g.paypal; if (p.on) { o.innerHTML = '<p style="margin:0"><span class="pill ' + (p.ok ? "ok" : "bad") + '"><i aria-hidden="true"></i>PayPal: ' + (!p.ok ? p.error || "מתחבר" : p.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + "</span></p>"; return; } o.innerHTML = '<p style="margin:0 0 12px"><span class="pill ' + (g.on ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (!g.on ? "עוד לא מחובר" : g.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + '</span></p><p class="muted" style="margin:0 0 14px;font-size:15px">הכתובת הזו סודית. מוסרים אותה רק לתמיכה של Grow.</p><button class="btn btn-ghost" data-copy="' + esc(g.hook) + '">העתקת הכתובת ל-Grow</button>'; wireCopy(o); }).catch(() => {});
+  api("/api/grow").then(g => { const o = el("growBox"), on = [["כרטיס אשראי (Allpay)", g.allpay], ["PayPal", g.paypal]].filter(x => x[1].on); if (on.length) { o.innerHTML = on.map(([n, p]) => '<p style="margin:0 0 10px"><span class="pill ' + (!p.ok ? "bad" : p.sandbox ? "wait" : "ok") + '"><i aria-hidden="true"></i>' + n + ": " + (!p.ok ? p.error || "מתחבר" : p.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + "</span></p>").join(""); return; } o.innerHTML = '<p style="margin:0 0 12px"><span class="pill ' + (g.on ? "ok" : "wait") + '"><i aria-hidden="true"></i>' + (!g.on ? "עוד לא מחובר" : g.sandbox ? "מחובר לניסיון בלבד" : "מחובר, הכל קורה לבד") + '</span></p><p class="muted" style="margin:0 0 14px;font-size:15px">הכתובת הזו סודית. מוסרים אותה רק לתמיכה של Grow.</p><button class="btn btn-ghost" data-copy="' + esc(g.hook) + '">העתקת הכתובת ל-Grow</button>'; wireCopy(o); }).catch(() => {});
   const drawSec = async () => {
     const o = el("secBox"); let s; try { s = await api("/api/admin/security"); } catch { return; }
     if (!o.isConnected) return;
@@ -917,7 +917,7 @@ async function renderConn(id) {
     if (!b) { el.textContent = ""; document.getElementById("v-pay").hidden = true; return; }
     const day = (n) => new Date(n).toLocaleDateString("he-IL"), nis = (n) => (Number.isInteger(n) ? n : n.toFixed(2)) + "\u00a0₪";
     const date = day(b.until), NAME = { card: "כרטיס אשראי", bit: "ביט", paypal: "PayPal" };
-    const text = { ready: r.test ? "חשבון בדיקה, מחכה לתשלום של 1 ₪" : "${TRIAL_DAYS} הימים חינם יתחילו כשתחברו את הוואטסאפ", trial: "תקופת ניסיון עד " + date, active: r.test ? "השקל התקבל, ואפשר לבטל" : "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם לגבול השימוש והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: r.test ? "הבדיקה בוטלה ב-" + date : "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
+    const text = { ready: r.test ? "חשבון בדיקה, מחכה לתשלום של " + nis(r.gross) : "${TRIAL_DAYS} הימים חינם יתחילו כשתחברו את הוואטסאפ", trial: "תקופת ניסיון עד " + date, active: r.test ? "התשלום התקבל, ואפשר לבטל" : "מנוי פעיל עד " + date, trial_over: "תקופת הניסיון הסתיימה והבוט לא עונה כרגע", expired: "המנוי הסתיים והבוט לא עונה כרגע", cap: "הגעתם לגבול השימוש והבוט לא עונה כרגע", past_due: "החיוב החודשי לא עבר והבוט לא עונה כרגע", canceled: r.test ? "הבדיקה בוטלה ב-" + date : "המנוי בוטל ב-" + date + " והבוט לא עונה" }[b.state];
     // הבוט עצר: אומרים את זה גם במסך הראשון, ופותחים ישר את התשלומים
     const wasOpen = !payState; payState = b.open ? "" : b.state;
     if (wasOpen !== !payState) setTimeout(refresh);
@@ -925,8 +925,8 @@ async function renderConn(id) {
     if (!b.open) { mood("remind"); document.getElementById("toPay").onclick = () => showView("pay"); if (!isAdmin && wasOpen && !wanted && b.state !== "canceled") showView("pay"); }
     else if (!wasOpen) mood("");
     const auto = b.auto && b.state !== "canceled" && b.state !== "past_due";
-    const pp = !!r.grow?.paypal, viaPP = r.method === "paypal"; // PayPal מחובר: הכל דרכו, ומתחדש לבד
-    const cardWaits = !r.test && (r.swap || (b.state === "active" && !b.auto && (pp ? r.want : r.method === "card"))); // בחרו אשראי ועוד לא שילמו שם
+    const self = !!r.self, viaPP = r.method === "paypal", want = r.swapTo || r.method; // self: Allpay או PayPal מחוברים, הכל דרכם ומתחדש לבד
+    const cardWaits = !r.test && (r.swap || (b.state === "active" && !b.auto && (self ? r.want || (r.method === "card" && r.grow.card) : r.method === "card"))); // בחרו אשראי ועוד לא שילמו שם
     const payable = !(r.test && b.state === "canceled") && !(b.state === "active" || (b.auto && b.state === "cap")) || cardWaits;
     const facts = [["סטטוס", b.state === "ready" ? "מחכה לחיבור הוואטסאפ" : b.state === "trial" ? "ניסיון חינם" : b.state === "active" ? "פעיל" : b.state === "canceled" ? "בוטל" : "לא פעיל"]];
     if (r.test) facts[0][1] = { ready: "מחכה לתשלום", active: "שולם", canceled: "בוטל" }[b.state] || "הסתיים";
@@ -935,30 +935,30 @@ async function renderConn(id) {
       facts.push(["אמצעי תשלום", r.method ? NAME[r.method] + (auto ? viaPP ? ", מתחדש כל חודש" : ", הוראת קבע חודשית" : cardWaits ? ", מחכה לתשלום הראשון" : "") : "עוד לא נבחר"]);
     }
     if (isAdmin && t.agreed) facts.push(["אישרו את תנאי השימוש", new Date(t.agreed.at).toLocaleDateString("he-IL")]);
-    const grow = r.grow || {}, has = { card: grow.card || r.cardUrl, bit: grow.bit || r.bitUrl || r.bit, paypal: pp || /paypal/i.test(r.payUrl || "") && r.payUrl };
-    const only = pp ? ["paypal"] : cardWaits ? ["card"] : ["card", "bit", "paypal"];
-    const byHand = !pp && !cardWaits && ((has.card && !grow.card) || (has.bit && !grow.bit) || r.payUrl) || (!pp && cardWaits && !grow.card); // יש כאן דרך תשלום שצריך לדווח עליה
+    const grow = r.grow || {}, has = { card: grow.card || r.cardUrl, bit: grow.bit || r.bitUrl || r.bit, paypal: grow.paypal || /paypal/i.test(r.payUrl || "") && r.payUrl };
+    const only = self && cardWaits && has[want] ? [want] : !self && cardWaits ? ["card"] : ["card", "bit", "paypal"];
+    const byHand = !self && !cardWaits && ((has.card && !grow.card) || (has.bit && !grow.bit) || r.payUrl) || (!self && cardWaits && !grow.card); // יש כאן דרך תשלום שצריך לדווח עליה
     const payLink = (m) => !has[m] || !only.includes(m) ? "" : grow[m]
-      ? '<button type="button" class="pay ' + m + '" data-grow="' + m + '" aria-label="' + (m === "bit" ? "bit, תשלום" : m === "paypal" ? r.test ? "כרטיס אשראי או PayPal, תשלום בדיקה של 1 ₪" : "כרטיס אשראי או PayPal, מתחדש כל חודש" : r.test ? "אשראי, תשלום בדיקה של 1 ₪" : "אשראי, הוראת קבע חודשית") + '">' + PAY_LOGO[m] + "</button>" : m === "bit"
+      ? '<button type="button" class="pay ' + m + '" data-grow="' + m + '" aria-label="' + (m === "bit" ? "bit, תשלום" : (m === "paypal" ? grow.card ? "PayPal" : "כרטיס אשראי או PayPal" : "אשראי") + (r.test ? ", תשלום בדיקה של " + r.gross + " ₪" : ", מתחדש כל חודש")) + '">' + PAY_LOGO[m] + "</button>" : m === "bit"
       ? '<button type="button" class="pay bit" data-via="bit" id="bitBtn" aria-expanded="false" aria-controls="bitBox" aria-label="bit, תשלום">' + PAY_LOGO.bit + "</button>"
-      : '<a class="pay ' + m + '" data-via="' + m + '" href="' + esc(has[m]) + '" target="_blank" rel="noopener" aria-label="' + (r.test ? "אשראי, תשלום חד-פעמי של 1 ₪" : m === "card" ? "אשראי, הוראת קבע חודשית" : "PayPal, תשלום") + '">' + PAY_LOGO[m] + "</a>";
+      : '<a class="pay ' + m + '" data-via="' + m + '" href="' + esc(has[m]) + '" target="_blank" rel="noopener" aria-label="' + (r.test ? "אשראי, תשלום חד-פעמי של " + r.gross + " ₪" : m === "card" ? "אשראי, הוראת קבע חודשית" : "PayPal, תשלום") + '">' + PAY_LOGO[m] + "</a>";
     const hands = [has.bit && !grow.bit && "בביט", has.paypal && "ב-PayPal"].filter(Boolean).join(" ו"), once = cardWaits || r.test;
     const claim = '<button class="btn btn-ghost" type="button" id="claimBtn">' + (r.claimed ? "דיווחתם ששילמתם ✓" : "שילמתי") + "</button>";
     const payText = (r.waiting && !isAdmin ? '<p><b>אם שילמתם, זה יתעדכן כאן לבד תוך רגע.</b></p>' : "") +
-      (grow.card || pp ? (once ? "" : pp ? "<p>מתחדש כל חודש.</p>" : "<p>באשראי מתחדש כל חודש.</p>") +
+      (grow.card || self ? (once ? "" : self ? "<p>מתחדש כל חודש.</p>" : "<p>באשראי מתחדש כל חודש.</p>") +
         (byHand && hands ? "<p>שילמתם " + hands + '? כותבים בהערה את שם העסק ולוחצים "שילמתי".</p>' + claim : "")
       : "<p>" + (once ? "" : has.card ? "באשראי מתחדש כל חודש. " : "") + (r.test ? "" : "בהערה כותבים את שם העסק. ") + 'אחרי התשלום לוחצים "שילמתי".</p>' + claim);
     const payBox = !payable ? "" : has.card || has.bit || has.paypal || r.payUrl
-      ? '<h3 class="sub-h">' + (r.swap && !pp ? "תשלום עם הכרטיס החדש" : r.test ? "תשלום בדיקה: 1 ₪, פעם אחת" : "לתשלום: " + r.gross + " ₪ לחודש") + "</h3>" +
-        (r.swap ? "<p>הכרטיס הישן מוסר, ועל הימים ששילמתם תקבלו החזר.</p>" : cardWaits ? "<p>החיוב מתחיל היום, ועל הימים ששילמתם תקבלו החזר.</p>" : "") +
+      ? '<h3 class="sub-h">' + (r.swap && !self ? "תשלום עם הכרטיס החדש" : r.test ? "תשלום בדיקה: " + r.gross + " ₪, פעם אחת" : "לתשלום: " + r.gross + " ₪ לחודש") + "</h3>" +
+        (r.swap ? "<p>" + (self ? "החיוב הקודם נעצר" : "הכרטיס הישן מוסר") + ", ועל הימים ששילמתם תקבלו החזר.</p>" : cardWaits ? "<p>החיוב מתחיל היום, ועל הימים ששילמתם תקבלו החזר.</p>" : "") +
         '<div class="pays">' + payLink("card") + payLink("bit") + payLink("paypal") + (r.payUrl && !has.paypal && !cardWaits ? '<a class="btn btn-primary" href="' + esc(r.payUrl) + '" target="_blank" rel="noopener">לתשלום</a>' : "") + "</div>" +
         (has.bit && !grow.bit && !cardWaits ? '<div class="bitbox" id="bitBox" hidden>' + (r.bitUrl ? r.bitQr + "<div><p>מהטלפון לוחצים על הכפתור, ומהמחשב סורקים את הקוד. בביט רושמים <b>" + r.gross + ' ₪</b>.</p><a class="btn btn-primary" href="' + esc(r.bitUrl) + '" target="_blank" rel="noopener">לפתיחת ביט</a></div>' : "<div>מעבירים למספר <b><bdi>" + esc(r.bit.slice(0, 3) + "-" + r.bit.slice(3)) + "</bdi></b></div>") + "</div>" : "") +
         payText +
-        (r.swap ? ' <button class="btn btn-ghost" type="button" data-method="keep">להישאר עם הכרטיס הקיים</button>' : "")
+        (r.swap ? ' <button class="btn btn-ghost" type="button" data-method="keep">' + (viaPP ? "להישאר עם PayPal" : "להישאר עם הכרטיס הקיים") + "</button>" : "")
       : '<p class="muted">לתשלום כתבו אל segevmkg@gmail.com</p>';
     // הוספה, החלפה והסרה. מוצג רק מה שבאמת עובד כרגע.
-    const others = pp ? (auto && viaPP ? [] : ["paypal"]) : Object.keys(NAME).filter(m => has[m] && !(m === r.method && m !== "card"));
-    const methodBox = isAdmin || r.test || b.state === "canceled" || (pp && payable) ? "" : '<h3 class="sub-h">אמצעי תשלום</h3>' +
+    const others = self ? ["card", "paypal"].filter(m => has[m] && !(m === "paypal" && auto && viaPP)) : Object.keys(NAME).filter(m => has[m] && !(m === r.method && m !== "card"));
+    const methodBox = isAdmin || r.test || b.state === "canceled" || (self && payable) ? "" : '<h3 class="sub-h">אמצעי תשלום</h3>' +
       "<p>" + (auto ? (viaPP ? "PayPal" : "כרטיס אשראי") + ", מתחדש כל חודש." : r.method ? "נבחר: " + NAME[r.method] + "." : "עוד לא בחרתם איך לשלם.") + "</p>" +
       '<div class="row">' + (!others.length ? "" : '<button class="btn btn-ghost" type="button" id="mChange" aria-expanded="false" aria-controls="mPick">' + (r.method ? "החלפה" : "הוספת אמצעי תשלום") + "</button>") + (r.method ? '<button class="btn btn-ghost" type="button" id="mRemove">הסרה</button>' : "") + "</div>" +
       '<div id="mPick" hidden><p style="margin:14px 0 0">במה תרצו לשלם?</p><div class="pays">' + others.map(m => '<button type="button" class="pay ' + m + '" data-method="' + m + '" aria-label="' + NAME[m] + '">' + (m === "card" && r.method === "card" ? "<span>כרטיס אחר</span>" : PAY_LOGO[m]) + "</button>").join("") + "</div>" +
@@ -975,9 +975,9 @@ async function renderConn(id) {
       (b.state === "canceled" && (b.refund || b.card) ? "<p>" + (b.refund ? (b.refunded ? "ההחזר בוצע" : "החזר בטיפול") + ": <b>" + b.refund.toFixed(2) + "\u00a0₪</b>, באותה דרך שבה שילמתם. " : "") + (b.card ? b.refunded ? "החיוב החודשי נעצר." : "אנחנו עוצרים את החיוב החודשי." : "") + "</p>" + (isAdmin && !b.refunded && !r.hand ? '<p class="muted">מטופל לבד, אין מה לעשות.</p>' : isAdmin && !b.refunded ? '<p><button class="btn btn-gold" type="button" id="refBtn">טופל' + (b.card ? ": החיוב החודשי נעצר ב-" + (r.firm || "Grow") + (b.refund ? " והכסף הוחזר" : "") : ": הכסף הוחזר") + '</button></p>' : "") : "") +
       (r.todo ? isAdmin ? '<div class="cancelbox"><h3>לטיפול שלך</h3><p>' + esc(r.todo.text) + '.</p>' + (r.hand ? '<button class="btn btn-gold" type="button" id="todoBtn">טופל</button>' : "") + '</div>' : "<p>" + (r.todo.stop === "all" ? "אנחנו עוצרים את החיוב החודשי. " : "") + (r.todo.refund ? "החזר בטיפול: <b>" + nis(r.todo.refund) + "</b>." : "") + "</p>" : "") +
       payBox + methodBox + (payable || r.method ? '<p class="muted" style="margin:14px 0 0;font-size:15px">כל הפרטים על תשלום, החזר וביטול ב<a href="/terms" target="_blank" rel="noopener">תנאי השימוש</a>.</p>' : "") + hist +
-      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.test && r.refund.amount ? "אם תבטלו, השקל יוחזר לכם במלואו." : r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + "\u00a0₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : b.paid ? "אין ימים מלאים להחזר, ולא יהיו חיובים נוספים." : "לא שילמתם, אז אין חיוב.") + (b.auto && r.refund.amount ? " לא יהיו חיובים נוספים." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> ' + (r.test ? "" : "הבוט יפסיק לענות ללקוחות מיד.") + '</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
-      (!isAdmin || pp ? "" : '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">' + (auto ? (r.swap ? '<button class="btn btn-gold" type="button" data-paid="card">הכרטיס החדש חויב</button>' : "") + '<button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button>' :
-        r.test ? (["active", "canceled"].includes(b.state) ? "" : '<button class="btn btn-gold" type="button" data-paid="card">השקל התקבל ב-Grow</button>') : '<button class="btn btn-gold" type="button" data-paid="card">שילמו באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="bit">שילמו בביט: 30 יום</button><button class="btn btn-gold" type="button" data-paid="paypal">שילמו ב-PayPal: 30 יום</button>') + "</div>");
+      (b.state === "canceled" ? "" : '<div class="cancelbox"><h3>ביטול בכל רגע</h3><p>' + (r.test && r.refund.amount ? "אם תבטלו, הכסף יוחזר לכם במלואו." : r.refund.amount ? "אם תבטלו היום יוחזרו לכם <b>" + r.refund.amount.toFixed(2) + "\u00a0₪</b> על " + r.refund.days + " הימים שנותרו." : r.claimed ? "אם כבר שילמתם ותבטלו, נבדוק ונחזיר את התשלום." : b.paid ? "אין ימים מלאים להחזר, ולא יהיו חיובים נוספים." : "לא שילמתם, אז אין חיוב.") + (b.auto && r.refund.amount ? " לא יהיו חיובים נוספים." : "") + '</p><button class="btn btn-ghost" type="button" id="cancelBtn">ביטול המנוי</button><div id="cancelAsk" hidden><p><b>לבטל עכשיו?</b> ' + (r.test ? "" : "הבוט יפסיק לענות ללקוחות מיד.") + '</p><div class="row"><button class="btn btn-danger" type="button" id="cancelYes">כן, לבטל</button><button class="btn btn-ghost" type="button" id="cancelNo">להשאיר פעיל</button></div></div></div>') +
+      (!isAdmin || self ? "" : '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px">' + (auto ? (r.swap ? '<button class="btn btn-gold" type="button" data-paid="card">הכרטיס החדש חויב</button>' : "") + '<button class="btn btn-ghost" type="button" id="failBtn">החיוב באשראי נכשל</button>' :
+        r.test ? (["active", "canceled"].includes(b.state) ? "" : '<button class="btn btn-gold" type="button" data-paid="card">התשלום התקבל ב-Grow</button>') : '<button class="btn btn-gold" type="button" data-paid="card">שילמו באשראי: מתחדש כל חודש</button><button class="btn btn-gold" type="button" data-paid="bit">שילמו בביט: 30 יום</button><button class="btn btn-gold" type="button" data-paid="paypal">שילמו ב-PayPal: 30 יום</button>') + "</div>");
     const cb = document.getElementById("cancelBtn");
     if (cb) {
       const ask = document.getElementById("cancelAsk"), yes = document.getElementById("cancelYes");
@@ -1000,7 +1000,7 @@ async function renderConn(id) {
     el.querySelectorAll("[data-method]").forEach(x => x.onclick = async () => {
       const m = x.dataset.method;
       x.disabled = true;
-      try { await api(url + "/method", { method: "POST", body: { method: m } }); say(m === "" ? "אמצעי התשלום הוסר" : m === "keep" ? "נשארים עם הכרטיס הקיים" : m === "card" ? "עכשיו משלמים עם הכרטיס" : pp ? "עכשיו מאשרים ב-PayPal" : "נשמר: " + NAME[m]); await renderSubscription(t); const f = document.getElementById("mChange") || document.getElementById("mRemove"); if (f) f.focus(); }
+      try { await api(url + "/method", { method: "POST", body: { method: m } }); say(m === "" ? "אמצעי התשלום הוסר" : m === "keep" ? "לא שינינו כלום" : m === "card" ? "עכשיו משלמים עם הכרטיס" : self ? "עכשיו מאשרים ב-PayPal" : "נשמר: " + NAME[m]); await renderSubscription(t); const f = document.getElementById("mChange") || document.getElementById("mRemove"); if (f) f.focus(); }
       catch (e) { say(e.message); x.disabled = false; }
     });
     const bb = document.getElementById("bitBtn");
