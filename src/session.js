@@ -305,7 +305,7 @@ export class WaSession {
         this.state.pairingCode = null;
         this.state.pairNote = "";
         this.state.me = sock.user?.id?.split(":")[0] || null;
-        this.reconnectAttempts = 0; this.loginFails = 0; this.downSince = 0;
+        this.reconnectAttempts = 0; this.loginFails = 0; this.downSince = 0; this.downAlertAt = 0;
         if (this.wrongNumber(this.state.me, fresh)) {
           // וואטסאפ של מספר אחר נסרק לתוך העסק הזה: לא עונים, לא שומרים הודעות, והמסך מבקש להחליף.
           this.state.status = "wrong";
