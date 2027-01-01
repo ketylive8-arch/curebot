@@ -189,9 +189,9 @@ export const isApproved = (t) => !!t && t.approved !== false;
 
 /** חשבון בדיקה: נכנסים אליו פעם אחת בקישור, משלמים 1 ₪ ומבטלים. בלי וואטסאפ. קישור קודם שלא נפתח נמחק. */
 const onceHash = (k) => crypto.createHash("sha256").update(String(k)).digest("hex");
-export function createTest(plan, now = Date.now()) {
+export function createTest(plan, now = Date.now(), givenKey = "") {
   for (const t of tenants.filter(x => x.test && x.once)) removeTenant(t.id);
-  const { tenant } = createTenant({ name: "חשבון בדיקה", plan: { ...plan, price: 1 } }), t = getTenant(tenant.id), key = crypto.randomBytes(24).toString("hex");
+  const { tenant } = createTenant({ name: "חשבון בדיקה", plan: { ...plan, price: 1 } }), t = getTenant(tenant.id), key = /^[a-f0-9]{48}$/.test(givenKey) ? givenKey : crypto.randomBytes(24).toString("hex");
   Object.assign(t, { test: true, once: { hash: onceHash(key), until: now + 24 * 3600 * 1000 } });
   startBilling(t.id); save(tenants);
   return { id: t.id, key };
