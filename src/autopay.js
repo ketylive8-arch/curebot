@@ -182,8 +182,11 @@ export async function onHook(m, now = Date.now()) {
   if (!t) return "";
   await lock(t.id, async () => {
     if (bad) { if (!o.stop) failed(t, now); return; }
-    await sync(t, now); // קודם שואלים את Grow. ההודעה עצמה קובעת רק אם החיוב עוד לא מופיע שם
-    if (m.asmachta && Number(m.paymentSum) > 0) charged(t, o, { asmachta: String(m.asmachta), sum: Number(m.paymentSum), code: String(m.transactionCode || "") }, now);
+    await sync(t, now); // רק מה ש-Grow עונים נרשם. הסכום והאישור שבהודעה עצמה לא נחשבים
+    const a = String(m.asmachta || "").slice(0, 60);
+    const was = a && known(t.grow, { asmachta: a });
+    if (was && !was.code && m.transactionCode) { was.code = String(m.transactionCode).slice(0, 60); saveTenants(); attach(t, was); } // רק כדי להצמיד את הקבלה לחיוב שכבר אומת
+    if (a && !was) { t.grow.look = { a, at: now }; saveTenants(); } // עוד לא מופיע אצלם: שואלים שוב בסבבים הבאים
     await work(t, now);
   });
   return bad ? "failed" : "charge";
@@ -318,6 +321,11 @@ export async function round(now = Date.now()) {
     if (g.pays.some(p => !p.done && now - p.at < (p.prov === "sm" ? DAY : 7 * DAY) && now - (p.checked || 0) > (now - p.at < 2 * HOUR ? (p.prov === "sm" ? 20 : 4) * MIN : 6 * HOUR))) await settleNow(t, now); // דף של SUMIT נסגר אחרי שעה
     for (const tx of g.tx) if (tx.doc && now - tx.at < 3 * DAY) await paper(t, tx);
     for (const tx of g.tx) if (!tx.ok && now - tx.at < 3 * DAY) await confirm(t, tx);
+    if (g.look) {
+      if (now - (g.syncAt || 0) > 4 * MIN) await sync(t, now);
+      const found = known(g, { asmachta: g.look.a });
+      if (found || now - g.look.at > DAY) { delete g.look; saveTenants(); if (!found) out.kety(`${t.name}: הגיעה הודעה על חיוב, אבל ב-Grow הוא לא מופיע. לא נרשם תשלום. כדאי להציץ שם.`); }
+    }
     if (b.live && b.via === "card" && !b.canceled && now > b.paidUntil - DAY && now < b.paidUntil + 20 * DAY) {
       if (now - (g.syncAt || 0) > (b.pastDue && g.orders.at(-1)?.prov === "sm" ? DAY : 6 * HOUR)) await sync(t, now);
       if (now >= b.paidUntil && !b.pastDue) {

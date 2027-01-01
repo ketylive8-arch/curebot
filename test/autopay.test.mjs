@@ -48,6 +48,14 @@ ok(a.billing.paidUntil === B.addMonths(now, 2) && a.billing.history.at(-1).type 
 ok(/i\/42$/.test(a.billing.history.at(-1).invoice || ""), "receipt that came early is attached");
 await hook({ asmachta: "as" + tx2, at: end + 7200000 }); ok(a.billing.paidUntil === B.addMonths(now, 2), "repeated notice changes nothing");
 const e2 = a.billing.paidUntil; pay(pid(a)); await A.round(e2 + 3600000); ok(a.billing.paidUntil === B.addMonths(now, 3), "renews even when no notice arrives");
+// הודעה מזויפת: חיוב ש-Grow לא מכירים, גם עם הסכום הנכון
+{ const z = mk(); await A.openPay(z.id, "card", now); pay(pid(z)); await A.settle(z.id, now); const e = z.billing.paidUntil, rows = z.billing.history.length, ord = "9" + z.grow.orders[0].processId; log.length = 0;
+  const fake = (x) => hook({ directDebitId: ord, asmachta: "forged1", at: e + 3600000, ...x });
+  await fake(); await fake({ paymentSum: 999999, asmachta: "forged2" });
+  ok(z.billing.paidUntil === e && z.billing.history.length === rows && z.grow.tx.length === 1 && !calls("refundTransaction").length, "forged charge notice: no renewal, no charge row, no refund");
+  const k = kety.length; await A.round(e + 3 * 3600000); await A.round(e + 30 * 3600000); ok(z.billing.paidUntil === e && !z.grow.look && /לא מופיע/.test(kety.slice(k).join()), "asked again, then the manager is told");
+  const real = pay(pid(z)); procs.get(pid(z)).tx.pop(); await hook({ directDebitId: ord, asmachta: "as" + real, at: e + 31 * 3600000 }); ok(z.billing.paidUntil === e, "notice before the charge is listed waits");
+  procs.get(pid(z)).tx.push({ transactionId: real, transactionToken: "tk" + real, asmachta: "as" + real, statusCode: "2", sum: "349" }); await A.round(e + 31.2 * 3600000); ok(z.billing.paidUntil === B.addMonths(now, 2) && !z.grow.look, "once Grow lists it, it renews"); }
 // חיוב שנכשל, ואז עובר
 const e3 = a.billing.paidUntil; await A.onHook({ regular_payment_id: "9" + a.grow.orders[0].processId, error_message: "x" }, e3 - 3600000);
 ok(st(a, e3 - 1000).open, "paid days are kept"); await A.round(e3 + 1000);
