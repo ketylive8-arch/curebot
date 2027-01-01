@@ -167,15 +167,17 @@ ok(bsent.length === 1 && bsent[0].text.includes("משלוחים בכל תל אב
 await bs.handleMessage(inMsg("972520000021", "שלום אני השליח של וולט, החבילה שלך ממתינה בלובי"));
 ok(bsent.length === 1, "business: courier message → ignored");
 
-// 25. watchdog: a number that was connected and dropped for >10 minutes → alert; a fresh unscanned one → no alert
+// 25. watchdog: a number that was connected and dropped for over an hour → one alert; a fresh unscanned one → no alert
 const { checkAll } = await import("../src/watchdog.js");
-s.everConnected = true; s.state.status = "qr"; s.downSince = Date.now() - 11 * 60000;
+s.everConnected = true; s.state.status = "qr"; s.downSince = Date.now() - 30 * 60000;
+ok(checkAll(Date.now(), (id) => (id === tenant.id ? s : null)).length === 0, "watchdog: down 30 minutes → no alert yet");
+s.downSince = Date.now() - 61 * 60000;
 bs.state.status = "qr"; // never connected
 const alerts = checkAll(Date.now(), (id) => (id === tenant.id ? s : id === bt.id ? bs : null));
 ok(alerts.length === 1 && alerts[0].id === tenant.id && alerts[0].msg.includes("לסרוק מחדש"), "watchdog: dropped number → one alert with what to do");
-ok(checkAll(Date.now(), (id) => (id === tenant.id ? s : null)).length === 0, "watchdog: no repeated alert within 6 hours");
+ok(checkAll(Date.now() + 24 * 3600 * 1000, (id) => (id === tenant.id ? s : null)).length === 0, "watchdog: never repeats the alert for the same outage");
 s.state.status = "connected";
-ok(checkAll(Date.now(), (id) => (id === tenant.id ? s : null))[0]?.msg.includes("חזר"), "watchdog: back online → 'reconnected' notice");
+ok(checkAll(Date.now(), (id) => (id === tenant.id ? s : null)).length === 0, "watchdog: back online → no message");
 
 // 26. script: greeting → story → invite to an intro call → lead writes a day/time → confirmation + green alert to the owner
 const f0 = sent.length;

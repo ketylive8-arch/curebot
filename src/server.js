@@ -34,8 +34,10 @@ import { startJanitor } from "./janitor.js";
 import { T, startTaskScheduler, boardPage } from "./taskRuntime.js";
 import { waitingAlert, boardToken, STATUS, ilAt } from "./tasks.js";
 import { DATA_DIR } from "./tenants.js";
+import { redeemReconnect, noteReconnect } from "./reconnect.js";
 import { parseCatchup, catchupDoneFile } from "./catchup.js";
 import fs from "node:fs";
+import path from "node:path";
 
 /** הודעת המשך חד-פעמית בשעה שנקבעה (CATCHUP="<id>|<ISO>|<days>"). אחרי ריסטארט — לא נשלחת פעמיים. */
 function scheduleCatchup() {
@@ -213,6 +215,17 @@ app.get("/u/:id", async (req, res) => {
     loginFailed(ipOf(req));
   }
   sendPage(req, res, id);
+});
+
+// ── קישור חיבור-מחדש חד-פעמי (RECONNECT) ──
+app.get("/reconnect/:key", (req, res) => {
+  const ip = ipOf(req);
+  if (!loginAllowed(ip)) return res.redirect(302, "/login");
+  const id = redeemReconnect(String(req.params.key || ""), { dir: DATA_DIR });
+  if (!id || !getTenant(id)) { loginFailed(ip); return res.redirect(302, "/login"); }
+  setSession(res, { role: "tenant", t: id });
+  console.log(`[reconnect] נכנסו בקישור החד-פעמי לחיבור ${id}`);
+  res.redirect(302, `/#/c/${id}`);
 });
 
 // ── כניסת בדיקה חד-פעמית ──
@@ -839,6 +852,17 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`[server] פועל על פורט ${PORT}`);
   // קודם מפנים מקום בדיסק (אם צריך), ורק אז מתחברים לוואטסאפ.
+  noteReconnect({ dir: DATA_DIR });
+  // קישור בדיקת תשלום שאני יוצר מבחוץ: MAKE_TEST="<48 תווים>" → /try/<אותו מפתח>. נוצר פעם אחת לכל ערך.
+  try {
+    const mk = String(process.env.MAKE_TEST || "").trim(), mark = path.join(DATA_DIR, "_make_test");
+    let done = ""; try { done = fs.readFileSync(mark, "utf8"); } catch { /* first time */ }
+    if (/^[a-f0-9]{48}$/.test(mk) && done !== crypto.createHash("sha256").update(mk).digest("hex")) {
+      createTest(BOT_PLAN, Date.now(), mk);
+      fs.writeFileSync(mark, crypto.createHash("sha256").update(mk).digest("hex"));
+      console.log("[test] נוצר קישור בדיקת תשלום חד-פעמי (24 שעות)");
+    }
+  } catch (e) { console.error("[test]", e.message); }
   startJanitor(DATA_DIR, { alert: (text) => Promise.resolve().then(() => notifyOwner({ text, voice: false })).catch(() => {}) });
   const created = ensureDefaultTenant();
   if (created) console.log(`[server] נוצר חיבור ראשון: ${created.tenant.name} (${created.tenant.id})`);

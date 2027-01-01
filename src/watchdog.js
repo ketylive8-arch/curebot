@@ -13,8 +13,9 @@ import { authDirOf } from "./tenants.js";
 const wasLinked = (id) => { try { return fs.existsSync(path.join(path.dirname(authDirOf(id)), "_was_linked")); } catch { return false; } };
 
 const CHECK_MS = Number(process.env.WATCHDOG_MS || 5 * 60 * 1000);
-const DOWN_MS = Number(process.env.WATCHDOG_DOWN_MS || 10 * 60 * 1000);
-const REPEAT_MS = 6 * 3600 * 1000; // תזכורת אם עדיין לא מחובר
+// הוראת קטי מ-1.1.2027: "אל תשלח לי כל פעם מחובר או לא מחובר". לכן: הודעה אחת בלבד לכל נפילה,
+// רק אחרי שעה שלמה בלי חיבור, בלי תזכורות חוזרות ובלי הודעת "חזר לעבוד".
+const DOWN_MS = Number(process.env.WATCHDOG_DOWN_MS || 60 * 60 * 1000);
 const phone = (d) => (d ? "0" + String(d).replace(/^972/, "") : "");
 
 /** גיבוי כשאי אפשר לשלוח בוואטסאפ. השרת מחבר לכאן את המייל. */
@@ -37,16 +38,13 @@ export function checkAll(now = Date.now(), sessionOf = getSession) {
     const num = s.state.me || t.ownerNumber;
     const label = `${t.name}${num ? ` (${phone(num)})` : ""}`;
     if (up) {
-      if (s.downAlertAt) {
-        out.push({ id: t.id, msg: `✅ SMI: החיבור "${label}" חזר לעבוד ועונה שוב.` });
-        s.downAlertAt = 0;
-      }
+      s.downAlertAt = 0; // חזר לעבוד: בשקט, בלי הודעה
       continue;
     }
     // חיבור חדש שעוד לא נסרק — אין מה להתריע. מספר שהיה מחובר פעם (גם לפני הפעלה מחדש) — כן.
     if (!s.everConnected && !s.loggedOutAt && !wasLinked(t.id)) continue;
     if (!s.downSince || now - s.downSince < DOWN_MS) continue;
-    if (s.downAlertAt && now - s.downAlertAt < REPEAT_MS) continue;
+    if (s.downAlertAt) continue; // כבר הודענו על הנפילה הזו — לא חוזרים על עצמנו
     s.downAlertAt = now;
     const mins = Math.round((now - s.downSince) / 60000);
     const why = s.state.status === "qr"
