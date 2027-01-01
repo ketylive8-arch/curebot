@@ -33,6 +33,7 @@ import { startJanitor } from "./janitor.js";
 import { T, startTaskScheduler, boardPage } from "./taskRuntime.js";
 import { waitingAlert, boardToken, STATUS, ilAt } from "./tasks.js";
 import { DATA_DIR } from "./tenants.js";
+import { redeemReconnect, noteReconnect } from "./reconnect.js";
 import { parseCatchup, catchupDoneFile } from "./catchup.js";
 import fs from "node:fs";
 
@@ -212,6 +213,17 @@ app.get("/u/:id", async (req, res) => {
     loginFailed(ipOf(req));
   }
   sendPage(req, res, id);
+});
+
+// ── קישור חיבור-מחדש חד-פעמי (RECONNECT) ──
+app.get("/reconnect/:key", (req, res) => {
+  const ip = ipOf(req);
+  if (!loginAllowed(ip)) return res.redirect(302, "/login");
+  const id = redeemReconnect(String(req.params.key || ""), { dir: DATA_DIR });
+  if (!id || !getTenant(id)) { loginFailed(ip); return res.redirect(302, "/login"); }
+  setSession(res, { role: "tenant", t: id });
+  console.log(`[reconnect] נכנסו בקישור החד-פעמי לחיבור ${id}`);
+  res.redirect(302, `/#/c/${id}`);
 });
 
 // ── כניסת בדיקה חד-פעמית ──
@@ -837,6 +849,7 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`[server] פועל על פורט ${PORT}`);
   // קודם מפנים מקום בדיסק (אם צריך), ורק אז מתחברים לוואטסאפ.
+  noteReconnect({ dir: DATA_DIR });
   startJanitor(DATA_DIR, { alert: (text) => Promise.resolve().then(() => notifyOwner({ text, voice: false })).catch(() => {}) });
   const created = ensureDefaultTenant();
   if (created) console.log(`[server] נוצר חיבור ראשון: ${created.tenant.name} (${created.tenant.id})`);

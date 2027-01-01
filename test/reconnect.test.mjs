@@ -1,0 +1,15 @@
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+import { redeemReconnect, noteReconnect } from "../src/reconnect.js";
+const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process.exitCode = 1; };
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rc-"));
+const env = "0123456789abcdef0123456789abcdef|256190d69f";
+ok(redeemReconnect("wrong-key-wrong-key-wrong", { env, dir }) === null, "wrong key → nothing");
+ok(redeemReconnect("0123456789abcdef0123456789abcdef", { env: "", dir }) === null, "no env → nothing");
+ok(redeemReconnect("short", { env: "short|256190d69f", dir }) === null, "too-short secret is never accepted");
+noteReconnect({ env, dir, now: 1000 });
+ok(redeemReconnect("0123456789abcdef0123456789abcdef", { env, dir, now: 2000 }) === "256190d69f", "right key → the connection id");
+ok(redeemReconnect("0123456789abcdef0123456789abcdef", { env, dir, now: 3000 }) === null, "works only once");
+const env2 = "fedcba9876543210fedcba9876543210|256190d69f";
+noteReconnect({ env: env2, dir, now: 0 });
+ok(redeemReconnect("fedcba9876543210fedcba9876543210", { env: env2, dir, now: 49 * 3600 * 1000 }) === null, "expires after 48 hours");
+console.log("✅ בדיקות קישור חיבור-מחדש עברו");
